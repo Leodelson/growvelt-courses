@@ -1,0 +1,44 @@
+export function findVersionTraffic(value) {
+  if (!value || typeof value !== "object") return undefined;
+  if (Array.isArray(value.versions)) {
+    const versions = value.versions
+      .map((entry) => ({
+        versionId: entry?.version_id ?? entry?.versionId,
+        percentage: Number(entry?.percentage),
+      }))
+      .filter((entry) => typeof entry.versionId === "string" && Number.isFinite(entry.percentage));
+    if (versions.length > 0) return versions;
+  }
+  for (const entry of Array.isArray(value) ? value : Object.values(value)) {
+    const found = findVersionTraffic(entry);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function isSingleVersionAtFullTraffic(value, expectedVersionId) {
+  const versions = findVersionTraffic(value);
+  return versions?.length === 1 &&
+    versions[0].versionId === expectedVersionId &&
+    versions[0].percentage === 100;
+}
+
+export function createFullTrafficDeploymentArgs(workerName, versionId) {
+  if (typeof workerName !== "string" || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(workerName)) {
+    throw new TypeError("A valid Cloudflare Worker name is required.");
+  }
+  if (typeof versionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(versionId)) {
+    throw new TypeError("A valid Cloudflare Worker version ID is required.");
+  }
+  return [
+    "workers",
+    "deployments",
+    "create",
+    "--worker",
+    workerName,
+    "--strategy",
+    "percentage",
+    "--versions",
+    JSON.stringify([{ version_id: versionId, percentage: 100 }]),
+  ];
+}

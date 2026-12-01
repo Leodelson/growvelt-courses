@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createFullTrafficDeploymentArgs, isSingleVersionAtFullTraffic } from "./worker-production-deployment-guards.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const target = "growvelt-learning-production";
@@ -260,4 +261,29 @@ if (upload.status !== 0) {
   if (incorrectlyTypedSecrets.length > 0) {
     throw new Error(`Candidate secret bindings have a non-secret type: ${incorrectlyTypedSecrets.join(", ")}. It remains inactive.`);
   }
+
+  // Only promote the exact candidate after all binding checks pass. Re-read
+  // production immediately before deployment so concurrent builds or operator
+  // changes fail closed instead of replacing an unexpected active version.
+  const deploymentBeforePromotion = runCfJson(
+    ["workers", "deployments", "list", "--worker", target, "--per-page", "1"],
+    "recheck Learning production before candidate promotion",
+  );
+  if (!isSingleVersionAtFullTraffic(deploymentBeforePromotion, activeVersionIds[0])) {
+    throw new Error("Learning production changed during candidate verification. The candidate remains inactive.");
+  }
+
+  runCfJson(
+    createFullTrafficDeploymentArgs(target, versionId),
+    "promote the verified Learning production candidate to 100% traffic",
+  );
+
+  const deploymentAfterPromotion = runCfJson(
+    ["workers", "deployments", "list", "--worker", target, "--per-page", "1"],
+    "verify the Learning production promotion",
+  );
+  if (!isSingleVersionAtFullTraffic(deploymentAfterPromotion, versionId)) {
+    throw new Error("Promotion was requested, but Cloudflare did not verify the candidate at 100% traffic.");
+  }
+  process.stdout.write(`Automatically promoted Learning production version ${versionId} at 100% traffic.\n`);
 }
