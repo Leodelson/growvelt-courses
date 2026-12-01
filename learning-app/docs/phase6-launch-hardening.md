@@ -448,3 +448,29 @@ reservation handlers. No provider, payment, or database mutation was performed.
 The Phase 6 API suite, focused ESLint, and Cloudflare production build pass.
 The broader role/authorization, rate-limit, secret-boundary, monitoring,
 rollback, and remaining Phase 6 launch checks stay open.
+
+## Thirteenth verification checkpoint — API and subscription boundaries, 1 December
+
+The current production checkout passed `npm run test:phase6:api`. The isolated
+subscription checkout-core, management, Live-plan, and database lifecycle suites
+also passed. The database fixture covers Live/Test separation, signed provider
+events, duplicate and out-of-order event handling, retries, cancellation,
+renewal, entitlement expiry, and coexistence with one-time purchases. Provider
+calls were mocked; this checkpoint made no real charge, refund, transfer, email,
+or hosted database write.
+
+A scoped route review confirmed same-origin and active-admin protection for
+matured earnings release; same-origin and signed-in checks for welcome email;
+enrollment ownership and bounded input for lesson reports; unguessable-token
+confirmation for unsubscribe; and origin, signed-in, and bounded-body checks in
+the shared Test/Live subscription checkout handlers. No access-control gap was
+identified in these routes. This does not close the wider authorization,
+distributed rate-limit, or secret-boundary review.
+
+Cloudflare's production page showed Learning version `bb0afd4d` at 100%, built
+from `bee83a0d` on `codex/learning-production-git-release`; the production build
+was Ready. The remaining Phase 6 work is a read-only verification of production
+feature-flag values by name (without opening secrets), monitoring and rollback
+references, canonical/security/cache responses, and keyboard, mobile, contrast,
+and performance behavior on the release candidate. No live financial gate is
+changed by this checkpoint.

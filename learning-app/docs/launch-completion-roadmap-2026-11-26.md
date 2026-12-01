@@ -7,6 +7,15 @@
 
 This roadmap combines the original baseline snapshot with the latest release status below. The Git/worktree inventory later in the document records the earlier baseline and is not a report of the current working tree. This document is a planning artifact only; production releases follow the owner's explicit release instructions, and it does not authorize live refunds or money transfers.
 
+## Current release checkpoint — 1 December 2026
+
+- Learning production remains on `codex/learning-production-git-release`. Commit `bee83a0d` added the guarded post-build auto-promotion flow. Cloudflare shows active version `bb0afd4d` (`Learning production candidate bee83a0d`) at 100% traffic; the matching Git build is Ready.
+- The Phase 6 API boundary suite passes. Subscription checkout-core, learner management, Live plan validation, and the isolated subscription lifecycle database suite also pass. These checks used mocked providers/local fixtures; no recurring charge, refund, transfer, campaign email, or hosted database mutation was performed.
+- A focused review of the remaining route handlers found same-origin plus signed-in/admin checks for earnings release, origin plus signed-in checks for welcome email, enrollment ownership checks for lesson reports, token-only confirmation for email unsubscribe, and origin/auth/bounded-body checks in the shared subscription checkout handlers. This is a scoped review, not the full role, rate-limit, or secret-boundary sign-off.
+- The successful learner course purchase is already recorded above; do not repeat it. Live recurring subscription checkout and instructor transfers remain gated until their production configuration and provider readiness are verified. Do not send refunds or transfers as tests.
+- This checkout still has the pre-existing local edit to `learning-app/AGENTS.md` and untracked `tmp/`; both are preserved and excluded from release commits. No other local application changes are ready in this production worktree.
+- **Next:** finish Phase 6 production configuration by variable name/value (never reveal secret values), monitoring/rollback and canonical response checks, then complete the remaining accessible-device and page-performance review. Only after these launch gates are verified or explicitly deferred should media/streaming begin.
+
 ## Release update — 26 November 2026
 
 - The gated Live subscription slice was committed as `4f09b356` (`Add gated Live Learning subscriptions`) and pushed to the Cloudflare-connected production branch. Cloudflare built and promoted version `9986957c` to 100% of production traffic. The recurring-subscription flags remain off; no subscription payment was initiated.
@@ -277,4 +286,4 @@ The listed directories are intentionally inventoried at directory level. Their n
 
 ## What happens next
 
-The production branch and Supabase migration ledger are reconciled through `7fe88bc2`; Live subscription database processing is deployed while recurring billing remains disabled. **Phase 2’s isolated accounting and control checks are complete; live instructor transfer submission is deferred** until provider transfer/OTP readiness and an approved payout window are verified. Continue with **Phase 6 hardening** and the remaining accepted experience checks. Media/streaming begins only after those gates are closed or explicitly deferred.
+The current Learning production branch is `codex/learning-production-git-release` at `bee83a0d`, with Cloudflare version `bb0afd4d` active at 100%. **Phase 2’s isolated accounting and control checks are complete; live instructor transfer submission is deferred** until provider transfer/OTP readiness and an approved payout window are verified. Subscription lifecycle fixtures and the Phase 6 API boundary suite pass, but production flag values, monitoring/rollback evidence, canonical response behavior, and device/accessibility checks still need their final review. Complete those Phase 6 checks and record any external setup that remains deferred before beginning media/streaming.
