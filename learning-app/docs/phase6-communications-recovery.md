@@ -49,9 +49,11 @@ own failure/repair review before declaring the entire pipeline hardened.
 
 ## Safe incident handling using existing free dashboards
 
-1. Identify the failing route and deployment SHA/time in Vercel runtime logs.
-   Use generic error/status messages; do not copy Auth query strings, bearer
-   tokens, provider response bodies or recipient lists into chats/logs.
+1. Identify the failing route and time in Cloudflare Workers & Pages for
+   `growvelt-learning-production` → Production → Observability/logs. Cross-check
+   the active deployment version and source commit in Deployments. Use generic
+   error/status messages; do not copy Auth query strings, bearer tokens,
+   provider response bodies or recipient lists into chats/logs.
 2. For login email failures, inspect the existing provider dashboard for the
    appropriate time/product category. An accepted request is not proof of
    delivery. Avoid repeat sign-ins as an automated health check.
@@ -74,20 +76,25 @@ own failure/repair review before declaring the entire pipeline hardened.
 
 ## Application rollback (no database rollback needed for these body limits)
 
-Before release acceptance, record the exact Ready production deployment URL/ID
-and commit for this release and the prior working deployment in Vercel. A Git
-push alone does not establish Ready production status. If this release causes
-a regression, the owner can promote the verified prior deployment through the
-existing Vercel rollback flow, or authorize a normal revert-and-push of this
-isolated release commit. Do not reset unrelated work or force-push.
+For each Cloudflare release, record its exact Worker version, source commit,
+traffic percentage, binding check, and the last known-good production version.
+A Git push alone does not establish that a production build is Ready or that its
+candidate is serving traffic. If a release causes a regression, use the
+Cloudflare Production Deployments/Rollout history to promote the verified prior
+Worker version to 100%, then verify its version, traffic, and bindings. The
+production branch's guarded build command also promotes a clean revert commit;
+do not reset unrelated work or force-push. Do not use Vercel's old project
+rollback for Learning.
 
-These changes introduce no schema migration. Preserve the active public intake
-quota migration, all records, domain assignments, hosted Auth settings, email
-templates and disabled Live checkout. Re-test same-origin valid forms and
-unauthorized/cross-origin denial after rollback. The last recorded Ready
-production checkpoint in the intake runbook is commit `146282a`, deployment
-`4k715Zdw7ZXDBPSDy28q6hPW9UxN`; confirm current deployment state rather than
-assuming this historical checkpoint is the latest or best rollback target.
+These request-boundary changes introduce no schema migration. Preserve the
+active public-intake quota migration, all records, domain assignments, hosted
+Auth settings, email templates, and the existing one-time course checkout. Keep
+Live recurring subscription checkout and instructor transfers behind their
+separate gates. Re-test same-origin valid forms and unauthorized/cross-origin
+denial after a rollback. The commit `146282a` and deployment
+`4k715Zdw7ZXDBPSDy28q6hPW9UxN` recorded below were an October Vercel checkpoint;
+they are historical evidence only and are not a current Cloudflare rollback
+target.
 
 ## Verification and remaining scope
 
