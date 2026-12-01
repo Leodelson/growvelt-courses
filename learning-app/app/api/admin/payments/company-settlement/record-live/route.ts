@@ -3,6 +3,7 @@ import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { verifyPaystackCompanyLiveSettlement } from "@/app/lib/payments/paystack";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 // Records provider evidence only. No company seller release, reservation,
 // transfer, or live-checkout capability is granted by this operator route.
@@ -18,7 +19,9 @@ export async function POST(request: Request) {
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_growvelt_learning_admin");
   if (adminError || isAdmin !== true) return NextResponse.json({ code: "forbidden" }, { status: 403 });
 
-  const body = await request.json().catch(() => null) as { purchaseId?: unknown; settlementId?: unknown } | null;
+  let body: { purchaseId?: unknown; settlementId?: unknown };
+  try { body = await readBoundedJsonObject(request, 1024); }
+  catch (error) { return NextResponse.json({ code: "invalid_request" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const purchaseId = body?.purchaseId;
   const settlementId = body?.settlementId;
   if (!Number.isSafeInteger(purchaseId) || Number(purchaseId) <= 0

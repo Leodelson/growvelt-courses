@@ -4,6 +4,7 @@ import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { verifyPaystackCompanyLiveSettlement } from "@/app/lib/payments/paystack";
 import { validateCompanyBankSettlementEvidence } from "@/app/lib/payments/company-bank-settlement-core";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 // Records a bank-statement match only. It cannot release seller proceeds or
 // initiate a Paystack transfer. The bank side remains a human admin attestation.
@@ -19,13 +20,15 @@ export async function POST(request: Request) {
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_growvelt_learning_admin");
   if (adminError || isAdmin !== true) return NextResponse.json({ code: "forbidden" }, { status: 403 });
 
-  const body = await request.json().catch(() => null) as {
+  let body: {
     purchaseId?: unknown;
     settlementId?: unknown;
     bankCreditAmountMinor?: unknown;
     bankStatementReference?: unknown;
     bankCreditDate?: unknown;
-  } | null;
+  };
+  try { body = await readBoundedJsonObject(request, 8192); }
+  catch (error) { return NextResponse.json({ code: "invalid_request" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   if (!Number.isSafeInteger(body?.purchaseId) || Number(body?.purchaseId) <= 0
       || typeof body?.settlementId !== "string" || !/^[1-9]\d{0,18}$/.test(body.settlementId)
       || !Number.isSafeInteger(body?.bankCreditAmountMinor) || Number(body?.bankCreditAmountMinor) <= 0

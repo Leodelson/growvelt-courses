@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
 import { scheduleAdminSubmissionAlerts } from "@/app/lib/email/admin-submission-runtime";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 export const maxDuration=60;
 
 export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const organizationId = Number((await params).organizationId);
-  const body = await request.json().catch(() => null) as { legalName?: unknown; contactEmail?: unknown; websiteUrl?: unknown; statement?: unknown } | null;
+  let body: { legalName?: unknown; contactEmail?: unknown; websiteUrl?: unknown; statement?: unknown };
+  try { body = await readBoundedJsonObject(request, 16384); }
+  catch (error) { return NextResponse.json({ code: "invalid_verification" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const legalName = typeof body?.legalName === "string" ? body.legalName.trim() : "";
   const contactEmail = typeof body?.contactEmail === "string" ? body.contactEmail.trim() : "";
   const websiteUrl = typeof body?.websiteUrl === "string" ? body.websiteUrl.trim() : "";

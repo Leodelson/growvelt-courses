@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/app/lib/supabase/server";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin", message: "This request was not accepted." }, { status: 403 });
@@ -13,7 +14,9 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ code: "not_signed_in", message: "Sign in again to delete your account." }, { status: 401 });
 
-  const body = await request.json().catch(() => null) as { certificateChoice?: unknown; reasons?: unknown; detail?: unknown } | null;
+  let body: { certificateChoice?: unknown; reasons?: unknown; detail?: unknown };
+  try { body = await readBoundedJsonObject(request, 8192); }
+  catch (error) { return NextResponse.json({ code: "invalid_request", message: "The request could not be processed." }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const certificateChoice = body?.certificateChoice;
   if (certificateChoice !== "keep_verifiable" && certificateChoice !== "remove_public_verification") {
     return NextResponse.json({ code: "certificate_choice_required", message: "Choose how earned certificates should be handled." }, { status: 400 });

@@ -4,6 +4,7 @@ import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getPaystackConfig, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
 import { getOrderNotificationContext, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request) {
   if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
@@ -12,7 +13,9 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id) return NextResponse.json({ code: "unauthorized" }, { status: 401 });
 
-  const body = await request.json().catch(() => null) as { reference?: unknown } | null;
+  let body: { reference?: unknown };
+  try { body = await readBoundedJsonObject(request, 1024); }
+  catch (error) { return NextResponse.json({ code: "invalid_reference" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const reference = typeof body?.reference === "string" ? body.reference.trim() : "";
   if (!/^GL-[A-F0-9]{32}$/.test(reference)) return NextResponse.json({ code: "invalid_reference" }, { status: 400 });
 

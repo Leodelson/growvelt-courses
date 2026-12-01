@@ -6,6 +6,7 @@ import { classifyPaystackCheckoutRecovery, getPaystackConfig, getPaystackTestCon
 import type { PaystackConfiguration } from "@/app/lib/payments/paystack-config";
 import { isLiveLearnerCheckoutInScope, paystackCallbackForRequest } from "@/app/lib/payments/paystack-config";
 import { getOrderNotificationContext, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 type OrderRow = { order_id: number; order_reference: string; payment_attempt_id: number; amount_minor: number; currency: string };
 type ActiveOrderRow = { id: number; order_reference: string; status: string };
@@ -147,7 +148,9 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id || !user.email) return NextResponse.json({ code: "not_signed_in", message: "Sign in before purchasing this course." }, { status: 401 });
-  const body = await request.json().catch(() => null) as { courseId?: unknown; couponCode?: unknown; checkoutKey?: unknown } | null;
+  let body: { courseId?: unknown; couponCode?: unknown; checkoutKey?: unknown };
+  try { body = await readBoundedJsonObject(request, 4096); }
+  catch (error) { return NextResponse.json({ code: "invalid_checkout", message: "Checkout details are invalid." }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   if (!Number.isSafeInteger(body?.courseId) || Number(body?.courseId) <= 0) return NextResponse.json({ code: "invalid_course", message: "Choose a valid course." }, { status: 400 });
   const courseId = Number(body?.courseId);
   if (configuration.mode === "live" && !isLiveLearnerCheckoutInScope(process.env.PAYMENTS_LIVE_LEARNER_CHECKOUT_SCOPE, user.id, courseId)) {

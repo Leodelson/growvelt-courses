@@ -4,6 +4,7 @@ import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { verifyPaystackCompanyDispute, verifyPaystackCompanyRefund } from "@/app/lib/payments/paystack";
 import { planCompanySeatReversal } from "@/app/lib/payments/company-reversal-plan";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 // An explicitly enabled, operator-only Test Mode recovery path. A signed
 // webhook notice alone is never sufficient to change money or seat sources.
@@ -18,7 +19,9 @@ export async function POST(request: Request) {
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_growvelt_learning_admin");
   if (adminError || isAdmin !== true) return NextResponse.json({ code: "forbidden" }, { status: 403 });
 
-  const body = await request.json().catch(() => null) as { eventId?: unknown; selectedUserIds?: unknown } | null;
+  let body: { eventId?: unknown; selectedUserIds?: unknown };
+  try { body = await readBoundedJsonObject(request, 32768); }
+  catch (error) { return NextResponse.json({ code: "invalid_request" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const eventId = body?.eventId;
   const selectedUserIds = body?.selectedUserIds;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

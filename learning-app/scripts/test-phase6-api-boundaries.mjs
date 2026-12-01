@@ -118,6 +118,15 @@ shared["@/app/lib/payments/paystack"] = {
   resolvePaystackTestAccount: async () => { throw new Error("No bank requests allowed"); },
 };
 shared["@/app/lib/payments/paystack-config"] = { paystackCallbackForRequest: (_url, callback) => callback };
+shared["@/app/lib/payments/company-reversal-plan"] = {
+  planCompanySeatReversal: async () => { throw new Error("Invalid request body must be rejected before reversal planning"); },
+};
+shared["@/app/lib/payments/company-bank-settlement-core"] = {
+  validateCompanyBankSettlementEvidence: () => { throw new Error("Invalid request body must be rejected before settlement validation"); },
+};
+shared["@/app/lib/company/payment-status"] = {
+  getCompanyPaymentForManager: async () => { throw new Error("Invalid request body must be rejected before company payment lookup"); },
+};
 
 const { isSameOriginRequest } = shared["@/app/lib/security/request-origin"];
 const hosts = ["https://www.growvelt.com", "https://learn.growvelt.com", "https://www.learn.growvelt.com"];
@@ -156,6 +165,11 @@ const routes = [
   ["app/api/admin/payments/recover/route.ts", ["POST"]],
   ["app/api/admin/payments/refund/recover/route.ts", ["POST"]],
   ["app/api/admin/payments/dispute/recover/route.ts", ["POST"]],
+  ["app/api/admin/payments/company-recovery-receipts/route.ts", ["POST"]],
+  ["app/api/admin/payments/company-reversal/commit-test/route.ts", ["POST"]],
+  ["app/api/admin/payments/company-settlement/reconcile-bank/route.ts", ["POST"]],
+  ["app/api/admin/payments/company-settlement/record-live/route.ts", ["POST"]],
+  ["app/api/admin/payments/company-transfer-evidence/route.ts", ["POST"]],
   ["app/api/admin/commercial/payout-batches/approve/route.ts", ["POST"]],
   ["app/api/admin/commercial/payout-batches/finalize-live-otp/route.ts", ["POST"]],
   ["app/api/admin/commercial/payout-batches/recover-live/route.ts", ["POST"]],
@@ -169,12 +183,18 @@ const routes = [
   ["app/api/learning/notifications/route.ts", ["PATCH"]],
   ["app/api/learning/email/preferences/route.ts", ["POST"]],
   ["app/api/auth/login-activity/route.ts", ["POST"]],
+  ["app/api/auth/delete-account/route.ts", ["POST"]],
   ["app/api/company/workspaces/[workspaceId]/assignments/route.ts", ["POST"]],
+  ["app/api/company/workspaces/[workspaceId]/purchases/route.ts", ["POST"]],
+  ["app/api/company/payments/paystack/reconcile/route.ts", ["POST"]],
   ["app/api/inquiries/route.ts", ["POST"]],
   ["app/api/newsletter/subscribe/route.ts", ["POST"]],
   ["app/api/auth/verify-turnstile/route.ts", ["POST"]],
   ["app/api/instructor/payout-profile/route.ts", ["POST", "DELETE"]],
+  ["app/api/instructor/organizations/[organizationId]/profile/media/route.ts", ["POST"]],
+  ["app/api/instructor/organizations/[organizationId]/verification/route.ts", ["POST"]],
   ["app/api/payments/paystack/initialize/route.ts", ["POST"]],
+  ["app/api/payments/paystack/reconcile/route.ts", ["POST"]],
   ["app/api/instructor/courses/[courseId]/notify-submission/route.ts", ["POST"]],
   ["app/api/instructor/application/route.ts", ["POST"]],
   ["app/api/instructor/organizations/route.ts", ["POST"]],
@@ -198,7 +218,18 @@ const payoutEnvironment = {
   LEARNING_LIVE_PAYOUT_BATCH_OTP_ENABLED: "true",
   LEARNING_LIVE_PAYOUT_BATCH_RECONCILIATION_ENABLED: "true",
 };
-const handlers = new Map(routes.map(([path]) => [path, load(path, {}, payoutRoutes.has(path) ? payoutEnvironment : {})]));
+const boundedBodyEnvironment = {
+  "app/api/admin/payments/company-recovery-receipts/route.ts": { PAYMENTS_LIVE_COMPANY_RECOVERY_RECEIPT_RECORDING_ENABLED: "true" },
+  "app/api/admin/payments/company-reversal/commit-test/route.ts": { PAYMENTS_TEST_COMPANY_REVERSAL_COMMIT_ENABLED: "true" },
+  "app/api/admin/payments/company-settlement/reconcile-bank/route.ts": { PAYMENTS_LIVE_COMPANY_BANK_RECONCILIATION_ENABLED: "true" },
+  "app/api/admin/payments/company-settlement/record-live/route.ts": { PAYMENTS_LIVE_COMPANY_SETTLEMENT_RECORDING_ENABLED: "true" },
+  "app/api/admin/payments/company-transfer-evidence/route.ts": { PAYMENTS_LIVE_COMPANY_TRANSFER_EVIDENCE_RECORDING_ENABLED: "true" },
+  "app/api/auth/delete-account/route.ts": { NEXT_PUBLIC_SUPABASE_URL: "https://local-test.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "local-test-key" },
+};
+const handlers = new Map(routes.map(([path]) => [path, load(path, {}, {
+  ...(payoutRoutes.has(path) ? payoutEnvironment : {}),
+  ...(boundedBodyEnvironment[path] ?? {}),
+})]));
 const webhookSignatures = [];
 const paystackWebhook = load("app/api/payments/paystack/webhook/route.ts", {
   "@/app/lib/payments/paystack": {
@@ -253,6 +284,19 @@ for (const path of ["app/api/inquiries/route.ts", "app/api/newsletter/subscribe/
 actor = { id: userId, email: "admin@growvelt.com", email_confirmed_at:"2026-10-22", role: "admin" };
 const boundedRoutes = [
   ...managementCases.map(({path,limit}) => [path,"POST",limit]),
+  ["app/api/admin/payments/company-recovery-receipts/route.ts", "POST", 4096],
+  ["app/api/admin/payments/company-reversal/commit-test/route.ts", "POST", 32768],
+  ["app/api/admin/payments/company-settlement/reconcile-bank/route.ts", "POST", 8192],
+  ["app/api/admin/payments/company-settlement/record-live/route.ts", "POST", 1024],
+  ["app/api/admin/payments/company-transfer-evidence/route.ts", "POST", 1024],
+  ["app/api/auth/delete-account/route.ts", "POST", 8192],
+  ["app/api/company/payments/paystack/reconcile/route.ts", "POST", 1024],
+  ["app/api/company/workspaces/[workspaceId]/assignments/route.ts", "POST", 1024],
+  ["app/api/company/workspaces/[workspaceId]/purchases/route.ts", "POST", 32768],
+  ["app/api/instructor/organizations/[organizationId]/profile/media/route.ts", "POST", 1024],
+  ["app/api/instructor/organizations/[organizationId]/verification/route.ts", "POST", 16384],
+  ["app/api/payments/paystack/initialize/route.ts", "POST", 4096],
+  ["app/api/payments/paystack/reconcile/route.ts", "POST", 1024],
   ["app/api/learning/admin/emails/route.ts", "POST", 32768],
   ["app/api/learning/support/route.ts", "POST", 32768],
   ["app/api/learning/support/[id]/route.ts", "POST", 32768],
@@ -292,6 +336,24 @@ for (const [path, method, limit] of boundedRoutes) {
     assert.ok(operations.slice(beforeOps).every(op => op.rpc === "is_growvelt_learning_admin"), "authentication/role checks may run, but no mutation or content query");
   }
 }
+actor = { id: userId, email: "instructor@example.invalid", role: "instructor" };
+const payoutProfile = handlers.get("app/api/instructor/payout-profile/route.ts");
+for (const [type, body, status] of [
+  ["text/plain", "{}", 415],
+  ["application/json", JSON.stringify({ padding: "x".repeat(1024) }), 413],
+]) {
+  const beforeOperations = operations.length;
+  const beforeProviders = providerCalls.length;
+  const invalid = new Request(hosts[0] + "/api/local-fixture", {
+    method: "POST",
+    headers: { Origin: hosts[0], "Content-Type": type, "Content-Length": "1" },
+    body,
+  });
+  assert.equal((await payoutProfile.POST(invalid)).status, status, "payout profile rejects invalid or oversized JSON after instructor authorization");
+  assert.deepEqual(operations.slice(beforeOperations).map(operation => operation.rpc), ["is_approved_growvelt_instructor"]);
+  assert.equal(providerCalls.length, beforeProviders, "invalid payout profile body never reaches payment providers");
+}
+actor = { id: userId, email: "admin@growvelt.com", email_confirmed_at: "2026-10-22", role: "admin" };
 for (const [path, params, payload, rpc] of [
   ["app/api/admin/provider-verifications/[organizationId]/review/route.ts", { organizationId: "1" }, { decision: "verified", note: "" }, "review_learning_provider_organization_verification"],
   ["app/api/admin/instructor-applications/[userId]/review/route.ts", { userId: otherId }, { decision: "rejected", reviewNote: "Please add more teaching details." }, "review_instructor_application"],

@@ -411,3 +411,22 @@ Actual-route fixtures cover the exact size boundary, streamed overflow with a
 forged short Content-Length, and declared overflow before consumption. Signature,
 database, payment, and email integrations are mocked; no real webhook or payment
 was sent. Remaining Phase 6 review and launch checks stay open.
+
+## Eleventh hardening slice — remaining JSON request limits, 1 December
+
+The remaining Learning API handlers that parse JSON directly now use the shared
+incremental byte-limited object reader. Limits are 1 KiB for identifiers and
+bank/account routing fields, 4 KiB for compact admin receipts, 8 KiB for account
+deletion and bank reconciliation evidence, 16 KiB for provider verification,
+32 KiB for bounded company seat selections and purchases, and 4 KiB for learner
+checkout initialization. Existing origin, authentication, role, field-validation,
+and mutation ordering stays in place. Wrong content types, malformed input, and
+oversized streams return private no-store errors before provider or privileged
+write work.
+
+The actual-handler API boundary suite now exercises these routes, including
+forged-low Content-Length overflow and approved-instructor payout-profile
+authorization. Providers are mocked; no account deletion, payout, bank match,
+company purchase, or payment was performed. The broader authorization and
+secret-boundary review, live monitoring/rollback checks, and remaining Phase 6
+exit checks stay open.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 // Records an externally confirmed seller repayment. It does not collect money
 // and never deducts the receivable from future earnings or payouts.
@@ -17,9 +18,11 @@ export async function POST(request: Request) {
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_growvelt_learning_admin");
   if (adminError || isAdmin !== true) return NextResponse.json({ code: "forbidden" }, { status: 403 });
 
-  const body = await request.json().catch(() => null) as {
+  let body: {
     purchaseId?: unknown; amountMinor?: unknown; paymentMethod?: unknown; paymentReference?: unknown;
-  } | null;
+  };
+  try { body = await readBoundedJsonObject(request, 4096); }
+  catch (error) { return NextResponse.json({ code: "invalid_request" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const purchaseId = body?.purchaseId;
   const amountMinor = body?.amountMinor;
   const paymentMethod = body?.paymentMethod;

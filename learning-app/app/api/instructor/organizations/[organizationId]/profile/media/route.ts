@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 const mediaPattern = /^(logo|cover)$/;
 const pathPattern = /^[1-9][0-9]*\/(?:logos|covers)\/[0-9a-f-]+\.(?:jpg|png|webp)$/;
@@ -8,7 +9,9 @@ const pathPattern = /^[1-9][0-9]*\/(?:logos|covers)\/[0-9a-f-]+\.(?:jpg|png|webp
 export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const organizationId = Number((await params).organizationId);
-  const body = await request.json().catch(() => null) as { kind?: unknown; storagePath?: unknown } | null;
+  let body: { kind?: unknown; storagePath?: unknown };
+  try { body = await readBoundedJsonObject(request, 1024); }
+  catch (error) { return NextResponse.json({ code: "invalid_media" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const kind = typeof body?.kind === "string" ? body.kind : "";
   const storagePath = typeof body?.storagePath === "string" ? body.storagePath.trim() : "";
   if (!Number.isSafeInteger(organizationId) || organizationId < 1 || !mediaPattern.test(kind) || !pathPattern.test(storagePath)) return NextResponse.json({ code: "invalid_media" }, { status: 400 });

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createPaystackLiveTransferRecipient, createPaystackTestTransferRecipient, resolvePaystackLiveAccount, resolvePaystackTestAccount } from "@/app/lib/payments/paystack";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 type ProfileResult = {
   payout_profile_id: number;
@@ -38,7 +39,9 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const auth = await requireApprovedInstructor();
   if ("response" in auth) return auth.response;
-  const body = await request.json().catch(() => null) as { accountNumber?: unknown; bankCode?: unknown; domain?: unknown } | null;
+  let body: { accountNumber?: unknown; bankCode?: unknown; domain?: unknown };
+  try { body = await readBoundedJsonObject(request, 1024); }
+  catch (error) { return NextResponse.json({ code: "invalid_account_details" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const accountNumber = typeof body?.accountNumber === "string" ? body.accountNumber.trim() : "";
   const bankCode = typeof body?.bankCode === "string" ? body.bankCode.trim() : "";
   const domain = body?.domain === "live" ? "live" : body?.domain === undefined || body?.domain === "test" ? "test" : null;

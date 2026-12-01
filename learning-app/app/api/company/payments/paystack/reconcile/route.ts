@@ -4,10 +4,13 @@ import { getPaystackConfig, verifyPaystackCompanyTransaction } from "@/app/lib/p
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
-  const body = await request.json().catch(() => null) as { reference?: unknown } | null;
+  let body: { reference?: unknown };
+  try { body = await readBoundedJsonObject(request, 1024); }
+  catch (error) { return NextResponse.json({ code: "invalid_reference" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const reference = typeof body?.reference === "string" ? body.reference : "";
   if (!/^CP-[A-F0-9]{32}$/.test(reference)) return NextResponse.json({ code: "invalid_reference" }, { status: 400 });
   const supabase = await createClient();

@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request, { params }: { params: Promise<{ workspaceId: string }> }) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const workspaceId = Number((await params).workspaceId);
   if (!Number.isSafeInteger(workspaceId)) return NextResponse.json({ code: "invalid_workspace" }, { status: 400 });
-  const body = await request.json().catch(() => null) as { courseId?: unknown; assignedUserIds?: unknown } | null;
+  let body: { courseId?: unknown; assignedUserIds?: unknown };
+  try { body = await readBoundedJsonObject(request, 32768); }
+  catch (error) { return NextResponse.json({ code: "purchase_invalid" }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   const courseId = Number(body?.courseId);
   const assignedUserIds = Array.isArray(body?.assignedUserIds) ? body.assignedUserIds.filter((value): value is string => typeof value === "string") : [];
   if (!Number.isSafeInteger(courseId) || assignedUserIds.length === 0 || new Set(assignedUserIds).size !== assignedUserIds.length) return NextResponse.json({ code: "purchase_invalid" }, { status: 400 });
