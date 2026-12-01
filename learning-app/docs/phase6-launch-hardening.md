@@ -430,3 +430,21 @@ authorization. Providers are mocked; no account deletion, payout, bank match,
 company purchase, or payment was performed. The broader authorization and
 secret-boundary review, live monitoring/rollback checks, and remaining Phase 6
 exit checks stay open.
+
+## Twelfth hardening slice — subscription checkout helper boundaries, 1 December
+
+A follow-up scan found that the three subscription API route files delegate
+request handling to shared helpers, so the route-file-only scan had missed
+their JSON reads. Test and Live subscription checkout now use the shared
+streamed object reader with a 1 KiB limit, after same-origin and signed-in-user
+checks and before creating a privileged client or calling a payment provider.
+The plan and request identifiers, checkout reservation flow, feature gates,
+and payment behavior are unchanged.
+
+Actual-helper API fixtures cover signed-out requests rejected before body reads,
+wrong content type, malformed and non-object JSON, oversized requests with a
+forged-low Content-Length, and valid-shaped JSON reaching only mocked
+reservation handlers. No provider, payment, or database mutation was performed.
+The Phase 6 API suite, focused ESLint, and Cloudflare production build pass.
+The broader role/authorization, rate-limit, secret-boundary, monitoring,
+rollback, and remaining Phase 6 launch checks stay open.

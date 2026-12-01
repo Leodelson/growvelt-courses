@@ -230,6 +230,26 @@ const handlers = new Map(routes.map(([path]) => [path, load(path, {}, {
   ...(payoutRoutes.has(path) ? payoutEnvironment : {}),
   ...(boundedBodyEnvironment[path] ?? {}),
 })]));
+const subscriptionCheckoutMocks = {
+  "server-only": {},
+  "@/app/lib/payments/paystack": {
+    getPaystackTestConfig: () => ({ callbackUrl: "https://www.growvelt.com/payments/paystack/callback" }),
+    getPaystackLiveConfig: () => ({ callbackUrl: "https://www.growvelt.com/payments/paystack/callback" }),
+  },
+  "@/app/lib/payments/paystack-subscriptions": {
+    initializePaystackTestSubscriptionCheckout: async () => { throw new Error("Provider access forbidden in this suite"); },
+    initializePaystackLiveSubscriptionCheckout: async () => { throw new Error("Provider access forbidden in this suite"); },
+    PaystackTestSubscriptionCheckoutError: class PaystackTestSubscriptionCheckoutError extends Error {},
+    PaystackLiveSubscriptionCheckoutError: class PaystackLiveSubscriptionCheckoutError extends Error {},
+  },
+  "@/app/lib/subscriptions/feature": {
+    canStartTestSubscriptionCheckout: () => true,
+    canUsePrivateTestSubscriptionCheckout: () => true,
+    canStartLiveSubscriptionCheckout: () => true,
+  },
+};
+const testSubscriptionCheckout = load("app/lib/payments/learning-test-subscription-checkout.ts", subscriptionCheckoutMocks);
+const liveSubscriptionCheckout = load("app/lib/payments/learning-live-subscription-checkout.ts", subscriptionCheckoutMocks);
 const webhookSignatures = [];
 const paystackWebhook = load("app/api/payments/paystack/webhook/route.ts", {
   "@/app/lib/payments/paystack": {
@@ -335,6 +355,43 @@ for (const [path, method, limit] of boundedRoutes) {
     assert.equal(providerCalls.length, beforeProvider);
     assert.ok(operations.slice(beforeOps).every(op => op.rpc === "is_growvelt_learning_admin"), "authentication/role checks may run, but no mutation or content query");
   }
+}
+// Subscription checkout helpers are the actual handlers behind three thin
+// API route wrappers. Keep their auth-before-body and streamed-byte boundary
+// covered too; provider and privileged database calls remain synthetic.
+for (const [name, handler] of [
+  ["test", requestValue => testSubscriptionCheckout.handleLearningTestSubscriptionCheckout(requestValue, { privateTestOnly: false })],
+  ["live", requestValue => liveSubscriptionCheckout.handleLearningLiveSubscriptionCheckout(requestValue)],
+]) {
+  actor = null;
+  const unauthenticated = request("POST");
+  Object.defineProperty(unauthenticated, "body", { get() { throw new Error("subscription checkout must authenticate before reading body"); } });
+  assert.equal((await handler(unauthenticated)).status, 401, `${name} subscription checkout authenticates before body reads`);
+  actor = { id: userId, email: "learner@example.invalid", role: "learner" };
+  for (const [type, body, status] of [
+    ["text/plain", "{}", 415],
+    ["application/json", "{broken", 400],
+    ["application/json", "[]", 400],
+    ["application/json", JSON.stringify({ padding: "x".repeat(1025) }), 413],
+  ]) {
+    const beforeAdmin = adminCalls, beforeOps = operations.length, beforeProvider = providerCalls.length;
+    const invalid = new Request(hosts[0] + "/api/payments/paystack/subscriptions/initialize", {
+      method: "POST", headers: { Origin: hosts[0], "Content-Type": type, "Content-Length": "1" }, body,
+    });
+    const rejected = await handler(invalid);
+    assert.equal(rejected.status, status, `${name} subscription checkout rejects invalid or oversized JSON`);
+    assert.match(rejected.headers.get("cache-control"), /no-store/);
+    assert.equal(adminCalls, beforeAdmin, `${name} invalid body never creates the privileged client`);
+    assert.equal(operations.length, beforeOps, `${name} invalid body never calls a database RPC`);
+    assert.equal(providerCalls.length, beforeProvider, `${name} invalid body never reaches a provider`);
+  }
+  const valid = new Request(hosts[0] + "/api/payments/paystack/subscriptions/initialize", {
+    method: "POST", headers: { Origin: hosts[0], "Content-Type": "application/json" },
+    body: JSON.stringify({ planId: noticeId, requestId: otherId }),
+  });
+  const beforeValid = operations.length;
+  assert.equal((await handler(valid)).status, 503, `${name} valid bounded JSON reaches the isolated reservation fixture`);
+  assert.ok(operations.slice(beforeValid).some(operation => operation.rpc === (name === "test" ? "begin_own_learning_test_subscription_checkout" : "begin_own_learning_live_subscription_checkout")));
 }
 actor = { id: userId, email: "instructor@example.invalid", role: "instructor" };
 const payoutProfile = handlers.get("app/api/instructor/payout-profile/route.ts");

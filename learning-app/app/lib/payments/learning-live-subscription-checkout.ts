@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { getPaystackLiveConfig } from "@/app/lib/payments/paystack";
 import { paystackCallbackForRequest } from "@/app/lib/payments/paystack-config";
 import { initializePaystackLiveSubscriptionCheckout, PaystackLiveSubscriptionCheckoutError } from "@/app/lib/payments/paystack-subscriptions";
@@ -37,8 +38,18 @@ export async function handleLearningLiveSubscriptionCheckout(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id || !user.email) return NextResponse.json({ code: "not_signed_in", message: "Sign in before starting a subscription." }, { status: 401 });
 
-  const body = await request.json().catch(() => null) as { planId?: unknown; requestId?: unknown } | null;
-  if (typeof body?.planId !== "string" || !UUID_PATTERN.test(body.planId)
+  let body: Record<string, unknown>;
+  try {
+    // The checkout request contains only two UUIDs; cap streamed bytes after
+    // origin and session checks, even if Content-Length is missing or forged.
+    body = await readBoundedJsonObject(request, 1024);
+  } catch (error) {
+    return NextResponse.json({ code: "invalid_checkout", message: "Refresh the page and try again." }, {
+      status: error instanceof JsonBodyError ? error.status : 400,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (typeof body.planId !== "string" || !UUID_PATTERN.test(body.planId)
     || typeof body.requestId !== "string" || !UUID_PATTERN.test(body.requestId)) {
     return NextResponse.json({ code: "invalid_checkout", message: "Refresh the page and try again." }, { status: 400 });
   }
