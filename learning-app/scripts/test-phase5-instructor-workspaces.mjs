@@ -30,8 +30,8 @@ function load(file) {
   if(id.endsWith('/instructor/curriculum'))return {getOwnInstructorCurriculum:async()=>empty?[]:modules};
   if(id.endsWith('/instructor/organizations'))return {getOwnInstructorOrganizations:async()=>[]};
   if(id.endsWith('/instructor/subscription-plans'))return {getOwnInstructorSubscriptionPlanData:async()=>({available:foundation,courses:empty?[]:[planCourse],plans:empty?[]:[plan],provisioning:[]})};
-  if(id.endsWith('/subscriptions/feature'))return {areLearningSubscriptionPlansEnabled:()=>enabled,canProvisionTestSubscriptionPlans:()=>true};
-  if(id.endsWith('/instructor/subscriptions/actions'))return {createOwnSubscriptionPlan:async()=>{throw Error('Unexpected write');},provisionOwnTestSubscriptionPlan:async()=>{throw Error('Unexpected provider write');}};
+  if(id.endsWith('/subscriptions/feature'))return {areLearningSubscriptionPlansEnabled:()=>enabled,canProvisionTestSubscriptionPlans:()=>true,canProvisionLiveSubscriptionPlans:()=>true};
+  if(id.endsWith('/instructor/subscriptions/actions'))return {createOwnSubscriptionPlan:async()=>{throw Error('Unexpected write');},createOwnLiveSubscriptionPlan:async()=>{throw Error('Unexpected provider write');},provisionOwnTestSubscriptionPlan:async()=>{throw Error('Unexpected provider write');}};
   if(id.endsWith('/supabase/browser'))return {createClient:()=>{throw Error('Unexpected backend call');}};
   if(id.endsWith('/supabase/server'))return {createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'fixture'}}})}})};
   if(id.endsWith('/course-video-cover-upload'))return {CourseVideoCoverUpload:({next})=>React.createElement('a',{href:next.href},next.label)};
@@ -71,13 +71,13 @@ for(locale of ['en','fr','es'])for(empty of [false,true])for(const Page of pages
    if(empty) assert.doesNotMatch(review,/course-submission-panel/);
    else assert.match(review,/course-submission-panel/);
  }
- if(Page===pages[5]&&!empty){assert.match(html,/Create Test Mode plan/);assert.match(html,/name="course_ids"/);}
+ if(Page===pages[5]&&!empty){assert.match(html,/Prepare private preview/);assert.match(html,/courseDropdownTrigger/);assert.match(html,/type="search"/);}
 }
 empty=false;courseStatus='published';
 for(const Page of [pages[3],pages[4]]) {const html=renderToStaticMarkup(await Page({params:Promise.resolve({courseId:'12'})}));assert.match(html,/<fieldset disabled=""/);assert.doesNotMatch(html,/course-submission-panel|class="card-action-menu"/);}
 approved=false;await assert.rejects(()=>pages[0](),/REDIRECT/);await assert.rejects(()=>pages[5](),/REDIRECT/);approved=true;enabled=false;await assert.rejects(()=>pages[5](),/NOT_FOUND/);enabled=true;foundation=false;
-const unavailable=renderToStaticMarkup(await pages[5]());assert.match(unavailable,/foundation is not ready/);assert.doesNotMatch(unavailable,/name="monthly_price"/);
+const unavailable=renderToStaticMarkup(await pages[5]());assert.match(unavailable,/We couldn’t verify your plan data/);assert.match(unavailable,/Reload plan setup/);assert.doesNotMatch(unavailable,/name="monthly_price"/);
 const form=fs.readFileSync('app/components/instructor/subscription-plan-form.tsx','utf8');
-assert.match(form,/courses\.map\(\(course\)/,'Keep selected checkbox controls mounted when searching');assert.match(form,/hidden=\{!matchesSearch\(course.title\)\}/);assert.match(form,/termVersions.size > 1/);assert.match(form,/courseTypes.size > 1/);assert.match(form,/selectedIds.length >= 50 && !selectedIds.includes/);
+assert.match(form,/courses\.map\(\(course\)/,'Keep course options available inside the searchable picker');assert.match(form,/type="search"/,'Course picker supports search');assert.match(form,/selectedIds\.map\(\(courseId\)/,'Selected courses remain submitted when search results change');assert.match(form,/coursePickerOpen/,'Course picker is a collapsible dropdown');assert.match(form,/selectedOrganizationOnlyCourse/,'Organization-only courses cannot enter a Live plan');assert.doesNotMatch(form,/router\.refresh\(\)/,'Server action revalidation should not be followed by a duplicate client refresh');assert.match(form,/termVersions.size > 1/);assert.match(form,/courseTypes.size > 1/);assert.match(form,/selectedIds.length >= 50 && !selectedIds.includes/);
 const draft=fs.readFileSync('app/components/instructor/course-draft-form.tsx','utf8');assert.match(draft,/isPending \|\| !isEditable/);assert.match(draft,/create_learning_organization_course_draft/);assert.match(draft,/set_own_learning_course_company_test_mode/);
 console.log('PASS: six instructor pages in EN/FR/ES, empty/populated states, readonly curriculum/details, field constraints, approval/feature/foundation guards, checklist counts, module anchors, list filtering and preserved subscription selection restrictions. No backend writes.');

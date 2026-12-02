@@ -30,13 +30,16 @@ export default async function InstructorSubscriptionPlansPage() {
     <header className="instructor-earnings-hero">
       <p className="eyebrow">Instructor subscriptions · Private setup</p>
       <h1>Build a monthly plan for your courses.</h1>
-      <p>Plans begin as private drafts. Monthly subscription checkout and learner access are not currently available.</p>
+      <p>Create a private draft or prepare its Live billing plan. Learner checkout and recurring charges stay off until their separate launch gate is enabled.</p>
     </header>
 
     {!available ? <section className={styles.unavailable} role="status">
-      <p className="eyebrow">Setup not available yet</p>
-      <h2>The subscription database foundation is not ready in this environment.</h2>
-      <p>No plan was created. The reviewed subscription migrations must be applied before enabling this screen.</p>
+      <p className="eyebrow">Subscription setup needs a refresh</p>
+      <h2>We couldn’t verify your plan data.</h2>
+      <p>Your last save may have completed. Reload this page and check “Your subscription plans” before submitting the same plan again.</p>
+      <div className={styles.unavailableActions}>
+        <Link className="button" href="/dashboard/instructor/subscriptions" prefetch={false}>Reload plan setup</Link>
+      </div>
     </section> : <>
       <SubscriptionPlanForm courses={courses} canCreateLivePlans={canCreateLivePlans} />
       <section className={styles.planSection} aria-labelledby="subscription-plan-list-title">

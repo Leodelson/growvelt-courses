@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { useLanguage } from "@/app/components/language-provider";
 import { workbenchCopy } from "@/app/lib/instructor/workbench";
-import { useRouter } from "next/navigation";
 import { ActionSubmitButton } from "@/app/components/action-submit-button";
 import type { InstructorSubscriptionPlanCourse } from "@/app/lib/instructor/subscription-plans";
 import { createOwnLiveSubscriptionPlan, createOwnSubscriptionPlan, type SubscriptionPlanActionState } from "@/app/dashboard/instructor/subscriptions/actions";
@@ -18,19 +18,41 @@ export function SubscriptionPlanForm({ courses, canCreateLivePlans = false }: { 
   const { locale } = useLanguage();
   const ui = workbenchCopy[locale];
   const [courseSearch, setCourseSearch] = useState("");
-  const matchesSearch = (title:string) => title.toLocaleLowerCase(locale).includes(courseSearch.trim().toLocaleLowerCase(locale));
+  const matchesSearch = (title: string) => title.toLocaleLowerCase(locale).includes(courseSearch.trim().toLocaleLowerCase(locale));
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectionMessage, setSelectionMessage] = useState("");
+  const [coursePickerOpen, setCoursePickerOpen] = useState(false);
   const [liveRequestId, setLiveRequestId] = useState("");
   const [planName, setPlanName] = useState("");
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const [planDescription, setPlanDescription] = useState("");
   const [sessionReady, setSessionReady] = useState(false);
-  const router = useRouter();
+  const coursePickerId = useId();
+  const courseMenuId = `${coursePickerId}-menu`;
+  const courseSearchId = `${coursePickerId}-search`;
+  const coursePickerRef = useRef<HTMLDivElement>(null);
+  const courseSearchRef = useRef<HTMLInputElement>(null);
+  const selectedCourses = courses.filter((course) => selectedIds.includes(course.course_id));
+  const selectedOrganizationOnlyCourse = selectedCourses.some((course) => course.company_test_mode_only);
 
   useEffect(() => {
-    if (state.status === "success" && state.planId) router.refresh();
-  }, [router, state.planId, state.status]);
+    if (!coursePickerOpen) return;
+    const handleOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !coursePickerRef.current?.contains(event.target)) {
+        setCoursePickerOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCoursePickerOpen(false);
+    };
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    document.addEventListener("keydown", handleKeyDown);
+    requestAnimationFrame(() => courseSearchRef.current?.focus());
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointer);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [coursePickerOpen]);
 
   useEffect(() => {
     if (!canCreateLivePlans) {
@@ -64,14 +86,11 @@ export function SubscriptionPlanForm({ courses, canCreateLivePlans = false }: { 
 
   useEffect(() => {
     if (liveState.status === "success" && liveState.planId) {
-      router.refresh();
       const nextRequestId = crypto.randomUUID();
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLiveRequestId(nextRequestId);
-      return;
     }
-    if (liveState.status === "success" || liveState.status === "notice") router.refresh();
-  }, [liveState.planId, liveState.status, router]);
+  }, [liveState.planId, liveState.status]);
 
   useEffect(() => {
     if (!canCreateLivePlans || !sessionReady || !liveRequestId) return;
@@ -100,39 +119,100 @@ export function SubscriptionPlanForm({ courses, canCreateLivePlans = false }: { 
     setSelectedIds(nextIds);
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (selectedIds.length === 0) {
+      event.preventDefault();
+      setSelectionMessage("Choose at least one course before continuing.");
+      setCoursePickerOpen(true);
+    }
+  }
+
   return <section className={styles.panel}>
     <header className={styles.panelHeader}>
       <p className="eyebrow">New monthly plan</p>
-      <h2>Create a draft for your course catalog</h2>
-      <p>Choose your published paid courses and set the monthly price in naira. Plans remain private drafts until monthly checkout is made available.</p>
+      <h2>Set up a monthly course plan</h2>
+      <p>Enter the plan details and choose eligible courses. You can save a private draft or prepare a Live billing plan. Neither step charges learners.</p>
     </header>
-    <form action={formAction} className={styles.form}>
+    <form action={formAction} className={styles.form} onSubmit={handleSubmit}>
       <label className="course-field">Plan name <span className="required-mark" aria-hidden="true">*</span><input name="name" minLength={3} maxLength={100} placeholder="For example, Design Essentials" value={planName} onChange={(event) => setPlanName(event.target.value)} required /></label>
       <label className="course-field">Monthly price (NGN) <span className="required-mark" aria-hidden="true">*</span><input name="monthly_price" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="15000.00" value={monthlyPrice} onChange={(event) => setMonthlyPrice(event.target.value)} required /><span>Saved internally in kobo. One-time course prices and purchases remain unchanged.</span></label>
       <label className={`course-field ${styles.fullWidth}`}>Description (optional)<textarea name="description" rows={3} maxLength={1000} placeholder="Explain what learners get with this monthly plan." value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} /></label>
 
-      <fieldset className={styles.coursePicker}>
-        <legend>Courses included <span className="required-mark" aria-hidden="true">*</span></legend>
-        <p>Select 1 to 50 of your published paid NGN courses with the same commercial terms. Organization-only courses can be included only in a separate private preview plan and are not offered through public subscription checkout. Ineligible internal course records are excluded.</p>
-        {courses.length > 0 && <><label className="course-field">{ui.findCourses}<input type="search" onKeyDown={event=>{if(event.key==="Enter")event.preventDefault();}} value={courseSearch} maxLength={120} onChange={event=>setCourseSearch(event.target.value)} /></label><p role="status">{ui.selected}: {selectedIds.length} / 50 · {ui.results}: {courses.filter(course=>matchesSearch(course.title)).length} / {courses.length}</p><p>{ui.selectionHint}</p></>}
-        {courses.length ? <div className={styles.courseList}>{courses.map((course) => <label className={styles.courseOption} key={course.course_id} hidden={!matchesSearch(course.title)}>
-          <input type="checkbox" name="course_ids" value={course.course_id} checked={selectedIds.includes(course.course_id)} disabled={selectedIds.length >= 50 && !selectedIds.includes(course.course_id)} onChange={(event) => changeCourseSelection(course.course_id, event.target.checked)} />
-          <span><strong>{course.title}</strong><small>{new Intl.NumberFormat("en-NG", { style: "currency", currency: course.currency, minimumFractionDigits: 2 }).format(course.price_amount)}{course.company_test_mode_only ? " · Organization-only" : ""}</small></span>
-        </label>)}</div> : <p className={styles.emptyCourses}>No eligible published paid courses yet. Courses must be owned by your instructor account, published, and priced above zero in NGN. Organization-only courses can be included only in a private preview plan.</p>}
-        {courses.length > 0 && !courses.some(course=>matchesSearch(course.title)) && <p className={styles.emptyCourses}>{ui.noMatch}</p>}
+      <div className={styles.coursePicker} ref={coursePickerRef} role="group" aria-labelledby={`${coursePickerId}-heading`}>
+        <div className={styles.coursePickerHeader}>
+          <h3 id={`${coursePickerId}-heading`}>Courses included <span className="required-mark" aria-hidden="true">*</span></h3>
+          <p>Choose 1–50 published, paid NGN courses with matching commercial terms. Organization-only courses are limited to private preview plans.</p>
+        </div>
+        {courses.length ? <>
+          {selectedIds.map((courseId) => <input key={courseId} type="hidden" name="course_ids" value={courseId} />)}
+          <button
+            type="button"
+            className={styles.courseDropdownTrigger}
+            aria-expanded={coursePickerOpen}
+            aria-controls={courseMenuId}
+            onClick={() => setCoursePickerOpen((open) => !open)}
+          >
+            <span>{selectedIds.length ? `${selectedIds.length} ${selectedIds.length === 1 ? "course" : "courses"} selected` : "Select courses"}</span>
+            <ChevronDown aria-hidden="true" size={19} className={coursePickerOpen ? styles.chevronOpen : undefined} />
+          </button>
+          {selectedCourses.length > 0 && <div className={styles.selectedPreview} aria-label="Selected courses">
+            {selectedCourses.slice(0, 3).map((course) => <span className={styles.selectedCourse} key={course.course_id}>
+              <Check aria-hidden="true" size={14} />{course.title}
+            </span>)}
+            {selectedCourses.length > 3 && <span className={styles.moreSelected}>+{selectedCourses.length - 3} more</span>}
+          </div>}
+          <div id={courseMenuId} className={styles.courseDropdown} hidden={!coursePickerOpen}>
+            <label className={styles.courseSearchLabel} htmlFor={courseSearchId}>{ui.findCourses}</label>
+            <div className={styles.courseSearchField}>
+              <Search aria-hidden="true" size={18} />
+              <input
+                ref={courseSearchRef}
+                id={courseSearchId}
+                type="search"
+                value={courseSearch}
+                maxLength={120}
+                placeholder="Search your eligible courses"
+                onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+                onChange={(event) => setCourseSearch(event.target.value)}
+              />
+            </div>
+            <p className={styles.courseResultCount} role="status">{ui.selected}: {selectedIds.length} / 50 · {ui.results}: {courses.filter((course) => matchesSearch(course.title)).length} / {courses.length}</p>
+            <div className={styles.courseList}>
+              {courses.map((course) => <label className={styles.courseOption} key={course.course_id} hidden={!matchesSearch(course.title)}>
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(course.course_id)}
+                  disabled={selectedIds.length >= 50 && !selectedIds.includes(course.course_id)}
+                  onChange={(event) => changeCourseSelection(course.course_id, event.target.checked)}
+                />
+                <span><strong>{course.title}</strong><small>{new Intl.NumberFormat("en-NG", { style: "currency", currency: course.currency, minimumFractionDigits: 2 }).format(course.price_amount)}{course.company_test_mode_only ? " · Organization-only" : ""}</small></span>
+              </label>)}
+            </div>
+            {!courses.some((course) => matchesSearch(course.title)) && <p className={styles.emptyCourses}>{ui.noMatch}</p>}
+          </div>
+          <p className={styles.courseSelectionHint}>{ui.selectionHint}</p>
+        </> : <p className={styles.emptyCourses}>No eligible courses yet. Courses must be yours, published, paid, and priced in NGN.</p>}
+        {selectedOrganizationOnlyCourse && <p className={styles.selectionNotice} role="status">This selection is for a private preview. Public Live billing requires public courses.</p>}
         {selectionMessage && <p className={styles.selectionNotice} role="status">{selectionMessage}</p>}
-      </fieldset>
+      </div>
 
       <div className={styles.formFooter}>
-        <ActionSubmitButton label="Save draft plan" pendingLabel="Saving draft…" />
-        <p>This only saves a private draft. It does not start recurring billing, charge learners, or grant course access.</p>
-        {canCreateLivePlans && <>
-          <input type="hidden" name="live_request_id" value={liveRequestId} />
-          <button type="submit" formAction={liveFormAction} className="button" disabled={!sessionReady || !liveRequestId || isLivePending}>
-            {isLivePending ? "Setting up Live plan…" : "Create Live billing plan"}
-          </button>
-          <p>This creates a billing plan with the payment provider. It does not start learner billing, charge learners, or grant course access. If setup is uncertain, the request is locked for administrator review instead of being retried.</p>
-        </>}
+        <div className={styles.actionChoices}>
+          <section className={styles.actionChoice} aria-labelledby={`${coursePickerId}-draft-title`}>
+            <h3 id={`${coursePickerId}-draft-title`}>Save for later</h3>
+            <p>Keep this plan private while you review its details. No learner is charged and no course access changes.</p>
+            <ActionSubmitButton label="Save draft plan" pendingLabel="Saving draft…" />
+          </section>
+          {canCreateLivePlans && <section className={styles.actionChoice} aria-labelledby={`${coursePickerId}-live-title`}>
+            <h3 id={`${coursePickerId}-live-title`}>Prepare a Live billing plan</h3>
+            <p>This creates the plan with Paystack. It does not enroll or charge learners. Uncertain results are held for review instead of being retried.</p>
+            <input type="hidden" name="live_request_id" value={liveRequestId} />
+            <button type="submit" formAction={liveFormAction} className="button" disabled={!sessionReady || !liveRequestId || isLivePending || selectedIds.length === 0 || selectedOrganizationOnlyCourse}>
+              {isLivePending ? "Setting up Live plan…" : "Create Live billing plan"}
+            </button>
+            {selectedOrganizationOnlyCourse && <p className={styles.selectionNotice} role="note">Select public courses to prepare a Live billing plan.</p>}
+          </section>}
+        </div>
       </div>
       {state.message && <p className={`${styles.feedback} ${state.status === "error" ? styles.error : styles.success}`} role="status">{state.message}</p>}
       {liveState.message && <p className={`${styles.feedback} ${liveState.status === "error" ? styles.error : liveState.status === "success" ? styles.success : styles.notice}`} role="status">{liveState.message}</p>}
