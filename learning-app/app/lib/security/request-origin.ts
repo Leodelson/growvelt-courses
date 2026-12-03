@@ -17,7 +17,8 @@ export function isLearningBrowserOrigin(request: Request) {
   // The public Learning forwarder preserves the browser's Origin while
   // Cloudflare invokes this route at the production Worker's own URL.
   const fetchSite = request.headers.get("sec-fetch-site");
+  const browserOrigin = request.headers.get("origin");
   return new URL(request.url).origin === learningProductionWorkerOrigin
-    && request.headers.get("origin") === futureLearningOrigin
+    && (browserOrigin === futureLearningOrigin || browserOrigin === "https://growvelt.com")
     && (!fetchSite || fetchSite === "same-origin");
 }

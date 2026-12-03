@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { sendInstructorApplicationApprovedEmail } from "@/app/lib/email/instructor-notifications";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
+import { learningAuthResponseOrigin } from "@/app/lib/site-urls.mjs";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
 
@@ -13,7 +14,7 @@ function reviewErrorCode(error: { code?: string }) {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ userId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const userId = (await params).userId;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return NextResponse.json({ code: "invalid_review" }, { status: 400 });
 
@@ -47,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
         admin.from("profiles").select("email,full_name").eq("id", userId).maybeSingle(),
         admin.from("instructor_profiles").select("reviewed_at").eq("user_id", userId).maybeSingle(),
       ]);
-      if (profileResult.data?.email && applicationResult.data?.reviewed_at) notification = await sendInstructorApplicationApprovedEmail({ recipient: profileResult.data.email, recipientName: profileResult.data.full_name ?? null, userId, reviewedAt: applicationResult.data.reviewed_at, appBaseUrl: new URL(request.url).origin });
+      if (profileResult.data?.email && applicationResult.data?.reviewed_at) notification = await sendInstructorApplicationApprovedEmail({ recipient: profileResult.data.email, recipientName: profileResult.data.full_name ?? null, userId, reviewedAt: applicationResult.data.reviewed_at, appBaseUrl: learningAuthResponseOrigin(request.url) });
     } catch (notificationError) {
       console.error("instructor.approval_notification_context_failed", { userId, message: notificationError instanceof Error ? notificationError.message : "unknown" });
       notification = "failed";

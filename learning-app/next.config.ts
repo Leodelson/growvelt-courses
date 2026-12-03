@@ -7,6 +7,15 @@ const nextConfig: NextConfig = {
     : process.env.GROWVELT_DOMAIN_TEST_MODE === "bridge" ? ".next-domain-bridge" : ".next",
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // The Cloudflare Worker can expose an internal host while the browser
+      // submits from Learning's public domains. Keep Server Actions scoped to
+      // those exact Learning hosts; Careers and other Growvelt subdomains stay
+      // outside this trust boundary.
+      allowedOrigins: ["growvelt.com", "www.growvelt.com"],
+    },
+  },
   async redirects() {
     return [
       { source: "/catalog", destination: "/learn", permanent: true },

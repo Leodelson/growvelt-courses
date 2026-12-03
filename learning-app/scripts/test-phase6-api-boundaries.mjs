@@ -128,7 +128,7 @@ shared["@/app/lib/company/payment-status"] = {
   getCompanyPaymentForManager: async () => { throw new Error("Invalid request body must be rejected before company payment lookup"); },
 };
 
-const { isSameOriginRequest } = shared["@/app/lib/security/request-origin"];
+const { isSameOriginRequest, isLearningBrowserOrigin } = shared["@/app/lib/security/request-origin"];
 const hosts = ["https://www.growvelt.com", "https://learn.growvelt.com", "https://www.learn.growvelt.com"];
 for (const host of hosts) {
   assert.equal(isSameOriginRequest(new Request(host + "/api/example", { headers: { Origin: host } })), true);
@@ -141,6 +141,18 @@ for (const host of hosts) {
     assert.equal(isSameOriginRequest(new Request(host + "/api/example", { headers: { "Sec-Fetch-Site": site } })), false);
   }
 }
+const workerOrigin = "https://growvelt-learning-production.late-smoke-33c0.workers.dev";
+for (const publicOrigin of ["https://www.growvelt.com", "https://growvelt.com"]) {
+  assert.equal(isLearningBrowserOrigin(new Request(workerOrigin + "/api/example", { headers: { Origin: publicOrigin, "Sec-Fetch-Site": "same-origin" } })), true,
+    `${publicOrigin} may reach the Cloudflare production Worker`);
+}
+assert.equal(isLearningBrowserOrigin(new Request(workerOrigin + "/api/example", { headers: { Origin: "https://jobs.growvelt.com", "Sec-Fetch-Site": "same-site" } })), false,
+  "Careers remains outside the Learning origin allowlist");
+const nextConfigSource = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+assert.match(nextConfigSource, /serverActions:\s*\{[\s\S]*?allowedOrigins:\s*\["growvelt\.com",\s*"www\.growvelt\.com"\]/,
+  "Server Actions trust only Learning's public apex and canonical host behind the Worker");
+assert.doesNotMatch(nextConfigSource, /allowedOrigins:\s*\[[^\]]*\*\.growvelt\.com/s,
+  "Server Actions must not trust arbitrary Growvelt subdomains");
 
 const invitationActions = [
   {path:"app/api/company/invitations/[invitationId]/accept/route.ts",rpc:"respond_to_learning_company_invitation",args:{p_invitation_id:1,p_response:"accepted"},denied:409},
@@ -418,6 +430,23 @@ for (const [path, params, payload, rpc] of [
   const beforeReview = operations.length;
   assert.equal((await handlers.get(path).POST(request("POST", undefined, payload), { params: Promise.resolve(params) })).status, 200, `${path}: authorized admin review remains available`);
   assert.deepEqual(operations.slice(beforeReview).map(operation => operation.rpc), ["is_growvelt_learning_admin", rpc], `${path}: confirm admin before the review mutation`);
+}
+actor = { id: userId, email: "admin@growvelt.com", email_confirmed_at: "2026-10-22", role: "admin" };
+for (const [publicOrigin, decision] of [
+  ["https://www.growvelt.com", "approved"],
+  ["https://www.growvelt.com", "rejected"],
+  ["https://growvelt.com", "approved"],
+  ["https://growvelt.com", "rejected"],
+]) {
+  const beforeReview = operations.length;
+  const forwardedReviewRequest = new Request(`${workerOrigin}/api/admin/instructor-applications/${otherId}/review`, {
+    method: "POST",
+    headers: { Origin: publicOrigin, "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
+    body: JSON.stringify({ decision, reviewNote: "Cloudflare forwarding regression fixture." }),
+  });
+  const response = await handlers.get("app/api/admin/instructor-applications/[userId]/review/route.ts").POST(forwardedReviewRequest, { params: Promise.resolve({ userId: otherId }) });
+  assert.equal(response.status, 200, `Learning Worker accepts the public-origin ${decision} review request`);
+  assert.deepEqual(operations.slice(beforeReview).map(operation => operation.rpc).filter(Boolean), ["is_growvelt_learning_admin", "review_instructor_application"]);
 }
 for (const [path, code] of [
   ["app/api/admin/payments/refund/route.ts", "invalid_request"],
