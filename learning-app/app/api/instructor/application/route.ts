@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ code: "unauthorized" }, { status: 401 });
@@ -39,7 +39,18 @@ export async function POST(request: Request) {
   if (!country || !headline || !teachingExperience || !bio || !motivation || yearsExperience === null || yearsExperience < 0 || yearsExperience > 60 || expertise.length === 0) return NextResponse.json({ code: "invalid_application" }, { status: 400 });
   if (portfolioUrl && !/^https?:\/\/\S+$/i.test(portfolioUrl)) return NextResponse.json({ code: "invalid_application" }, { status: 400 });
   const { data, error } = await supabase.rpc("submit_own_instructor_application", { p_country: country, p_phone: phone || null, p_headline: headline, p_expertise: expertise, p_years_experience: yearsExperience, p_teaching_experience: teachingExperience, p_bio: bio, p_motivation: motivation, p_portfolio_url: portfolioUrl || null });
-  if (error) { console.error("instructor.application_submit_failed", { userId: user.id, code: error.code }); return NextResponse.json({ code: error.code === "42501" ? "unauthorized" : error.code === "22023" ? "invalid_application" : "application_unavailable" }, { status: error.code === "42501" ? 401 : error.code === "22023" ? 400 : 503 }); }
+  if (error) {
+    const code = error.code === "42501"
+      ? "unauthorized"
+      : error.code === "22023"
+        ? "invalid_application"
+        : error.code === "P0002"
+          ? "application_account_preparing"
+          : "application_unavailable";
+    const status = code === "unauthorized" ? 401 : code === "invalid_application" ? 400 : code === "application_account_preparing" ? 409 : 503;
+    console.error("instructor.application_submit_failed", { userId: user.id, code: error.code });
+    return NextResponse.json({ code }, { status, headers: { "Cache-Control": "private, no-store" } });
+  }
   scheduleAdminSubmissionAlerts();
   return NextResponse.json({ application: (data as unknown[] | null)?.[0] }, { status: 201 });
 }

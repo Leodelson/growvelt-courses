@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js/min";
 import type { CountryCode } from "libphonenumber-js/min";
 import { ActionButton } from "@/app/components/ui/action-button";
@@ -34,7 +35,21 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
   const [phoneRegion, setPhoneRegion] = useState<CountryCode | "">("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [showStatusLink, setShowStatusLink] = useState(false);
   const pendingRef = useRef(false);
+
+  async function openSavedApplicationIfPresent() {
+    try {
+      const response = await fetch("/api/instructor/application", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return false;
+      const result = await response.json() as { application?: unknown };
+      if (!result.application) return false;
+      window.location.replace("/teach/application");
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,12 +86,35 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
     pendingRef.current = true;
     setBusy(true);
     setMessage("");
+    setShowStatusLink(false);
     try {
       const response = await fetch("/api/instructor/application", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ country, phone: phone?.number ?? "", headline: String(values.get("headline") ?? "").trim(), expertise, yearsExperience, teachingExperience: String(values.get("teaching_experience") ?? "").trim(), bio: String(values.get("bio") ?? "").trim(), motivation: String(values.get("motivation") ?? "").trim(), portfolioUrl }) });
-      if (!response.ok) throw new Error("application_unavailable");
-      window.location.assign("/teach/application");
-    } catch {
+      if (response.ok) {
+        window.location.replace("/teach/application");
+        return;
+      }
+      const result = await response.json().catch(() => null) as { code?: string } | null;
+      if (result?.code === "unauthorized") {
+        window.location.replace(`/sign-in?next=${encodeURIComponent("/teach/apply")}`);
+        return;
+      }
+      if (result?.code === "invalid_application") {
+        setMessage(t("teach.invalidApplication"));
+        return;
+      }
+      if (result?.code === "application_account_preparing") {
+        setMessage(t("teach.accountPreparing"));
+        return;
+      }
+      if (await openSavedApplicationIfPresent()) return;
       setMessage(t("teach.submitFailed"));
+      setShowStatusLink(true);
+    } catch {
+      if (!(await openSavedApplicationIfPresent())) {
+        setMessage(t("teach.submitFailed"));
+        setShowStatusLink(true);
+      }
+    } finally {
       setBusy(false);
       pendingRef.current = false;
     }
@@ -113,6 +151,7 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
     <label>{t("teach.portfolio")} <span>({t("teach.optional")})</span><input name="portfolio_url" type="url" maxLength={500} inputMode="url" placeholder="https://" disabled={busy} /><small>{t("teach.portfolioNote")}</small></label>
     <p className="instructor-form-note">{t("teach.formNote")}</p>
     {message && <InlineFeedback variant="error">{message}</InlineFeedback>}
+    {showStatusLink && <Link className="button button-secondary" href="/teach/application">{t("teach.viewApplicationStatus")}</Link>}
     <ActionButton className="button button-primary" type="submit" isPending={busy} pendingLabel={t("teach.submitting")}>{t("teach.submit")}</ActionButton>
   </form>;
 }

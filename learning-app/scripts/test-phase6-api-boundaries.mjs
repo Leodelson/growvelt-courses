@@ -609,6 +609,18 @@ for (const [path] of creationCases.slice(1)) {
   const escapedName=JSON.stringify({name:"界".repeat(160),slug:"a".repeat(100)}).replace(/界/g,"\\u754c");
   assert.equal((await handlers.get(path).POST(new Request(hosts[0]+"/api/local-fixture",{method:"POST",headers:{Origin:hosts[0],"Content-Type":"application/json"},body:escapedName}))).status,201);
 }
+// Learning's Cloudflare forwarder reaches the production Worker URL while
+// preserving the canonical browser Origin. Accept that exact trusted pairing.
+actor = {id:userId,role:"learner"};
+before = operations.length;
+const forwardedApplicationRequest = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/instructor/application", {method:"POST",headers:{Origin:"https://www.growvelt.com","sec-fetch-site":"same-origin","Content-Type":"application/json"},body:JSON.stringify(applicationBody)});
+assert.equal((await handlers.get(creationCases[0][0]).POST(forwardedApplicationRequest)).status,201);
+assert.equal(operations.length,before+1,"the trusted Learning forwarder reaches the application RPC");
+assert.equal(operations[before].rpc,"submit_own_instructor_application");
+before = operations.length;
+const crossSiteApplicationRequest = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/instructor/application", {method:"POST",headers:{Origin:"https://jobs.growvelt.com","sec-fetch-site":"same-site","Content-Type":"application/json"},body:JSON.stringify(applicationBody)});
+assert.equal((await handlers.get(creationCases[0][0]).POST(crossSiteApplicationRequest)).status,403);
+assert.equal(operations.length,before,"sibling Careers origin cannot submit an Instructor application");
 actor = null;
 const ownApplication = handlers.get("app/api/instructor/application/route.ts");
 const adminBeforeApplication = adminCalls;
