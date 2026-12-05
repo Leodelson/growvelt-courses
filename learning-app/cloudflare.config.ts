@@ -68,6 +68,7 @@ export default defineConfig({
       ...productionTextBindings,
       LEARNING_FORWARDING_TOKEN: bindings.secret(),
       PAYSTACK_LIVE_SECRET_KEY: bindings.secret(),
+      RESEND_MARKETING_API_KEY: bindings.secret(),
       RESEND_API_KEY: bindings.secret(),
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       TURNSTILE_SECRET_KEY: bindings.secret(),
