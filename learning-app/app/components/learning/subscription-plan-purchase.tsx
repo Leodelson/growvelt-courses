@@ -57,21 +57,27 @@ export function SubscriptionPlanPurchase({ plan, privateTestCheckout = false, pa
 
   const liveCheckout = !privateTestCheckout && paymentDomain === "live";
   const modeLabel = liveCheckout ? "Live" : "Test Mode";
-  const hasLongDescription = (plan.description?.length ?? 0) > 110;
+  const description = plan.description?.trim() ?? "";
+  const descriptionPreviewLength = 90;
+  const hasLongDescription = description.length > descriptionPreviewLength;
+  const previewBoundary = description.lastIndexOf(" ", descriptionPreviewLength);
+  const descriptionPreview = hasLongDescription
+    ? `${description.slice(0, previewBoundary > 60 ? previewBoundary : descriptionPreviewLength).trimEnd()}…`
+    : description;
 
   return <article className="subscription-plan-offer">
     <p className="eyebrow">{privateTestCheckout ? "Private learner test · Test Mode" : `Optional monthly subscription · ${modeLabel}`}</p>
     <h3>{plan.name}</h3>
-    {plan.description ? <div className="subscription-plan-description">
-      <p id={descriptionId} className={hasLongDescription && !descriptionExpanded ? "is-collapsed" : undefined}>{plan.description}</p>
-      {hasLongDescription ? <button
+    {description ? <p id={descriptionId} className="subscription-plan-description">
+      {descriptionExpanded || !hasLongDescription ? description : descriptionPreview}
+      {hasLongDescription ? <> <button
         className="subscription-plan-description-toggle"
         type="button"
         aria-controls={descriptionId}
         aria-expanded={descriptionExpanded}
         onClick={() => setDescriptionExpanded((expanded) => !expanded)}
-      >{descriptionExpanded ? "Show less" : "Read more"}</button> : null}
-    </div> : null}
+      >{descriptionExpanded ? "Show less" : "Read more"}</button></> : null}
+    </p> : null}
     <p className="subscription-plan-price">{new Intl.NumberFormat("en-NG", { style: "currency", currency: plan.currency }).format(plan.amount_minor / 100)} <span>/ month</span></p>
     <p>By {plan.instructor_name}. Includes {plan.course_titles.join(", ")}. Your existing one-time course purchases stay separate.</p>
     <ActionButton className="button button-secondary" type="button" onClick={startCheckout} disabled={pending} isPending={pending} pendingLabel={`Opening secure ${modeLabel} checkout…`}>Subscribe · {modeLabel}</ActionButton>
