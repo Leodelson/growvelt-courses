@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
@@ -7,7 +7,7 @@ const mediaPattern = /^(logo|cover)$/;
 const pathPattern = /^[1-9][0-9]*\/(?:logos|covers)\/[0-9a-f-]+\.(?:jpg|png|webp)$/;
 
 export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const organizationId = Number((await params).organizationId);
   let body: { kind?: unknown; storagePath?: unknown };
   try { body = await readBoundedJsonObject(request, 1024); }

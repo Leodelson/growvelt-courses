@@ -37,6 +37,7 @@ const instructionGroups = [
 
 export default function InstallInstructionsDialog({ open, onClose }: InstallInstructionsDialogProps) {
   const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -60,51 +61,55 @@ export default function InstallInstructionsDialog({ open, onClose }: InstallInst
   return (
     <div
       aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       aria-modal="true"
-      className="fixed inset-0 z-[1200] flex items-end justify-center bg-black/55 px-4 py-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[1200] flex items-end justify-center bg-black/55 px-3 py-3 backdrop-blur-sm sm:items-center sm:px-4 sm:py-4"
       role="dialog"
     >
-      <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-gray-200 bg-white p-5 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-950 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl outline-none dark:border-white/10 dark:bg-slate-950">
+        <header className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 bg-white/95 p-5 backdrop-blur dark:border-white/10 dark:bg-slate-950/95 sm:gap-4 sm:p-6">
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-purple-700 dark:text-purple-300">
               Install Growvelt
             </p>
             <h2 id={titleId} className="mt-2 text-2xl font-black tracking-tight text-gray-950 dark:text-white">
               Add Growvelt to your device
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 dark:text-gray-300">
+            <p id={descriptionId} className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 dark:text-gray-300">
               Installation depends on your browser. Use the steps below if your device does not show the native install prompt.
             </p>
           </div>
 
           <button
             aria-label="Close install instructions"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:bg-gray-100 hover:text-gray-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-purple-200 bg-purple-50 px-3 text-sm font-bold text-purple-900 transition hover:border-purple-300 hover:bg-purple-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 dark:border-purple-300/30 dark:bg-purple-400/10 dark:text-white dark:hover:bg-purple-400/20"
             type="button"
             onClick={onClose}
           >
-            <X aria-hidden="true" className="h-5 w-5" />
+            <span>Close</span>
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          {instructionGroups.map((group) => (
-            <section
-              className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.04]"
-              key={group.title}
-            >
-              <h3 className="text-sm font-bold text-gray-950 dark:text-white">{group.title}</h3>
-              <ol className="mt-3 space-y-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                {group.steps.map((step) => (
-                  <li className="flex gap-2" key={step}>
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-purple-600" />
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
+        <div className="min-h-0 overflow-y-auto p-5 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {instructionGroups.map((group) => (
+              <section
+                className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.04]"
+                key={group.title}
+              >
+                <h3 className="text-sm font-bold text-gray-950 dark:text-white">{group.title}</h3>
+                <ol className="mt-3 space-y-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                  {group.steps.map((step) => (
+                    <li className="flex gap-2" key={step}>
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-purple-600" />
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     </div>
