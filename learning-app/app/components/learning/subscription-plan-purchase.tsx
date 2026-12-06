@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { InlineFeedback } from "@/app/components/ui/inline-feedback";
@@ -23,8 +23,10 @@ export function SubscriptionPlanPurchase({ plan, privateTestCheckout = false, pa
   paymentDomain?: "test" | "live";
 }) {
   const router = useRouter();
+  const descriptionId = useId();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   async function startCheckout() {
     if (pending) return;
     setPending(true);
@@ -55,11 +57,21 @@ export function SubscriptionPlanPurchase({ plan, privateTestCheckout = false, pa
 
   const liveCheckout = !privateTestCheckout && paymentDomain === "live";
   const modeLabel = liveCheckout ? "Live" : "Test Mode";
+  const hasLongDescription = (plan.description?.length ?? 0) > 110;
 
   return <article className="subscription-plan-offer">
     <p className="eyebrow">{privateTestCheckout ? "Private learner test · Test Mode" : `Optional monthly subscription · ${modeLabel}`}</p>
     <h3>{plan.name}</h3>
-    {plan.description ? <p>{plan.description}</p> : null}
+    {plan.description ? <div className="subscription-plan-description">
+      <p id={descriptionId} className={hasLongDescription && !descriptionExpanded ? "is-collapsed" : undefined}>{plan.description}</p>
+      {hasLongDescription ? <button
+        className="subscription-plan-description-toggle"
+        type="button"
+        aria-controls={descriptionId}
+        aria-expanded={descriptionExpanded}
+        onClick={() => setDescriptionExpanded((expanded) => !expanded)}
+      >{descriptionExpanded ? "Show less" : "Read more"}</button> : null}
+    </div> : null}
     <p className="subscription-plan-price">{new Intl.NumberFormat("en-NG", { style: "currency", currency: plan.currency }).format(plan.amount_minor / 100)} <span>/ month</span></p>
     <p>By {plan.instructor_name}. Includes {plan.course_titles.join(", ")}. Your existing one-time course purchases stay separate.</p>
     <ActionButton className="button button-secondary" type="button" onClick={startCheckout} disabled={pending} isPending={pending} pendingLabel={`Opening secure ${modeLabel} checkout…`}>Subscribe · {modeLabel}</ActionButton>
