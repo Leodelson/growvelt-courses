@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { getPaystackLiveConfig } from "@/app/lib/payments/paystack";
 import { paystackCallbackForRequest } from "@/app/lib/payments/paystack-config";
@@ -22,7 +22,7 @@ type CheckoutReservation = {
 };
 
 export async function handleLearningLiveSubscriptionCheckout(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   if (!canStartLiveSubscriptionCheckout()) {
     return NextResponse.json({ code: "subscription_checkout_disabled", message: "Live subscriptions are not available right now." }, { status: 503 });
   }

@@ -80,7 +80,7 @@ export function SubscriptionPlanPurchase({ plan, privateTestCheckout = false, pa
     </p> : null}
     <p className="subscription-plan-price">{new Intl.NumberFormat("en-NG", { style: "currency", currency: plan.currency }).format(plan.amount_minor / 100)} <span>/ month</span></p>
     <p>By {plan.instructor_name}. Includes {plan.course_titles.join(", ")}. Your existing one-time course purchases stay separate.</p>
-    <ActionButton className="button button-secondary" type="button" onClick={startCheckout} disabled={pending} isPending={pending} pendingLabel={`Opening secure ${modeLabel} checkout…`}>Subscribe · {modeLabel}</ActionButton>
+    <ActionButton className="button button-secondary" type="button" onClick={startCheckout} disabled={pending} isPending={pending} pendingLabel={`Opening secure ${modeLabel} checkout…`}>{liveCheckout ? "Subscribe" : `Subscribe · ${modeLabel}`}</ActionButton>
     {message ? <InlineFeedback variant="error">{message}</InlineFeedback> : null}
     <small>{liveCheckout
       ? "Paystack Live checkout. Recurring access starts only after Growvelt verifies the payment with Paystack and receives the signed provider event."

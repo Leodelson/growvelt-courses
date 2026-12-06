@@ -404,6 +404,29 @@ for (const [name, handler] of [
   const beforeValid = operations.length;
   assert.equal((await handler(valid)).status, 503, `${name} valid bounded JSON reaches the isolated reservation fixture`);
   assert.ok(operations.slice(beforeValid).some(operation => operation.rpc === (name === "test" ? "begin_own_learning_test_subscription_checkout" : "begin_own_learning_live_subscription_checkout")));
+
+  // The Learning forwarder calls the production Worker URL while preserving
+  // the canonical browser origin. Accept that exact trusted pairing for both
+  // Test and Live subscription checkout; Careers must remain rejected.
+  const forwarded = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/payments/paystack/subscriptions/initialize", {
+    method: "POST",
+    headers: { Origin: "https://www.growvelt.com", "sec-fetch-site": "same-origin", "Content-Type": "application/json" },
+    body: JSON.stringify({ planId: noticeId, requestId: otherId }),
+  });
+  const beforeForwarded = operations.length;
+  assert.equal((await handler(forwarded)).status, 503, `${name} checkout accepts the trusted Learning forwarder and reaches its reservation fixture`);
+  assert.ok(operations.slice(beforeForwarded).some(operation => operation.rpc === (name === "test" ? "begin_own_learning_test_subscription_checkout" : "begin_own_learning_live_subscription_checkout")));
+
+  const crossSite = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/payments/paystack/subscriptions/initialize", {
+    method: "POST",
+    headers: { Origin: "https://jobs.growvelt.com", "sec-fetch-site": "same-site", "Content-Type": "application/json" },
+    body: JSON.stringify({ planId: noticeId, requestId: otherId }),
+  });
+  const beforeCrossSite = operations.length;
+  const beforeCrossSiteAdmin = adminCalls;
+  assert.equal((await handler(crossSite)).status, 403, `${name} checkout rejects the Careers origin`);
+  assert.equal(operations.length, beforeCrossSite, `${name} cross-site requests cannot reserve a subscription`);
+  assert.equal(adminCalls, beforeCrossSiteAdmin, `${name} cross-site requests cannot create the privileged client`);
 }
 actor = { id: userId, email: "instructor@example.invalid", role: "instructor" };
 const payoutProfile = handlers.get("app/api/instructor/payout-profile/route.ts");
