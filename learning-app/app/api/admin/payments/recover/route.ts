@@ -4,7 +4,7 @@ import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-bo
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getPaystackConfig, verifyPaystackTestTransaction, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
-import { getOrderNotificationContext, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { getOrderNotificationContext, sendCoursePaymentReceipt, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
@@ -36,8 +36,14 @@ export async function POST(request: Request) {
       const { data, error } = await admin.rpc(recoverFunction, { p_event_id: eventId, p_operator_id: user.id });
       if (error) throw error;
       const outcome=(data as Array<{ outcome?: string }> | null)?.[0]?.outcome??"unknown";
-      const context=await getOrderNotificationContext(reference);
-      if(context&&["paid_and_enrolled","already_paid"].includes(outcome)) await sendPaymentNotification({key:`payment-ready:provider-api:${eventId}`,type:"payment_access_ready",recipient:context.email,subject:"Your Growvelt course is ready",heading:"Payment confirmed, access is ready",message:`Growvelt confirmed your payment for ${context.courseTitle}. The course is now available in My Courses.`,orderId:context.orderId});
+      if (["paid_and_enrolled", "already_paid", "already_processed"].includes(outcome)) {
+        if (verified.domain === "live") {
+          await sendCoursePaymentReceipt(verified);
+        } else if (outcome !== "already_processed") {
+          const context = await getOrderNotificationContext(reference);
+          if (context) await sendPaymentNotification({key:`payment-ready:provider-api:${eventId}`,type:"payment_access_ready",recipient:context.email,subject:"Your Growvelt course is ready",heading:"Payment confirmed, access is ready",message:`Growvelt confirmed your payment for ${context.courseTitle}. The course is now available in My Courses.`,orderId:context.orderId});
+        }
+      }
       return NextResponse.json({ outcome });
     }
     if (["abandoned", "failed"].includes(verified.status)) {

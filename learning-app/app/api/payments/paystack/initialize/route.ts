@@ -5,7 +5,7 @@ import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { classifyPaystackCheckoutRecovery, getPaystackConfig, getPaystackTestConfig, initializePaystackLiveTransaction, initializePaystackTestTransaction, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
 import type { PaystackConfiguration } from "@/app/lib/payments/paystack-config";
 import { isLiveLearnerCheckoutInScope, paystackCallbackForRequest } from "@/app/lib/payments/paystack-config";
-import { getOrderNotificationContext, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { getOrderNotificationContext, sendCoursePaymentReceipt, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 type OrderRow = { order_id: number; order_reference: string; payment_attempt_id: number; amount_minor: number; currency: string };
@@ -93,7 +93,9 @@ async function recoverPriorCheckout(input: {
     if (!["paid_and_enrolled", "already_paid", "already_processed"].includes(outcome)) {
       return { kind: "unavailable" as const };
     }
-    if (outcome === "paid_and_enrolled" && result?.event_id) {
+    if (verified.domain === "live") {
+      await sendCoursePaymentReceipt(verified, input.learnerId);
+    } else if (outcome === "paid_and_enrolled" && result?.event_id) {
       try {
         const context = await getOrderNotificationContext(order.order_reference);
         if (context) await sendPaymentNotification({

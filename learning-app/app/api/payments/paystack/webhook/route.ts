@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { digestPaystackPayload, getPaystackConfig, isPaystackCompanyReversalEvent, parsePaystackChargeSuccess, parsePaystackCompanyChargeSuccess, parsePaystackCompanyReversalNotice, parsePaystackDisputeEvent, parsePaystackRefundEvent, parsePaystackTestTransferEvent, parsePaystackTransferEvent, verifyPaystackCompanyTransaction, verifyPaystackLiveSubscriptionTransaction, verifyPaystackSignature, verifyPaystackTestSubscriptionTransaction, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
-import { getOrderNotificationContext, paymentOperationsRecipient, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { getOrderNotificationContext, paymentOperationsRecipient, sendCoursePaymentReceipt, sendPaymentNotification, sendSubscriptionPaymentReceipt } from "@/app/lib/email/payment-notifications";
 import { recordCompanyPaymentManualReview } from "@/app/lib/company/payment-exceptions";
 import { parsePaystackLiveSubscriptionWebhook, parsePaystackTestSubscriptionWebhook, type PaystackSubscriptionWebhookEvent } from "@/app/lib/payments/paystack-subscription-core";
 import { canProcessLiveSubscriptionEvents, canProcessTestSubscriptionEvents } from "@/app/lib/subscriptions/feature";
@@ -261,6 +261,10 @@ async function handleSubscriptionWebhook(event: SubscriptionWebhookEvent, payloa
   }
 
   const outcome = (processed as Array<{ outcome?: string }> | null)?.[0]?.outcome ?? "processed";
+  if (paymentDomain === "live" && verified && ["processed", "already_processed", "already_paid"].includes(outcome)) {
+    const sent = await sendSubscriptionPaymentReceipt(verified, subscriptionId, invoiceId);
+    if (!sent) return NextResponse.json({ code: "subscription_email_deferred" }, { status: 503 });
+  }
   return NextResponse.json({ received: true, processing: outcome });
 }
 
@@ -465,6 +469,12 @@ export async function POST(request: Request) {
   const { data, error } = await admin.rpc(processFunction, { p_event_id: receipt.event_id });
   if (error) { console.error("payment.webhook_processing_deferred", { provider: "paystack", reference: parsed.reference, eventId: receipt.event_id, code: error.code }); const context=await getOrderNotificationContext(parsed.reference); if(context) await sendPaymentNotification({key:`payment-attention:deferred:${receipt.event_id}`,type:"payment_attention",recipient:context.email,subject:"Your Growvelt payment needs attention",heading:"Your payment is being reviewed",message:`Growvelt confirmed payment information for ${context.courseTitle}, but access finalization needs attention. Please do not pay again.`,orderId:context.orderId}); return NextResponse.json({ received: true, processing: "deferred" }); }
   const outcome = (data as Array<{ outcome?: string }> | null)?.[0]?.outcome;
+  if (verified.domain === "live" && ["paid_and_enrolled", "already_paid", "already_processed"].includes(outcome ?? "")) {
+    if (!await sendCoursePaymentReceipt(verified)) {
+      return NextResponse.json({ code: "course_receipt_email_deferred" }, { status: 503 });
+    }
+    return NextResponse.json({ received: true });
+  }
   if (outcome && !["paid_and_enrolled","already_processed","already_paid"].includes(outcome)) console.error("payment.webhook_manual_review", { provider: "paystack", reference: parsed.reference, eventId: receipt.event_id, outcome });
   const paymentContext = await getOrderNotificationContext(parsed.reference);
   if (paymentContext && outcome === "paid_and_enrolled") await sendPaymentNotification({ key: `payment-ready:${receipt.event_id}`, type: "payment_access_ready", recipient: paymentContext.email, subject: "Your Growvelt course is ready", heading: "Payment confirmed, access is ready", message: `Growvelt confirmed your payment for ${paymentContext.courseTitle}. The course is now available in My Courses.`, orderId: paymentContext.orderId });

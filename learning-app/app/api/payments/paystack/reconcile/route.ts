@@ -3,7 +3,7 @@ import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getPaystackConfig, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
-import { getOrderNotificationContext, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
+import { getOrderNotificationContext, sendCoursePaymentReceipt, sendPaymentNotification } from "@/app/lib/email/payment-notifications";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request) {
@@ -54,7 +54,9 @@ export async function POST(request: Request) {
 
     const result = (data as Array<{ outcome?: string; event_id?: number }> | null)?.[0];
     const outcome = result?.outcome ?? "unknown";
-    if (outcome === "paid_and_enrolled" && result?.event_id) {
+    if (verified.domain === "live" && ["paid_and_enrolled", "already_paid", "already_processed"].includes(outcome)) {
+      await sendCoursePaymentReceipt(verified, user.id);
+    } else if (outcome === "paid_and_enrolled" && result?.event_id) {
       const context = await getOrderNotificationContext(reference);
       if (context) await sendPaymentNotification({
         key: `payment-ready:provider-api:${result.event_id}`,

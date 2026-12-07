@@ -3,6 +3,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
 import { digestPaystackPayload, verifyPaystackLiveSubscriptionTransaction, verifyPaystackTestSubscriptionTransaction } from "@/app/lib/payments/paystack";
 import { canProcessLiveSubscriptionEvents } from "@/app/lib/subscriptions/feature";
+import { sendSubscriptionPaymentReceipt } from "@/app/lib/email/payment-notifications";
 
 const REFERENCE_PATTERN = /^GS-[A-F0-9]{32}$/;
 
@@ -94,6 +95,9 @@ export async function GET(request: Request) {
             ({ status, failed } = await loadStatus());
             if (failed) return NextResponse.json({ code: "status_unavailable" }, { status: 503 });
             if (!status) return NextResponse.json({ code: "not_found" }, { status: 404 });
+            if (paymentDomain === "live" && status.access_active === true) {
+              await sendSubscriptionPaymentReceipt(verified, verified.subscriptionId, verified.invoiceId);
+            }
           }
         }
       } else if (["failed", "abandoned"].includes(verified.status)) {
