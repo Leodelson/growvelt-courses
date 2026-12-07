@@ -13,6 +13,7 @@ type CheckOutcome = "pending" | "confirmed" | "failed" | "error" | "skipped";
 export function SubscriptionPaymentReturnCheck({ complete, reference }: { complete: boolean; reference: string }) {
   const router = useRouter();
   const checkingRef = useRef(false);
+  const checkedPaidReceiptRef = useRef(false);
   const [checking, setChecking] = useState(false);
   const [outcome, setOutcome] = useState<"pending" | "confirmed" | "failed" | "error">("pending");
   const [message, setMessage] = useState<string | null>(null);
@@ -93,6 +94,14 @@ export function SubscriptionPaymentReturnCheck({ complete, reference }: { comple
     const initial = window.setTimeout(() => { void poll(); }, 0);
     return () => { cancelled = true; window.clearTimeout(initial); if (timer !== undefined) window.clearTimeout(timer); };
   }, [automaticChecksStopped, checkNow, complete]);
+
+  useEffect(() => {
+    if (!complete || checkedPaidReceiptRef.current) return;
+    checkedPaidReceiptRef.current = true;
+    void fetch(`/api/payments/paystack/subscriptions/status?reference=${encodeURIComponent(reference)}`, {
+      cache: "no-store",
+    }).catch(() => null);
+  }, [complete, reference]);
 
   if (complete) return null;
   return <div className="payment-return-check" data-payment-outcome={outcome} role="status" aria-live="polite" aria-busy={checking}>

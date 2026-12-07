@@ -38,6 +38,7 @@ export async function GET(request: Request) {
   if (!status) return NextResponse.json({ code: "not_found" }, { status: 404 });
 
   let confirmationStatus: "pending" | "failed" | undefined;
+  let receiptPayment: Awaited<ReturnType<typeof verifyPaystackLiveSubscriptionTransaction>> | undefined;
   const mayVerifyLive = paymentDomain !== "live" || canProcessLiveSubscriptionEvents();
   if (mayVerifyLive && status.access_active !== true && ["created", "payment_pending", "failed"].includes(status.invoice_status ?? "")) {
     try {
@@ -95,9 +96,7 @@ export async function GET(request: Request) {
             ({ status, failed } = await loadStatus());
             if (failed) return NextResponse.json({ code: "status_unavailable" }, { status: 503 });
             if (!status) return NextResponse.json({ code: "not_found" }, { status: 404 });
-            if (paymentDomain === "live" && status.access_active === true) {
-              await sendSubscriptionPaymentReceipt(verified, verified.subscriptionId, verified.invoiceId);
-            }
+            if (verified.domain === "live") receiptPayment = verified;
           }
         }
       } else if (["failed", "abandoned"].includes(verified.status)) {
@@ -112,6 +111,31 @@ export async function GET(request: Request) {
 
   const finalStatus = status;
   if (!finalStatus) return NextResponse.json({ code: "not_found" }, { status: 404 });
+  if (paymentDomain === "live" && finalStatus.invoice_status === "paid") {
+    try {
+      const admin = createAdminClient();
+      const { data: invoice, error: invoiceError } = await admin.from("learning_subscription_invoices")
+        .select("id,subscription_id,provider_transaction_id")
+        .eq("provider_reference", reference).eq("payment_domain", "live").eq("status", "paid").maybeSingle();
+      if (invoiceError) throw invoiceError;
+      if (invoice?.provider_transaction_id) {
+        const { data: sent, error: noticeError } = await admin.from("learning_payment_notifications").select("id")
+          .eq("idempotency_key", `learning-payment-receipt:live:${invoice.provider_transaction_id}`)
+          .eq("delivery_status", "sent").maybeSingle();
+        if (noticeError) throw noticeError;
+        if (!sent) {
+          const payment = receiptPayment ?? await verifyPaystackLiveSubscriptionTransaction(reference);
+          if (payment.status === "success" && payment.transactionId === invoice.provider_transaction_id) {
+            if (!await sendSubscriptionPaymentReceipt(payment, invoice.subscription_id, invoice.id)) {
+              console.error("subscription.callback_receipt_deferred", { reference });
+            }
+          }
+        }
+      }
+    } catch {
+      console.error("subscription.callback_receipt_recovery_failed", { reference });
+    }
+  }
   return NextResponse.json({
     invoiceStatus: finalStatus.invoice_status,
     subscriptionStatus: finalStatus.subscription_status,

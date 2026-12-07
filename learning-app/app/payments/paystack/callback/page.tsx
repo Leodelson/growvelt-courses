@@ -26,7 +26,7 @@ export default async function PaystackCallbackPage({ searchParams }: { searchPar
       <p className="eyebrow">SUBSCRIPTION PAYMENT STATUS</p>
       <h1>{complete ? "Your subscription access is ready." : "We’re confirming your subscription payment."}</h1>
       <p>{!user ? "Sign in to view this subscription payment." : complete ? `${status?.plan_name} is active through ${new Date(status.paid_through).toLocaleDateString("en-NG")}. Included courses are available in My Courses.` : status ? "We’ll keep checking for Paystack’s signed, independently verified confirmation. Please don’t pay again." : "We couldn’t find this subscription payment for the signed-in account."}</p>
-      {user && status && !complete ? <SubscriptionPaymentReturnCheck key={reference} complete={complete} reference={reference} /> : null}
+      {user && status ? <SubscriptionPaymentReturnCheck key={reference} complete={complete} reference={reference} /> : null}
       <div className="auth-actions">
         {!user ? <Link className="button button-primary" href={`/sign-in?next=${encodeURIComponent(`/payments/paystack/callback?reference=${reference}`)}`}>Sign in</Link> : null}
         {user && (!status || complete) ? <Link className="button button-secondary" href="/dashboard/my-learning">My Courses</Link> : null}

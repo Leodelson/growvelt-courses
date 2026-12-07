@@ -164,8 +164,10 @@ async function handleSubscriptionWebhook(event: SubscriptionWebhookEvent, payloa
       const expectedAmount = event.kind === "initial_charge_success" ? event.amountMinor : event.kind === "invoice_update" ? event.amountMinor : null;
       if (verified.status !== "success" || verified.reference !== verifiedReference || verified.domain !== paymentDomain
         || (event.kind === "initial_charge_success" && verified.transactionId !== event.transactionId)
-        || (expectedAmount !== null && verified.requestedAmountMinor !== expectedAmount)
-        || (event.kind === "initial_charge_success" && verified.amountMinor !== event.amountMinor)
+        || (verified.amountMinor < verified.requestedAmountMinor)
+        || (event.kind === "initial_charge_success" && paymentDomain === "test" && verified.amountMinor !== event.amountMinor)
+        || (expectedAmount !== null && verified.requestedAmountMinor !== expectedAmount
+          && !(event.kind === "initial_charge_success" && paymentDomain === "live" && verified.amountMinor === expectedAmount))
         || (event.kind === "initial_charge_success" && verified.subscriptionId && verified.subscriptionId !== subscriptionId)
         || (event.kind === "initial_charge_success" && verified.invoiceId && verified.invoiceId !== invoiceId)) {
         throw new Error("Paystack transaction did not match the signed subscription event and local invoice.");
