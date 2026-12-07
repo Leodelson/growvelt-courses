@@ -3,7 +3,7 @@ import { learningAbsoluteUrl } from "../site-urls.mjs";
 import { renderEmailMarkdown } from "./email-markdown";
 import { prepareMobileDarkEmailHtml } from "./email-dark-compatibility";
 
-type EmailAction = { label: string; href: string };
+type EmailAction = { label: string; href: string; hideArrow?: boolean };
 type EmailDetail = { label: string; value: string };
 
 export type GrowveltEmail = {
@@ -41,7 +41,8 @@ function actionHtml(action: EmailAction, primary = false) {
   const buttonStyle = primary
     ? `display:inline-block;padding:14px 23px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none`
     : `display:inline-block;color:${colors.link};font-size:15px;font-weight:700;text-decoration:none`;
-  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 14px"><tr><td${background}><a href="${escapeEmailHtml(action.href)}" style="${buttonStyle}">${escapeEmailHtml(action.label)}${primary ? "&nbsp; →" : " →"}</a></td></tr></table>`;
+  const arrow = action.hideArrow ? "" : primary ? "&nbsp; →" : " →";
+  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 14px"><tr><td${background}><a href="${escapeEmailHtml(action.href)}" style="${buttonStyle}">${escapeEmailHtml(action.label)}${arrow}</a></td></tr></table>`;
 }
 
 // Kept byte-stable for matching pre-release provider drafts during recovery.

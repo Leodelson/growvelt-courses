@@ -4,7 +4,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { renderGrowveltEmail } from "@/app/lib/email/growvelt-email-template";
 
 type NoticeType = "payment_access_ready" | "payment_receipt" | "payment_attention" | "refund_requested" | "refund_processed" | "refund_attention" | "access_revoked" | "operator_dispute" | "operator_reconciliation";
-type NoticeInput = { key: string; type: NoticeType; recipient: string; subject: string; heading: string; message: string; orderId?: number; caseId?: number; details?: { label: string; value: string }[]; action?: { label: string; href: string } };
+type NoticeInput = { key: string; type: NoticeType; recipient: string; subject: string; heading: string; message: string; orderId?: number; caseId?: number; greeting?: string; details?: { label: string; value: string }[]; action?: { label: string; href: string; hideArrow?: boolean } };
 
 export async function sendPaymentNotification(input: NoticeInput) {
  try {
@@ -28,8 +28,8 @@ export async function sendPaymentNotification(input: NoticeInput) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": input.key },
       body: JSON.stringify({ from: "Growvelt <no-reply@growvelt.com>", to: [input.recipient], reply_to: input.type.startsWith("refund_") ? "refund@growvelt.com" : "support@growvelt.com", subject: input.subject,
-        html: renderGrowveltEmail({ baseUrl: getLearningOrigin(), greeting: "there", title: input.heading, paragraphs: [input.message], details: input.details, primaryAction: input.action, reason: "You received this email because of activity on your Growvelt account." }),
-        ...(input.details ? { text: [input.heading, input.message, ...input.details.map(({ label, value }) => `${label}: ${value}`), input.action?.href, "Need help? support@growvelt.com"].filter(Boolean).join("\n\n") } : {}),
+        html: renderGrowveltEmail({ baseUrl: getLearningOrigin(), greeting: input.greeting ?? "there", title: input.heading, paragraphs: [input.message], details: input.details, primaryAction: input.action, reason: "You received this email because of activity on your Growvelt account." }),
+        ...(input.details ? { text: [`Hello ${input.greeting ?? "there"},`, input.heading, input.message, ...input.details.map(({ label, value }) => `${label}: ${value}`), input.action?.href, "Need help? support@growvelt.com"].filter(Boolean).join("\n\n") } : {}),
       }), signal: AbortSignal.timeout(15000),
     });
     const body = await response.json().catch(() => null) as { id?: string } | null;
@@ -77,7 +77,7 @@ async function sendReceipt(payment: VerifiedReceiptPayment, input: {
   paidThrough?: string;
 }) {
   const admin = createAdminClient();
-  const { data: profile, error } = await admin.from("profiles").select("email").eq("id", input.learnerId).maybeSingle();
+  const { data: profile, error } = await admin.from("profiles").select("email,full_name").eq("id", input.learnerId).maybeSingle();
   if (error || !profile?.email || !payment.paidAt || !Number.isFinite(Date.parse(payment.paidAt))) return false;
   const isSubscription = input.orderId === undefined;
   const amount = new Intl.NumberFormat("en-NG", { style: "currency", currency: payment.currency }).format(payment.amountMinor / 100);
@@ -93,13 +93,14 @@ async function sendReceipt(payment: VerifiedReceiptPayment, input: {
     key: `learning-payment-receipt:live:${payment.transactionId}`,
     type: "payment_receipt",
     recipient: profile.email,
+    greeting: profile.full_name?.trim().split(/\s+/)[0] || "Growvelt learner",
     subject: isSubscription ? "Your Growvelt subscription receipt" : "Your Growvelt course purchase receipt",
     heading: "Payment successful",
     message: `We received your payment of ${amount} for ${input.title}.`,
     orderId: input.orderId,
     details,
     action: isSubscription
-      ? { label: "My subscriptions", href: `${origin}/dashboard/subscriptions` }
+      ? { label: "My subscriptions", href: `${origin}/dashboard/subscriptions`, hideArrow: true }
       : { label: "My Courses", href: `${origin}/dashboard/my-learning` },
   });
 }

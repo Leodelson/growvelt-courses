@@ -18,7 +18,7 @@ const admin = {
       learning_orders: orders,
       learning_subscription_invoices: invoices,
       learning_subscriptions: [{ id: "subscription", payment_domain: "live", learner_id: "learner" }],
-      profiles: [{ id: "learner", email: "learner@example.invalid" }],
+      profiles: [{ id: "learner", email: "learner@example.invalid", full_name: "Ada Example" }],
       learning_payment_notifications: [...deliveries.values()],
     }[table];
     let filter = () => true;
@@ -103,6 +103,9 @@ async function main() {
   assert.match(sent[0].text, /Payment reference: GL-course/);
   assert.match(sent[1].html, /Paid through/);
   assert.match(sent[1].html, /\/dashboard\/subscriptions/);
+  assert.match(sent[1].html, /Hello Ada,/);
+  assert.match(sent[1].text, /Hello Ada,/);
+  assert.match(sent[1].html, />My subscriptions<\/a>/);
   assert.match(sent[2].text, /Payment reference: renewal-reference/);
   assert.ok(sent.every((message) => !message.attachments && message.to[0] === "learner@example.invalid"));
   console.log("PASS course, first subscription and renewal receipts with duplicate and unrelated payment checks");
