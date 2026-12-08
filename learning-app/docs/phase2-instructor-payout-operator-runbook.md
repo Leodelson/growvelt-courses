@@ -30,6 +30,11 @@ transfer as a test.
   and `10 4 * * *` for admin submission alerts. Earnings release only moves
   eligible earnings to available status; it does not submit bank transfers.
 - No instructor transfer has been sent by this review.
+- On 8 December 2026, Growvelt Learning’s Paystack preferences showed
+  **Confirm transfers before sending** and **Send OTP via email** enabled.
+  The live and test approval URL fields were disabled and empty. The check
+  verified account settings only. Live OTP delivery and transfer settlement
+  still require verification during the first approved payout.
 - No refund has been submitted by this review. Refund flags are not payout
   switches; keep payout submission, OTP, and reconciliation disabled until
   their own operator readiness and payout-window checks are complete.
@@ -42,7 +47,9 @@ transfer as a test.
    mismatches. Do not manually edit production financial rows.
 3. Confirm Paystack Live transfers and OTP delivery are enabled for the correct
    merchant. Confirm an authorized operator can receive and securely enter the
-   provider OTP.
+   provider OTP. Paystack issues the code used by `finalize_transfer`. A
+   Growvelt email template cannot issue that code. Keep Paystack OTP as the
+   approval method for the initial rollout.
 4. Review open payout batches and findings. Resolve existing `pending`,
    `recovery_required`, and `needs_attention` attempts before approving more
    batches.
