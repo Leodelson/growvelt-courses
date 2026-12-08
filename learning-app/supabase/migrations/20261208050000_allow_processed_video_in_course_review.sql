@@ -88,7 +88,16 @@ begin
       or (lesson.lesson_type = 'video' and (
         lesson.content is not null or not coalesce((
           (lesson.video_provider = 'youtube'
-            and lesson.video_reference ~ '^[A-Za-z0-9_-]{11}
+            and lesson.video_reference ~ '^[A-Za-z0-9_-]{11}$'
+            and lesson.video_visibility in ('public', 'unlisted'))
+          or (lesson.video_provider = 'bunny'
+            and lesson.video_visibility = 'private'
+            and exists (
+              select 1 from public.learning_lesson_video_uploads as upload
+              where upload.course_id = course_key and upload.instructor_id = auth.uid()
+                and upload.video_id::text = lesson.video_reference
+            ))
+        ), false)
         or lesson.duration_seconds is null
         or lesson.duration_seconds not between 1 and 86400
         or lesson.video_url is not null or lesson.duration_minutes is not null
@@ -101,37 +110,6 @@ begin
       ))
     )
   ) then raise exception 'Complete every lesson with valid text, video, or quiz details before submitting' using errcode = '22023'; end if;
-
-  insert into public.course_rights_declarations(course_id, instructor_id, declaration_version, rights_basis)
-  values (course_key, auth.uid(), normalized_version, normalized_basis);
-  update public.learning_courses course
-  set status = 'pending_review', submitted_at = now(), reviewed_at = null, reviewed_by = null, review_note = null, updated_at = now()
-  where course.id = course_key and course.instructor_id = auth.uid() and course.status = 'draft'
-  returning course.submitted_at into submitted_time;
-  if not found then raise exception 'Draft course not found or is no longer editable' using errcode = 'P0002'; end if;
-  return query select course_key, 'pending_review'::text, submitted_time;
-end;
-$function$;
-            and lesson.video_visibility in ('public', 'unlisted'))
-          or (lesson.video_provider = 'bunny'
-            and lesson.video_visibility = 'private'
-            and exists (
-              select 1 from public.learning_lesson_video_uploads as upload
-              where upload.course_id = course_key and upload.instructor_id = auth.uid()
-                and upload.video_id::text = lesson.video_reference
-            ))
-        ), false)
-        or lesson.duration_seconds not between 1 and 86400
-        or lesson.video_url is not null or lesson.duration_minutes is not null
-      ))
-      or (lesson.lesson_type = 'text' and (
-        lesson.content is null or char_length(btrim(lesson.content)) not between 1 and 20000
-        or lesson.video_provider is not null or lesson.video_reference is not null
-        or lesson.video_visibility is not null or lesson.duration_seconds is not null
-        or lesson.video_url is not null or lesson.duration_minutes is not null
-      ))
-    )
-  ) then raise exception 'Complete every lesson with valid text, YouTube video, or quiz details before submitting' using errcode = '22023'; end if;
 
   insert into public.course_rights_declarations(course_id, instructor_id, declaration_version, rights_basis)
   values (course_key, auth.uid(), normalized_version, normalized_basis);
