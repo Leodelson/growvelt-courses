@@ -13,6 +13,7 @@ import type { CurriculumLesson, CurriculumModule } from "@/app/lib/instructor/cu
 import type { CourseStatus } from "@/app/lib/instructor/course-options";
 import { createClient } from "@/app/lib/supabase/browser";
 import { useLanguage } from "@/app/components/language-provider";
+import { LessonVideoUpload } from "./lesson-video-upload";
 
 type Feedback = { variant: "error" | "success" | "info"; message: string } | null;
 type ConfirmTarget = { kind: "module" | "lesson"; id: number; title: string; lessonCount?: number } | null;
@@ -42,7 +43,7 @@ function formatDuration(seconds: number | null) {
   return `${minutes} min`;
 }
 
-export function CurriculumEditor({ userId, courseId, status, initialModules }: { userId: string; courseId: number; status: CourseStatus; initialModules: CurriculumModule[] }) {
+export function CurriculumEditor({ userId, courseId, status, initialModules, uploadsEnabled }: { uploadsEnabled: boolean; userId: string; courseId: number; status: CourseStatus; initialModules: CurriculumModule[] }) {
   const router = useRouter();
   const { locale } = useLanguage();
   const text = locale === "fr" ? { mutation: "Nous n’avons pas pu enregistrer cette modification. Vérifiez les informations et réessayez.", moduleTitle: "Saisissez un titre de module d’au moins deux caractères.", moduleAdded: "Module enregistré. Choisissez Ajouter une leçon sous son titre pour continuer.", moduleSaved: "Titre du module enregistré.", lessonTitle: "Saisissez un titre de leçon d’au moins deux caractères.", videoRequired: "Saisissez une URL ou un identifiant YouTube pris en charge et une durée en minutes.", textRequired: "Saisissez le contenu de la leçon texte.", lessonSaved: "Leçon enregistrée.", lessonAdded: "Leçon ajoutée à ce module.", moduleDeleted: "Module et leçons supprimés.", lessonDeleted: "Leçon supprimée.", readonly: "Le programme est en lecture seule tant que ce cours n’est pas revenu au statut de brouillon.", structure: "Structure du cours", curriculum: "Programme", intro: "Créez des modules ciblés avec des activités texte, vidéo et quiz.", newModule: "Titre du nouveau module", modulePlaceholder: "Titre du module", adding: "Ajout…", addModule: "Ajouter un module", start: "Commencez ici", first: "Construisez la première section de ce cours.", firstCopy: "Un module regroupe des leçons connexes. Vous pouvez le modifier tant que le cours est un brouillon.", save: "Enregistrer", saving: "Enregistrement…", deleteModule: "Supprimer ce module ?", deleteLesson: "Supprimer cette leçon ?", confirmModule: "Supprimer le module", confirmLesson: "Supprimer la leçon", deleting: "Suppression…" } : locale === "es" ? { mutation: "No pudimos guardar este cambio. Revisa los datos e inténtalo de nuevo.", moduleTitle: "Introduce un título de módulo de al menos dos caracteres.", moduleAdded: "Módulo guardado. Elige Añadir lección debajo de su título para continuar.", moduleSaved: "Título del módulo guardado.", lessonTitle: "Introduce un título de lección de al menos dos caracteres.", videoRequired: "Introduce una URL o un ID de YouTube compatible y una duración en minutos.", textRequired: "Introduce el contenido de la lección de texto.", lessonSaved: "Lección guardada.", lessonAdded: "Lección añadida a este módulo.", moduleDeleted: "Módulo y lecciones eliminados.", lessonDeleted: "Lección eliminada.", readonly: "El plan de estudios será de solo lectura hasta que el curso vuelva a borrador.", structure: "Estructura del curso", curriculum: "Plan de estudios", intro: "Crea módulos enfocados con actividades de texto, vídeo y cuestionario.", newModule: "Título del nuevo módulo", modulePlaceholder: "Título del módulo", adding: "Añadiendo…", addModule: "Añadir módulo", start: "Empieza aquí", first: "Crea la primera sección de este curso.", firstCopy: "Un módulo agrupa lecciones relacionadas. Puedes modificarlo mientras el curso sea un borrador.", save: "Guardar", saving: "Guardando…", deleteModule: "¿Eliminar este módulo?", deleteLesson: "¿Eliminar esta lección?", confirmModule: "Eliminar módulo", confirmLesson: "Eliminar lección", deleting: "Eliminando…" } : { mutation: "We couldn’t save that curriculum change. Review the details and try again.", moduleTitle: "Enter a module title with at least two characters.", moduleAdded: "Module saved. Choose Add lesson under its title to continue.", moduleSaved: "Module title saved.", lessonTitle: "Enter a lesson title with at least two characters.", videoRequired: "Enter a supported YouTube URL or video ID and a duration in minutes.", textRequired: "Enter the text lesson content.", lessonSaved: "Lesson saved.", lessonAdded: "Lesson added to this module.", moduleDeleted: "Module and its lessons deleted.", lessonDeleted: "Lesson deleted.", readonly: "Curriculum is read-only until this course returns to draft status.", structure: "Course structure", curriculum: "Curriculum", intro: "Create focused modules with text, video, and quiz activities.", newModule: "New module title", modulePlaceholder: "Module title", adding: "Adding…", addModule: "Add module", start: "Start here", first: "Build the first section of this course.", firstCopy: "A module groups related lessons. You can change it while this course is a draft.", save: "Save", saving: "Saving…", deleteModule: "Delete this module?", deleteLesson: "Delete this lesson?", confirmModule: "Delete module", confirmLesson: "Delete lesson", deleting: "Deleting…" };
@@ -86,6 +87,30 @@ export function CurriculumEditor({ userId, courseId, status, initialModules }: {
     const content = String(form.get("content") ?? "").trim(); const reference = youtubeReference(String(form.get("youtube-url") ?? ""));
     const minutes = Number(form.get("duration-minutes")); const duration = Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes * 60) : null;
     if (title.length < 2) { setFeedback({ variant: "error", message: text.lessonTitle }); return false; }
+    const bunnyVideo = form.get("bunny-video");
+    if (type === "video" && typeof bunnyVideo === "string") {
+      if (!bunnyVideo) {
+        setFeedback({ variant: "error", message: "Upload a video and confirm it is ready before saving." });
+        return false;
+      }
+      setPendingKey(lesson ? `lesson-${lesson.id}` : `add-lesson-${moduleId}`);
+      setFeedback(null);
+      try {
+        const response = await fetch("/api/instructor/video-uploads", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ courseId, moduleId, lessonId: lesson?.id ?? null, title, videoId: bunnyVideo, isPreview: form.get("is-preview") === "on" }),
+        });
+        if (!response.ok) throw new Error();
+        router.refresh();
+        return true;
+      } catch {
+        setFeedback({ variant: "error", message: text.mutation });
+        return false;
+      } finally {
+        setPendingKey(null);
+      }
+    }
     if (type === "video" && (!reference || !duration)) { setFeedback({ variant: "error", message: text.videoRequired }); return false; }
     if (type === "text" && !content) { setFeedback({ variant: "error", message: text.textRequired }); return false; }
     const args = { p_course_id: courseId, p_module_id: moduleId, p_title: title, p_lesson_type: type, p_content: content || null, p_video_provider: type === "video" ? "youtube" : null, p_video_reference: type === "video" ? reference : null, p_video_visibility: type === "video" ? String(form.get("video-visibility") ?? "public") : null, p_duration_seconds: type === "video" ? duration : null, p_is_preview: form.get("is-preview") === "on" };
@@ -147,8 +172,8 @@ export function CurriculumEditor({ userId, courseId, status, initialModules }: {
             </div>
           </ModuleForm>
         )}
-      <div className="lesson-list">{module.lessons.map((lesson, lessonIndex) => <div key={lesson.id}><LessonEditor userId={userId} courseId={courseId} moduleId={module.id} lesson={lesson} editable={editable} pendingKey={pendingKey} onSave={saveLesson} onMove={(direction) => call("move_instructor_course_lesson", { p_lesson_id: lesson.id, p_direction: direction }, `lesson-move-${lesson.id}`)} onDelete={() => setConfirm({ kind: "lesson", id: lesson.id, title: lesson.title })} isFirst={lessonIndex === 0} isLast={lessonIndex === module.lessons.length - 1} />{lesson.type === "quiz" && <QuizBuilder userId={userId} courseId={courseId} lessonId={lesson.id} editable={editable} />}</div>)}</div>
-      {editable && <LessonEditor userId={userId} courseId={courseId} moduleId={module.id} lesson={null} editable={editable} pendingKey={pendingKey} onSave={saveLesson} onMove={() => undefined} onDelete={() => undefined} isFirst={false} isLast={false} />}</li>
+      <div className="lesson-list">{module.lessons.map((lesson, lessonIndex) => <div key={lesson.id}><LessonEditor uploadsEnabled={uploadsEnabled} userId={userId} courseId={courseId} moduleId={module.id} lesson={lesson} editable={editable} pendingKey={pendingKey} onSave={saveLesson} onMove={(direction) => call("move_instructor_course_lesson", { p_lesson_id: lesson.id, p_direction: direction }, `lesson-move-${lesson.id}`)} onDelete={() => setConfirm({ kind: "lesson", id: lesson.id, title: lesson.title })} isFirst={lessonIndex === 0} isLast={lessonIndex === module.lessons.length - 1} />{lesson.type === "quiz" && <QuizBuilder userId={userId} courseId={courseId} lessonId={lesson.id} editable={editable} />}</div>)}</div>
+      {editable && <LessonEditor uploadsEnabled={uploadsEnabled} userId={userId} courseId={courseId} moduleId={module.id} lesson={null} editable={editable} pendingKey={pendingKey} onSave={saveLesson} onMove={() => undefined} onDelete={() => undefined} isFirst={false} isLast={false} />}</li>
     ))}</ol>}
     {confirm && <ConfirmationDialog title={confirm.kind === "module" ? text.deleteModule : text.deleteLesson} description={<p>{confirm.title}</p>} confirmLabel={confirm.kind === "module" ? text.confirmModule : text.confirmLesson} pendingLabel={text.deleting} tone="danger" isPending={pendingKey === `delete-${confirm.kind}-${confirm.id}`} onCancel={() => !pendingKey && setConfirm(null)} onConfirm={confirmDelete} />}
   </div>;
@@ -309,7 +334,7 @@ function QuizBuilder({ userId, courseId, lessonId, editable }: { userId: string;
     />} /></li>; })}</ol>}<div className="quiz-builder-add"><h4>{copy.addTitle}</h4><QuizQuestionEditor recoveryKey={authoringRecoveryKey(userId, "course", courseId, "quiz", lessonId, "question", "new")} label={copy.newQuestion} editable={editable && Boolean(quizId)} pending={pending} submitLabel={copy.addQuestion} pendingLabel={copy.adding} onSave={(question, options, correct) => saveQuestion(question, options, correct)} isNew />{!quizId && <p>{copy.saveFirst}</p>}</div></section>;
 }
 
-function LessonEditor({ userId, courseId, moduleId, lesson, editable, pendingKey, onSave, onMove, onDelete, isFirst, isLast }: { userId: string; courseId: number; moduleId: number; lesson: CurriculumLesson | null; editable: boolean; pendingKey: string | null; onSave: (moduleId: number, lesson: CurriculumLesson | null, event: FormEvent<HTMLFormElement>) => Promise<boolean>; onMove: (direction: "up" | "down") => void; onDelete: () => void; isFirst: boolean; isLast: boolean }) {
+function LessonEditor({ uploadsEnabled, userId, courseId, moduleId, lesson, editable, pendingKey, onSave, onMove, onDelete, isFirst, isLast }: { uploadsEnabled: boolean; userId: string; courseId: number; moduleId: number; lesson: CurriculumLesson | null; editable: boolean; pendingKey: string | null; onSave: (moduleId: number, lesson: CurriculumLesson | null, event: FormEvent<HTMLFormElement>) => Promise<boolean>; onMove: (direction: "up" | "down") => void; onDelete: () => void; isFirst: boolean; isLast: boolean }) {
   const { locale } = useLanguage();
   const copy = locale === "fr" ? { video: "Vidéo", quiz: "Quiz", text: "Texte", lesson: "leçon", add: "Ajouter une leçon", assessment: "Évaluation quiz", preview: "Aperçu", title: "Titre de la leçon", type: "Type de leçon", youtube: "URL ou identifiant YouTube", youtubeHelp: "Seuls les liens YouTube standard ou l’identifiant vidéo canonique de 11 caractères sont acceptés.", duration: "Durée (minutes)", visibility: "Visibilité chez le fournisseur", public: "Publique", unlisted: "Non répertoriée", visibilityHelp: "La visibilité du fournisseur ne protège pas le contenu payant.", content: "Contenu de la leçon", contentHelp: "Utilisez des titres et paragraphes clairs pour les apprenants.", quizHelp: "Enregistrez cette leçon quiz, puis configurez ses instructions, son seuil et ses questions ci-dessous.", markPreview: "Marquer comme aperçu du cours", save: "Enregistrer la leçon", adding: "Ajout…", saving: "Enregistrement…" } : locale === "es" ? { video: "Vídeo", quiz: "Cuestionario", text: "Texto", lesson: "lección", add: "Añadir lección", assessment: "Evaluación", preview: "Vista previa", title: "Título de la lección", type: "Tipo de lección", youtube: "URL o ID de YouTube", youtubeHelp: "Solo se aceptan enlaces estándar de YouTube o el ID canónico de 11 caracteres.", duration: "Duración (minutos)", visibility: "Visibilidad del proveedor", public: "Público", unlisted: "No listado", visibilityHelp: "La visibilidad del proveedor no protege el contenido de pago.", content: "Contenido de la lección", contentHelp: "Usa títulos y párrafos claros para los estudiantes.", quizHelp: "Guarda esta lección y configura después sus instrucciones, puntuación y preguntas.", markPreview: "Marcar como vista previa del curso", save: "Guardar lección", adding: "Añadiendo…", saving: "Guardando…" } : { video: "Video", quiz: "Quiz", text: "Text", lesson: "lesson", add: "Add lesson", assessment: "Quiz assessment", preview: "Preview", title: "Lesson title", type: "Lesson type", youtube: "YouTube URL or video ID", youtubeHelp: "Only standard YouTube links or the canonical 11-character video ID are accepted.", duration: "Duration (minutes)", visibility: "Provider visibility", public: "Public", unlisted: "Unlisted", visibilityHelp: "Provider visibility is not paid-content protection.", content: "Lesson content", contentHelp: "Use readable headings and well-organized paragraphs.", quizHelp: "Save this quiz lesson, then configure its instructions, passing score, questions, and correct answers below.", markPreview: "Mark as a course preview", save: "Save lesson", adding: "Adding…", saving: "Saving…" };
   const recovery = useAuthoringRecovery(
@@ -318,6 +343,7 @@ function LessonEditor({ userId, courseId, moduleId, lesson, editable, pendingKey
       title: lesson?.title ?? "",
       type: lesson?.type ?? "video",
       videoReference: lesson?.videoReference ?? "",
+      bunnyVideo: lesson?.videoProvider === "bunny" ? lesson.videoReference ?? "" : "",
       minutes: lesson?.durationSeconds ? String(Math.round(lesson.durationSeconds / 60)) : "",
       visibility: lesson?.videoVisibility === "unlisted" ? "unlisted" : "public",
       content: lesson?.content ?? "",
@@ -364,7 +390,10 @@ function LessonEditor({ userId, courseId, moduleId, lesson, editable, pendingKey
             <option value="quiz">{copy.quiz}</option>
           </select>
         </label>
-        {type === "video" ? <>
+        {type === "video" ? uploadsEnabled && (!lesson || lesson.type === "video") ? <>
+          <input type="hidden" name="bunny-video" value={values.bunnyVideo} />
+          <LessonVideoUpload courseId={courseId} title={values.title} onReady={(videoId) => recovery.update({ bunnyVideo: videoId })} />
+        </> : <>
           <label className="course-field">
             <span className="field-label">{copy.youtube} <span className="required-mark" aria-hidden="true">*</span></span>
             <input name="youtube-url" value={values.videoReference}

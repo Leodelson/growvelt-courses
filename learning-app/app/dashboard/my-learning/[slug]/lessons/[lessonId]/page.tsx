@@ -16,7 +16,7 @@ import { QuizPlayer } from "@/app/components/learning/quiz-player";
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { getOwnEnrolledLearningCourse } from "@/app/lib/learning/enrollments";
 import { getOwnEnrolledLessonSnapshot } from "@/app/lib/learning/lesson-player";
-import { getBunnyPilotEmbed } from "@/app/lib/learning/bunny-pilot";
+import { getBunnyLessonEmbed, getBunnyPilotEmbed } from "@/app/lib/learning/bunny-pilot";
 import { getOwnLearningLessonReaction } from "@/app/lib/learning/lesson-reactions";
 import { getOwnEnrolledQuizSnapshot } from "@/app/lib/learning/quiz";
 import { LessonFeedback } from "@/app/components/learning/lesson-feedback";
@@ -150,7 +150,9 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
   if (!snapshot || !course || snapshot.course.id !== course.id) notFound();
 
   const { current } = snapshot;
-  const bunnyEmbed = current.type === "video" ? getBunnyPilotEmbed(current.id) : null;
+  const bunnyEmbed = current.type !== "video" ? null
+    : current.videoProvider === "bunny" ? getBunnyLessonEmbed(current.videoReference)
+    : getBunnyPilotEmbed(current.id);
   const quiz = current.type === "quiz" ? await getOwnEnrolledQuizSnapshot(slug, parsedLessonId) : null;
   if (current.type === "quiz" && !quiz) notFound();
 

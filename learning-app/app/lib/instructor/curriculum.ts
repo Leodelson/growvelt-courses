@@ -5,7 +5,7 @@ export type CurriculumLesson = {
   title: string;
   type: "video" | "text" | "quiz";
   content: string | null;
-  videoProvider: "youtube" | null;
+  videoProvider: "youtube" | "bunny" | null;
   videoReference: string | null;
   videoVisibility: "public" | "unlisted" | "private" | null;
   durationSeconds: number | null;
@@ -60,7 +60,7 @@ export async function getOwnInstructorCurriculum(courseId: number) {
         title: lessonTitle,
         type: row.lesson_type,
         content: row.lesson_content,
-        videoProvider: row.video_provider === "youtube" ? "youtube" : null,
+        videoProvider: row.video_provider === "youtube" || row.video_provider === "bunny" ? row.video_provider : null,
         videoReference: row.video_reference,
         videoVisibility: row.video_visibility === "public" || row.video_visibility === "unlisted" || row.video_visibility === "private" ? row.video_visibility : null,
         durationSeconds: row.duration_seconds,

@@ -35,7 +35,7 @@ export default async function CurriculumPage({ params }: { params: Promise<{ cou
       <div><p className="eyebrow">{course.title}</p><h1>{text.title}</h1><p>{text.copy}</p></div>
       <div className="course-editor-status"><CourseStatusBadge status={course.status} /></div>
     </header>
-    <CurriculumEditor userId={user.id} courseId={course.course_id} status={course.status} initialModules={modules} />
+    <CurriculumEditor uploadsEnabled={process.env.LEARNING_BUNNY_UPLOADS_ENABLED === "true"} userId={user.id} courseId={course.course_id} status={course.status} initialModules={modules} />
     {modules.length > 0 && <CurriculumSnapshot modules={modules} />}
     {draft && <>
       {!hasLessons && <p id="curriculum-continue-hint" className={styles.workflowHint}>{waiting}</p>}
