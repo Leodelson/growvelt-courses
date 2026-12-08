@@ -16,16 +16,16 @@ assert.equal(isLearningNotificationVisible({ kind: "course", read_at: new Date(n
 assert.equal(isLearningNotificationVisible({ kind: "login", read_at: "not-a-date" }, now), true, "invalid timestamps fail safe and remain visible");
 assert.equal(loginNotificationExpiresAt(null), null);
 
-const [route, provider, layout] = await Promise.all([
+const [route, provider, bootstrap] = await Promise.all([
   readFile(new URL("../app/api/learning/notifications/route.ts", import.meta.url), "utf8"),
   readFile(new URL("../app/components/theme-provider.tsx", import.meta.url), "utf8"),
-  readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/components/pwa/launchBootstrap.ts", import.meta.url), "utf8"),
 ]);
 assert.match(route, /\.eq\("kind", LOGIN_NOTIFICATION_KIND\).*\.limit\(1\)\.maybeSingle\(\)/, "the API fetches only the newest sign-in notice");
 assert.match(route, /\.neq\("kind", LOGIN_NOTIFICATION_KIND\)\.is\("read_at", null\)/, "older login notices are excluded from the unread count");
 assert.match(route, /isLearningNotificationVisible\(latestLogin, Date.now\(\)\)/, "the latest login notice still expires after it is read");
 assert.match(provider, /useState<Theme>\("light"\)/, "a new visitor starts with light theme");
 assert.match(provider, /: "light";/, "missing saved preferences fall back to light");
-assert.match(layout, /: "light";/, "the pre-hydration theme bootstrap also falls back to light");
+assert.match(bootstrap, /: "light";/, "the pre-hydration theme bootstrap also falls back to light");
 
 console.log("PASS light first-visit theme and 24-hour read sign-in notification retention");

@@ -10,7 +10,9 @@ const translations = await readFile(new URL("../app/lib/i18n.ts", import.meta.ur
 assert.match(route, /count: "exact", head: true/ , "the endpoint must return an exact unread notification count");
 assert.match(route, /is\("read_at", null\)/, "only unread Learning notifications should count toward the badge");
 assert.match(route, /unread_count:/, "the endpoint must expose unread_count for the badge");
-assert.match(navigation, /setTimeout\(\(\) => \{ void refreshNotifications\(controller\.signal\); \}, 0\)/, "notification data should be prefetched as soon as the dashboard shell mounts");
+assert.match(navigation, /setTimeout\(refreshVisibleNotifications, 0\)/, "notification data should be prefetched as soon as the dashboard shell is visible");
+assert.match(navigation, /document\.visibilityState === "visible" && navigator\.onLine/, "background or offline tabs should skip notification polling");
+assert.match(navigation, /syncLearningAppBadge\(unreadNotificationCount\)/, "the installed app and bell should use the same unread count");
 assert.match(navigation, /if \(panel === "notifications"\) void refreshNotifications\(\)/, "opening the popover should refresh its cached list in the background");
 assert.match(navigation, /dashboard-notification-badge/, "the bell should display an unread badge");
 assert.match(navigation, /setUnreadNotificationCount\(\(current\) => Math\.max\(0, current - 1\)\)/, "marking an unread item read should decrement the badge");

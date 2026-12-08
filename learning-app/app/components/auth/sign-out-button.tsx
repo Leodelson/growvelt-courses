@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { createClient } from "@/app/lib/supabase/browser";
+import { syncLearningAppBadge } from "@/app/lib/learning/app-badge";
 
 export function SignOutButton() {
   const [isBusy, setIsBusy] = useState(false);
@@ -19,6 +20,7 @@ export function SignOutButton() {
       // A local redirect still removes the user from protected UI. The proxy
       // will reject an unchanged or expired server session on the next request.
     }
+    await syncLearningAppBadge(0);
     window.location.assign("/sign-in");
   }
 
