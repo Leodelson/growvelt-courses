@@ -17,6 +17,9 @@ export const launchStyles = `
   pointer-events: none;
   animation: growvelt-launch-failsafe 8s linear forwards;
 }
+@media (hover: hover) and (pointer: fine) {
+  .growvelt-launch-splash { inset: 0; height: auto; }
+}
 html[data-theme="dark"] .growvelt-launch-splash { background: #090d18; color: #f8fafc; }
 html[data-growvelt-launch-pending="true"] .growvelt-launch-splash {
   display: flex;
