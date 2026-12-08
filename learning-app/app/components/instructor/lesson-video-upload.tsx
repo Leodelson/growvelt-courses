@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { CloudUpload, X } from "lucide-react";
 import type { Upload } from "tus-js-client";
 import styles from "./lesson-video-upload.module.css";
@@ -27,6 +27,8 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [open, setOpen] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
   const busy = status === "starting" || status === "uploading";
   const canSelect = status === "idle" || status === "ready" || status === "failed";
 
@@ -45,6 +47,7 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
     setMessage("");
     setPreviewUrl(null);
     setShowPreview(false);
+    setCheckFailed(false);
 
     try {
       const { Upload } = await import("tus-js-client");
@@ -84,38 +87,62 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
     }
   }
 
-  async function checkStatus() {
-    if (active.current || !videoId) return;
-    active.current = true;
-    try {
-      const query = new URLSearchParams({ courseId: String(courseId), videoId });
-      const response = await fetch(`${uploadEndpoint}?${query}`, { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const result = await response.json();
-      if (result.status === "ready") {
-        setStatus("ready");
-        setMessage("Your video is ready.");
-        setPreviewUrl(typeof result.previewUrl === "string" ? result.previewUrl : null);
-        onReady(videoId, result.durationSeconds);
-      } else if (result.status === "failed") {
-        setStatus("failed");
-        setMessage("Bunny couldn’t process that video. Choose another file.");
-      } else {
-        setMessage("Your video is still processing. Check again in a moment.");
+  const markReady = useEffectEvent((id: string, duration: number, url: unknown) => {
+    setStatus("ready");
+    setMessage("Ready to preview. Save the lesson when you’re done.");
+    setPreviewUrl(typeof url === "string" ? url : null);
+    onReady(id, duration);
+  });
+
+  useEffect(() => {
+    if (!open || status !== "processing" || !videoId || checkFailed) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ courseId: String(courseId), videoId });
+    let timer: number;
+    let delay = 4000;
+
+    async function checkStatus() {
+      try {
+        const response = await fetch(`${uploadEndpoint}?${query}`, {
+          cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (result.status === "ready") {
+          markReady(videoId, result.durationSeconds, result.previewUrl);
+        } else if (result.status === "failed") {
+          setStatus("failed");
+          setMessage("Bunny couldn’t process that video. Choose another file.");
+        } else {
+          timer = window.setTimeout(checkStatus, delay);
+          delay = Math.min(15000, delay * 2);
+        }
+      } catch {
+        if (!controller.signal.aborted) setCheckFailed(true);
       }
-    } catch {
-      setMessage("We couldn’t check this video yet. Please try again.");
-    } finally {
-      active.current = false;
     }
-  }
+
+    void checkStatus();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [open, status, videoId, courseId, checkFailed]);
 
   return <div className={styles.control}>
-    <button type="button" className="button button-secondary" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+    <button type="button" className="button button-secondary" aria-haspopup="dialog" onClick={() => {
+      dialog.current?.showModal();
+      setCheckFailed(false);
+      setOpen(true);
+    }}>
       <CloudUpload size={18} aria-hidden="true" />
       {status === "ready" ? "Manage video" : status === "idle" ? "Upload video" : "View upload"}
     </button>
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby={headingId} onClose={() => setShowPreview(false)}>
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby={headingId} onClose={() => {
+      setOpen(false);
+      setShowPreview(false);
+    }}>
       <header className={styles.header}>
         <h2 id={headingId}>Upload lesson video</h2>
         <button type="button" className={styles.close} aria-label="Close video upload" onClick={() => dialog.current?.close()}>
@@ -152,9 +179,15 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
       setStatus("uploading");
       uploader.current?.start();
     }}>Resume upload</button>}
-    {status === "processing" && <button type="button" className="button button-secondary" onClick={() => void checkStatus()}>
-      Check processing status
-    </button>}
+    {status === "processing" && <div className={styles.progress} role="status">
+      <strong>Processing your video</strong>
+      <p className={styles.message}>{checkFailed
+        ? "We couldn’t check the video’s status. Your upload is still saved."
+        : "You can close this window and keep editing. We’ll check again when you reopen it."}</p>
+      {checkFailed ? <button type="button" className="button button-secondary" onClick={() => setCheckFailed(false)}>
+        Retry status check
+      </button> : <progress aria-label="Video processing" />}
+    </div>}
     {previewUrl && <button type="button" className="button button-secondary" aria-expanded={showPreview}
       onClick={() => setShowPreview((open) => !open)}>{showPreview ? "Close preview" : "Preview video"}</button>}
     {previewUrl && showPreview && <div className={styles.preview}>
