@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CloudUpload, X } from "lucide-react";
 import type { Upload } from "tus-js-client";
+import styles from "./lesson-video-upload.module.css";
 
 const maxVideoBytes = 250 * 1024 * 1024;
 const uploadEndpoint = "/api/instructor/video-uploads";
@@ -14,6 +16,8 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
   onReady: (videoId: string, durationSeconds: number) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
   const uploader = useRef<Upload | null>(null);
   const active = useRef(false);
   const [status, setStatus] = useState<UploadStatus>("idle");
@@ -22,7 +26,9 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
   const [videoId, setVideoId] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [fileName, setFileName] = useState("");
   const busy = status === "starting" || status === "uploading";
+  const canSelect = status === "idle" || status === "ready" || status === "failed";
 
   useEffect(() => () => { void uploader.current?.abort(); }, []);
 
@@ -33,6 +39,7 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
       return;
     }
     active.current = true;
+    setFileName(file.name);
     setStatus("starting");
     setProgress(0);
     setMessage("");
@@ -103,21 +110,42 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
     }
   }
 
-  return <div className="course-field" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-    event.preventDefault();
-    if (status === "idle" || status === "failed" || status === "ready") void start(event.dataTransfer.files[0]);
-  }}>
+  return <div className={styles.control}>
+    <button type="button" className="button button-secondary" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <CloudUpload size={18} aria-hidden="true" />
+      {status === "ready" ? "Manage video" : status === "idle" ? "Upload video" : "View upload"}
+    </button>
+    <dialog ref={dialog} className={styles.dialog} aria-labelledby={headingId} onClose={() => setShowPreview(false)}>
+      <header className={styles.header}>
+        <h2 id={headingId}>Upload lesson video</h2>
+        <button type="button" className={styles.close} aria-label="Close video upload" onClick={() => dialog.current?.close()}>
+          <X size={22} aria-hidden="true" />
+        </button>
+      </header>
+      <div className={styles.body}>
     <input ref={input} type="file" accept=".mp4,.mov,.webm" hidden onChange={(event) => {
       void start(event.currentTarget.files?.[0]);
       event.currentTarget.value = "";
     }} />
-    {(status === "idle" || status === "ready" || status === "failed") && <>
-      <button type="button" className="button button-secondary" onClick={() => input.current?.click()}>
-        {status === "ready" ? "Replace video" : "Choose video"}
+    {canSelect && status !== "ready" && <div className={styles.dropZone} onDragOver={(event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    }} onDrop={(event) => {
+      event.preventDefault();
+      void start(event.dataTransfer.files[0]);
+    }}>
+      <span className={styles.icon}><CloudUpload size={34} aria-hidden="true" /></span>
+      <strong>Drop your lesson video here</strong>
+      <p>MP4, MOV, or WebM · Up to 250 MB</p>
+      <button type="button" className="button button-primary" onClick={() => input.current?.click()}>
+        Select video
       </button>
-      <span>Or drop an MP4, MOV, or WebM file here. Up to 250 MB.</span>
-    </>}
-    {busy && <progress aria-label="Video upload progress" max={100} value={progress} />}
+    </div>}
+    {fileName && status !== "failed" && <strong className={styles.filename}>{fileName}</strong>}
+    {busy && <div className={styles.progress}>
+      <span>{status === "starting" ? "Starting upload…" : `Uploading · ${progress}%`}</span>
+      <progress aria-label="Video upload progress" max={100} value={progress} />
+    </div>}
     {status === "interrupted" && <button type="button" className="button button-secondary" onClick={() => {
       active.current = true;
       setMessage("");
@@ -129,10 +157,16 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
     </button>}
     {previewUrl && <button type="button" className="button button-secondary" aria-expanded={showPreview}
       onClick={() => setShowPreview((open) => !open)}>{showPreview ? "Close preview" : "Preview video"}</button>}
-    {previewUrl && showPreview && <div className="lesson-video-frame">
+    {previewUrl && showPreview && <div className={styles.preview}>
       <iframe src={previewUrl} title="Lesson video preview" referrerPolicy="strict-origin-when-cross-origin"
         allow="encrypted-media; picture-in-picture" allowFullScreen />
     </div>}
-    {message && <p role="status">{message}</p>}
+    {message && <p className={styles.message} role="status">{message}</p>}
+    {status === "ready" && <div className={styles.actions}>
+      <button type="button" className="button button-secondary" onClick={() => input.current?.click()}>Replace video</button>
+      <button type="button" className="button button-primary" onClick={() => dialog.current?.close()}>Done</button>
+    </div>}
+      </div>
+    </dialog>
   </div>;
 }
