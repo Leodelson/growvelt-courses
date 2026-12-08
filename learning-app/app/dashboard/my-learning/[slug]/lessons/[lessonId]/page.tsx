@@ -16,6 +16,7 @@ import { QuizPlayer } from "@/app/components/learning/quiz-player";
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { getOwnEnrolledLearningCourse } from "@/app/lib/learning/enrollments";
 import { getOwnEnrolledLessonSnapshot } from "@/app/lib/learning/lesson-player";
+import { getBunnyPilotEmbed } from "@/app/lib/learning/bunny-pilot";
 import { getOwnLearningLessonReaction } from "@/app/lib/learning/lesson-reactions";
 import { getOwnEnrolledQuizSnapshot } from "@/app/lib/learning/quiz";
 import { LessonFeedback } from "@/app/components/learning/lesson-feedback";
@@ -149,6 +150,7 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
   if (!snapshot || !course || snapshot.course.id !== course.id) notFound();
 
   const { current } = snapshot;
+  const bunnyEmbed = current.type === "video" ? getBunnyPilotEmbed(current.id) : null;
   const quiz = current.type === "quiz" ? await getOwnEnrolledQuizSnapshot(slug, parsedLessonId) : null;
   if (current.type === "quiz" && !quiz) notFound();
 
@@ -290,7 +292,11 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
                   </p>
                   <h1>{current.title}</h1>
                 </div>
-                {current.videoProvider === "youtube" && current.videoReference ? (
+                {bunnyEmbed ? (
+                  <div className={styles.videoFrame}>
+                    <iframe src={bunnyEmbed} title={current.title} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowFullScreen />
+                  </div>
+                ) : current.videoProvider === "youtube" && current.videoReference ? (
                   <div className={styles.videoFrame}>
                     <iframe
                       src={youtubeEmbed(current.videoReference)}
