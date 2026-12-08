@@ -7,7 +7,44 @@
 
 This roadmap combines the original baseline snapshot with the latest release status below. The Git/worktree inventory later in the document records the earlier baseline and is not a report of the current working tree. This document is a planning artifact only; production releases follow the owner's explicit release instructions, and it does not authorize live refunds or money transfers.
 
-## Current release checkpoint — 1 December 2026
+## Current release checkpoint — 8 December 2026
+
+- Production Git and GitHub agreed at `caae70f2` during this audit. Cloudflare
+  version `07cdc4f7` served 100% of traffic. Version `b6884cd3` (`4f633b4e`)
+  is the preceding deployed rollback target for the app-badge release.
+- Production homepage, catalog, auth callback, payment callback, and service
+  worker checks passed. Cloudflare reported about 6,080 invocations with zero
+  CPU-limit, memory-limit, or uncaught-exception errors in its 24-hour view.
+  Aggregate metrics are available. Detailed Workers Observability was disabled.
+- Live course checkout, live subscription creation and checkout, and refunds
+  are enabled. The owner confirmed a one-time course purchase, a first live
+  subscription with course access, and receipt delivery. Live cancellation
+  and its email still need confirmation. Payout profile setup and batch
+  approval are enabled. Transfer submission, OTP, and manual reconciliation
+  remain gated. The last queue review found no instructor at the ₦1,000
+  minimum. Paystack transfer confirmation and OTP email are enabled.
+- Cloudflare recorded successful earnings-release and admin-alert jobs on
+  8 December at 05:00 and 05:10 Lagos time. All 141 hosted Supabase migration
+  IDs matched the release commit, through `20261208020000`.
+
+### Local work disposition
+
+| Local work | Finding and release decision |
+| --- | --- |
+| `codex/learning-production-git-release` | The only pre-existing local entries were `learning-app/AGENTS.md` and `tmp/`. Preserve them outside the release. |
+| `codex/live-instructor-payout-foundation` | `git cherry` confirms both local refund patches have equivalents on production (`c3578d78`, `7c81f762`). The older refund-funding and uncertainty changes from `codex/payment-email-first-name` also have production counterparts (`c5c01880`, `3f9b4c78`). |
+| `codex/instructor-payout-batching` | Live subscription plan, checkout, and lifecycle work took a separate production implementation. All four candidate migration IDs are in production. Keep the older branch as reference. Its two working-tree edits are a preview-test assertion and generated build metadata. |
+| `codex/company-live-readiness` | The original 73 tracked and 19 untracked status entries are still present. The newer Learning release covers the live checkout, instructor subscription and payout workflows, domain redirects, authoring updates, and PWA launch. Compare any desired copy, company purchase-preview wording, or admin payment-menu usability change against the latest implementation before porting it. |
+| Auth emails and Email Center | The committed templates already include the mobile Gmail border treatment, and the existing login alert and receipt have delivery evidence. Verify hosted auth-template rendering separately from campaign delivery. Keep campaign sends paused. |
+| UI experiments, generated output, and media | Leave the preview trees, local image changes, screenshots, and scratch files in their original worktrees. Review a specific asset or interface against an approved use before including it in a release. |
+
+**Next:** Close the remaining Phase 6 device and error-state checks, and
+record the disposition of detailed monitoring and remaining operational
+verification. Track the first eligible instructor payout separately from Media
+planning once the launch checklist is closed. The local review did not stage or
+modify any of the audited worktrees.
+
+## Release checkpoint — 1 December 2026
 
 - Learning production remains on `codex/learning-production-git-release`. Commit `bee83a0d` added the guarded post-build auto-promotion flow. Cloudflare shows active version `bb0afd4d` (`Learning production candidate bee83a0d`) at 100% traffic; the matching Git build is Ready.
 - The Phase 6 API boundary suite passes. Subscription checkout-core, learner management, Live plan validation, and the isolated subscription lifecycle database suite also pass. These checks used mocked providers/local fixtures; no recurring charge, refund, transfer, campaign email, or hosted database mutation was performed.
