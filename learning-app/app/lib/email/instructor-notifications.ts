@@ -3,7 +3,47 @@ import { renderGrowveltEmail } from "@/app/lib/email/growvelt-email-template";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 
 type DeliveryStatus = "sent" | "not_configured" | "failed";
-type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved";
+type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved" | "course_published" | "course_question";
+
+export function sendCoursePublishedEmail(input: { recipient: string; recipientName: string | null; instructorId: string; courseId: number; title: string; appBaseUrl: string }) {
+  const subject = "Your course is live on Growvelt";
+  return sendInstructorEmail({
+    idempotencyKey: `growvelt-learning-course-published-${input.courseId}`,
+    type: "course_published",
+    category: "course_published",
+    instructorUserId: input.instructorId,
+    recipient: input.recipient,
+    subject,
+    html: renderGrowveltEmail({
+      baseUrl: input.appBaseUrl,
+      greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
+      title: subject,
+      paragraphs: [`Your course, ${input.title}, has been approved and published.`],
+      primaryAction: { label: "View course in your workspace", href: new URL(`/dashboard/instructor/courses/${input.courseId}`, input.appBaseUrl).href },
+      reason: "You received this email because Growvelt published a course you submitted for review.",
+    }),
+  });
+}
+
+export function sendCourseQuestionEmail(input: { recipient: string; recipientName: string | null; instructorId: string; learnerName: string; courseTitle: string; courseId: number; questionId: string; questionTitle: string; questionBody: string; appBaseUrl: string }) {
+  const subject = `New learner question: ${input.questionTitle}`;
+  return sendInstructorEmail({
+    idempotencyKey: `growvelt-learning-course-question-${input.questionId}`,
+    type: "course_question",
+    category: "course_question",
+    instructorUserId: input.instructorId,
+    recipient: input.recipient,
+    subject,
+    html: renderGrowveltEmail({
+      baseUrl: input.appBaseUrl,
+      greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
+      title: "A learner asked a question",
+      paragraphs: [`${input.learnerName} asked about ${input.courseTitle}:`, `“${input.questionTitle}”`, input.questionBody.slice(0, 1200)],
+      primaryAction: { label: "Answer in Course Q&A", href: new URL(`/dashboard/instructor/courses/${input.courseId}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
+      reason: "You received this email because a learner asked a question in one of your Growvelt courses.",
+    }),
+  });
+}
 
 async function sendInstructorEmail(input: { idempotencyKey: string; type: NotificationType; recipient: string; subject: string; html: string; category: string; invitationId?: number; instructorUserId?: string }): Promise<DeliveryStatus> {
   const admin = createAdminClient();

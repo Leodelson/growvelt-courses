@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { ConfirmationDialog } from "@/app/components/ui/confirmation-dialog";
 import { InlineFeedback } from "@/app/components/ui/inline-feedback";
-import { createClient } from "@/app/lib/supabase/browser";
 import { useLanguage } from "@/app/components/language-provider";
 
 type Decision = "published" | "returned";
@@ -39,9 +38,13 @@ export function CourseModerationForm({ courseId, companyTestModeOnly = false }: 
     if (!decision || isPending) return;
     setIsPending(true);
     setMessage(null);
-    const { error } = await createClient().rpc("review_learning_course", { p_course_id: courseId, p_decision: decision, p_review_note: note.trim() || null });
+    const response = await fetch(`/api/admin/courses/${courseId}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision, reviewNote: note.trim() }),
+    }).catch(() => null);
     setIsPending(false);
-    if (error) {
+    if (!response?.ok) {
       setDecision(null);
       setMessage(text.error);
       return;

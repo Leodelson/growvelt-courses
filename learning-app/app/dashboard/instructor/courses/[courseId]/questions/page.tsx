@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CourseQuestionBoard } from "@/app/components/learning/course-question-board";
+import { getRequestLocale } from "@/app/lib/i18n-server";
+import { getOwnInstructorCourse } from "@/app/lib/instructor/courses";
+
+export const metadata = { title: "Course Q&A" };
+
+const backCopy = { en: "Back to course editor", fr: "Retour à l’éditeur", es: "Volver al editor" } as const;
+
+export default async function InstructorCourseQuestionsPage({ params }: { params: Promise<{ courseId: string }> }) {
+  const [{ courseId: rawCourseId }, locale] = await Promise.all([params, getRequestLocale()]);
+  const courseId = Number(rawCourseId);
+  if (!Number.isSafeInteger(courseId) || courseId < 1) notFound();
+  const course = await getOwnInstructorCourse(courseId);
+  if (!course) notFound();
+
+  return <section className="section-shell" style={{ display: "grid", gap: 18, paddingBlock: "clamp(36px, 7vw, 80px)" }}>
+    <Link className="back-link" href={`/dashboard/instructor/courses/${course.course_id}`}>{backCopy[locale]}</Link>
+    <CourseQuestionBoard courseId={course.course_id} courseTitle={course.title} locale={locale} role="instructor" />
+  </section>;
+}

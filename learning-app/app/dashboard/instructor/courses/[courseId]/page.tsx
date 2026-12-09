@@ -19,21 +19,21 @@ const copy = {
     cover: "Course cover", coverHint: "Add a cover image or continue to review.",
     backToCurriculum: "Back to curriculum", backToCover: "Back to course cover", next: "Continue", review: "Submit for review",
     missing: "Save at least one lesson in a module before submitting this course.",
-    pending: "Growvelt is reviewing this course.",
+    pending: "Growvelt is reviewing this course.", questions: "Course Q&A",
   },
   fr: {
     details: "Détails du cours", updated: "Mis à jour", curriculum: "Ajouter des modules et des leçons", view: "Voir le programme",
     cover: "Couverture du cours", coverHint: "Ajoutez une couverture ou passez à la révision.",
     backToCurriculum: "Retour au programme", backToCover: "Retour à la couverture", next: "Continuer", review: "Soumettre à l’examen",
     missing: "Enregistrez au moins une leçon dans un module avant de soumettre ce cours.",
-    pending: "Growvelt examine ce cours.",
+    pending: "Growvelt examine ce cours.", questions: "Questions et réponses",
   },
   es: {
     details: "Detalles del curso", updated: "Actualizado", curriculum: "Añadir módulos y lecciones", view: "Ver plan de estudios",
     cover: "Portada del curso", coverHint: "Añade una portada o continúa a la revisión.",
     backToCurriculum: "Volver al plan de estudios", backToCover: "Volver a la portada", next: "Continuar", review: "Enviar a revisión",
     missing: "Guarda al menos una lección en un módulo antes de enviar este curso a revisión.",
-    pending: "Growvelt está revisando este curso.",
+    pending: "Growvelt está revisando este curso.", questions: "Preguntas del curso",
   },
 };
 
@@ -73,6 +73,8 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
           <span>{text.updated} {updatedAt}</span>
         </div>
       </header>
+
+      <Link className="button button-secondary" href={base + "/questions"}>{text.questions}</Link>
 
       {step === "details" && (
         <>

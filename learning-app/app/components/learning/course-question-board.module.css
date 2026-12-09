@@ -1,0 +1,46 @@
+.board { display: grid; gap: clamp(20px, 3vw, 30px); min-width: 0; }
+.header, .askCard, .questionCard, .empty { min-width: 0; padding: clamp(20px, 3vw, 30px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-xs); }
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 22px; background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 9%, var(--surface)), var(--surface)); }
+.header > div { display: grid; gap: 10px; min-width: 0; }
+.header .eyebrow, .header h1, .header p { margin: 0; }
+.header h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; }
+.header > div > p:last-child { max-width: 700px; color: var(--muted); line-height: 1.65; }
+.courseTag { max-width: min(36%, 300px); padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.askCard { display: grid; gap: 18px; }
+.sectionHeading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.sectionHeading > div { display: grid; gap: 6px; }
+.sectionHeading .eyebrow, .sectionHeading h2 { margin: 0; }
+.sectionHeading h2 { font-size: clamp(22px, 3vw, 30px); }
+.askCard label, .replyForm label { display: grid; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 700; }
+.askCard input, .askCard textarea, .replyForm textarea { width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-muted); color: var(--ink); font: inherit; font-weight: 450; line-height: 1.55; }
+.askCard textarea, .replyForm textarea { resize: vertical; }
+.askCard input:focus-visible, .askCard textarea:focus-visible, .replyForm textarea:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.formFooter { display: flex; justify-content: space-between; align-items: center; gap: 14px; color: var(--muted); font-size: 12px; }
+.formFooter button, .replyForm button, .empty button { justify-self: start; }
+.notice, .loading { margin: 0; color: var(--muted); }
+.notice { padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--purple) 28%, var(--line)); border-radius: 13px; background: color-mix(in srgb, var(--purple) 7%, var(--surface)); }
+.questionSection { display: grid; gap: 16px; min-width: 0; }
+.questionList { display: grid; gap: 14px; min-width: 0; }
+.questionCard { display: grid; gap: 13px; scroll-margin-top: 110px; }
+.questionCard h3, .questionCard p { margin: 0; overflow-wrap: anywhere; }
+.questionCard h3 { font-size: clamp(19px, 2.5vw, 24px); }
+.questionMeta, .replyMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 12px; }
+.questionMeta > span:first-child, .replyMeta strong { color: var(--ink); font-weight: 750; }
+.questionMeta time, .replyMeta time { margin-left: auto; }
+.replyCount { flex-basis: 100%; }
+.questionBody { white-space: pre-wrap; line-height: 1.7; }
+.replies { display: grid; gap: 10px; padding-top: 5px; }
+.reply { display: grid; gap: 8px; min-width: 0; padding: 15px 16px; border-left: 3px solid var(--purple); border-radius: 0 12px 12px 0; background: var(--surface-muted); }
+.reply p { white-space: pre-wrap; line-height: 1.65; }
+.replyForm { display: grid; gap: 12px; padding-top: 8px; }
+.empty { display: grid; justify-items: start; gap: 10px; }
+.empty h3, .empty p { margin: 0; }
+.empty p { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .header { flex-direction: column; }
+  .courseTag { max-width: 100%; border-radius: 12px; }
+  .formFooter { align-items: flex-start; flex-direction: column; }
+  .formFooter button, .replyForm button, .empty button { width: 100%; }
+  .questionMeta time, .replyMeta time { margin-left: 0; }
+}
