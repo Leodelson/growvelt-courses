@@ -2,11 +2,13 @@ import { learningPath } from "@/app/lib/site-urls.mjs";
 import Link from "@/app/components/learning-link";
 import { notFound, redirect } from "next/navigation";
 import { CourseModerationForm } from "@/app/components/admin/course-moderation-form";
+import { CourseReviewVideo } from "@/app/components/admin/course-review-video";
 import { CourseVideoCover } from "@/app/components/course-video-cover";
 import type { CourseReviewLesson } from "@/app/lib/admin/course-moderation";
 import { getLearningCourseForReview } from "@/app/lib/admin/course-moderation";
 import { isLearningAdmin } from "@/app/lib/admin/authorization";
 import { getRequestLocale } from "@/app/lib/i18n-server";
+import { getBunnyLessonEmbed } from "@/app/lib/learning/bunny-pilot";
 
 import { reviewDate, reviewUi } from "@/app/lib/admin/review-presentation";
 import styles from "@/app/components/admin/reviews.module.css";
@@ -14,17 +16,29 @@ import styles from "@/app/components/admin/reviews.module.css";
 export const metadata = { title: "Review course" };
 
 function formatDuration(seconds: number | null, fallback: string) {
-  return seconds ? `${Math.round(seconds / 60)} min` : fallback;
+  return seconds ? seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min` : fallback;
 }
 
 function LessonReview({ lesson, lessonIndex, locale }: { lesson: CourseReviewLesson; lessonIndex: number; locale: "en" | "fr" | "es" }) {
   const text = locale === "fr" ? { preview: "Aperçu", duration: "Durée non fournie", provider: "Fournisseur indisponible", reference: "Référence indisponible", visibility: "Visibilité indisponible", noText: "Aucun contenu texte fourni.", structure: "Structure du quiz pour", pass: "seuil de réussite", question: "question", questions: "questions", noInstructions: "Aucune instruction de quiz fournie.", correct: "Bonne réponse", invalid: "La structure du quiz est indisponible. Ne publiez pas avant une nouvelle validation du cours." } : locale === "es" ? { preview: "Vista previa", duration: "Duración no proporcionada", provider: "Proveedor no disponible", reference: "Referencia no disponible", visibility: "Visibilidad no disponible", noText: "No se proporcionó contenido de texto.", structure: "Estructura del cuestionario para", pass: "nota de aprobación", question: "pregunta", questions: "preguntas", noInstructions: "No se proporcionaron instrucciones.", correct: "Respuesta correcta", invalid: "La estructura del cuestionario no está disponible. No publiques hasta volver a validar el curso." } : { preview: "Preview", duration: "Duration not supplied", provider: "Provider unavailable", reference: "Reference unavailable", visibility: "Visibility unavailable", noText: "No text content supplied.", structure: "Quiz structure for", pass: "pass mark", question: "question", questions: "questions", noInstructions: "No quiz instructions supplied.", correct: "Correct answer", invalid: "Quiz structure is unavailable. Do not publish until the submitted course is revalidated." };
+  const playback = locale === "fr" ? { watch: "Regarder la vidéo", close: "Fermer la vidéo", unavailable: "La vidéo est indisponible pour la révision." }
+    : locale === "es" ? { watch: "Ver vídeo", close: "Cerrar vídeo", unavailable: "El vídeo no está disponible para revisión." }
+      : { watch: "Watch video", close: "Close video", unavailable: "Video playback is unavailable for review." };
+  const videoUrl = lesson.type !== "video" ? null
+    : lesson.videoProvider === "bunny" ? getBunnyLessonEmbed(lesson.videoReference)
+      : lesson.videoProvider === "youtube" && lesson.videoReference && /^[\w-]{11}$/.test(lesson.videoReference)
+        ? `https://www.youtube-nocookie.com/embed/${lesson.videoReference}` : null;
+
   return <article className={`course-review-lesson course-review-lesson-${lesson.type}`}>
     <header className="course-review-lesson-heading">
       <div><span className="course-review-type">{lesson.type}</span><h3>{lessonIndex + 1}. {lesson.title}</h3></div>
       {lesson.isPreview && <span className="course-status-badge">{text.preview}</span>}
     </header>
-    {lesson.type === "video" && <div className="course-review-lesson-content"><p><strong>{formatDuration(lesson.durationSeconds, text.duration)}</strong></p><p>{lesson.videoProvider || text.provider} · {lesson.videoReference || text.reference} · {lesson.videoVisibility || text.visibility}</p></div>}
+    {lesson.type === "video" && <div className="course-review-lesson-content">
+      <p><strong>{formatDuration(lesson.durationSeconds, text.duration)}</strong></p>
+      {videoUrl ? <CourseReviewVideo src={videoUrl} title={lesson.title} watch={playback.watch} close={playback.close} />
+        : <p>{playback.unavailable}</p>}
+    </div>}
     {lesson.type === "text" && <p className="admin-bio course-review-text">{lesson.content || text.noText}</p>}
     {lesson.type === "quiz" && lesson.quiz && <section className="admin-quiz-review" aria-label={`${text.structure} ${lesson.title}`}>
       <div className="admin-quiz-summary"><span><strong>{lesson.quiz.passingPercentage}%</strong> {text.pass}</span><span><strong>{lesson.quiz.questions.length}</strong> {lesson.quiz.questions.length === 1 ? text.question : text.questions}</span></div>
