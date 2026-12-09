@@ -28,7 +28,7 @@ export default async function CurriculumPage({ params }: { params: Promise<{ cou
   const text = locale === "fr" ? { title: "Modifier le programme", copy: "Ajoutez un module pour regrouper les leçons, puis ajoutez les leçons à ce module.", overview: "Aperçu du cours" } : locale === "es" ? { title: "Editar el plan de estudios", copy: "Añade un módulo para agrupar las lecciones y luego añade lecciones dentro de él.", overview: "Resumen del curso" } : { title: "Course curriculum", copy: "Add a module to group related lessons. Then add the lessons inside it.", overview: "Course overview" };
   const draft = course.status === "draft";
   const hasLessons = modules.some((module) => module.lessons.length > 0);
-  const next = locale === "fr" ? "Continuer vers la couverture" : locale === "es" ? "Continuar a la portada" : "Continue to course cover";
+  const next = locale === "fr" ? "Continuer" : locale === "es" ? "Continuar" : "Continue";
   const waiting = locale === "fr" ? "Enregistrez votre première leçon pour continuer." : locale === "es" ? "Guarda tu primera lección para continuar." : "Save your first lesson to continue.";
   return <section className={`curriculum-page section-shell ${styles.page}`}><CourseWorkflow courseId={course.course_id} active="curriculum" draft={draft} />
     <header className="course-editor-heading curriculum-page-heading">

@@ -25,9 +25,16 @@ export async function getBunnyUploadStatus(libraryId: string, videoId: string) {
   });
   if (!response.ok) throw new Error("Unable to check the lesson video.");
 
-  const { status, length } = await response.json() as { status?: number; length?: number };
+  const { status, length, availableResolutions } = await response.json() as {
+    status?: number;
+    length?: number;
+    availableResolutions?: string | null;
+  };
   if (status === 5 || status === 8) return { status: "failed" } as const;
-  if (status === 3 && typeof length === "number" && Number.isSafeInteger(length) && length > 0) {
+  const hasPlayableResolution = typeof availableResolutions === "string"
+    && availableResolutions.split(",").some((resolution) => /^\d+p$/i.test(resolution.trim()));
+  if ((status === 3 || hasPlayableResolution) && typeof length === "number"
+    && Number.isSafeInteger(length) && length > 0 && length <= 86400) {
     return { status: "ready", durationSeconds: length } as const;
   }
   return { status: "processing" } as const;

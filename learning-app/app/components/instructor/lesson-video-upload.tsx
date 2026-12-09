@@ -206,6 +206,11 @@ export function LessonVideoUpload({ courseId, title, pendingVideoId, pendingFile
       <button type="button" className="button button-primary" onClick={() => dialog.current?.close()}>Done</button>
     </div>}
       </div>
+      <footer className={styles.policies}>
+        <p>By uploading a video, you agree to Growvelt’s <a href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms of Service</a> and acknowledge our <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+        <p>Only upload videos you own or have permission to use, and respect the privacy of anyone who appears in them.</p>
+        <p>For course purchase refunds, see our <a href="/refund-policy" target="_blank" rel="noopener noreferrer">Refund Policy</a>. Policy links open in a new tab.</p>
+      </footer>
     </dialog>
   </div>;
 }
