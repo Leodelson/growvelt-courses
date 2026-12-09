@@ -7,8 +7,13 @@
 .control > button { gap: 8px; }
 
 .dialog {
-  width: min(100% - 24px, 680px);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 24px), 680px);
+  height: fit-content;
   max-height: calc(100dvh - 24px);
+  overflow: auto;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 22px;
