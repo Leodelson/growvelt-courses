@@ -101,7 +101,11 @@ export function CurriculumEditor({ userId, courseId, status, initialModules, upl
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ courseId, moduleId, lessonId: lesson?.id ?? null, title, videoId: bunnyVideo, isPreview: form.get("is-preview") === "on" }),
         });
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          setFeedback({ variant: "error", message: typeof result?.error === "string" ? result.error : text.mutation });
+          return false;
+        }
         router.refresh();
         return true;
       } catch {
@@ -344,6 +348,8 @@ function LessonEditor({ uploadsEnabled, userId, courseId, moduleId, lesson, edit
       type: lesson?.type ?? "video",
       videoReference: lesson?.videoReference ?? "",
       bunnyVideo: lesson?.videoProvider === "bunny" ? lesson.videoReference ?? "" : "",
+      pendingVideoId: "",
+      pendingFileName: "",
       minutes: lesson?.durationSeconds ? String(Math.round(lesson.durationSeconds / 60)) : "",
       visibility: lesson?.videoVisibility === "unlisted" ? "unlisted" : "public",
       content: lesson?.content ?? "",
@@ -392,7 +398,10 @@ function LessonEditor({ uploadsEnabled, userId, courseId, moduleId, lesson, edit
         </label>
         {type === "video" ? uploadsEnabled && (!lesson || lesson.type === "video") ? <>
           <input type="hidden" name="bunny-video" value={values.bunnyVideo} />
-          <LessonVideoUpload courseId={courseId} title={values.title} onReady={(videoId) => recovery.update({ bunnyVideo: videoId })} />
+          <LessonVideoUpload courseId={courseId} title={values.title}
+            pendingVideoId={values.pendingVideoId} pendingFileName={values.pendingFileName}
+            onUploaded={(pendingVideoId, pendingFileName) => recovery.update({ pendingVideoId, pendingFileName })}
+            onReady={(videoId) => recovery.update({ bunnyVideo: videoId })} />
         </> : <>
           <label className="course-field">
             <span className="field-label">{copy.youtube} <span className="required-mark" aria-hidden="true">*</span></span>

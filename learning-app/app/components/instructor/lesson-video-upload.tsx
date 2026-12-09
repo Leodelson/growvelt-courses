@@ -10,9 +10,12 @@ const uploadEndpoint = "/api/instructor/video-uploads";
 
 type UploadStatus = "idle" | "starting" | "uploading" | "interrupted" | "processing" | "ready" | "failed";
 
-export function LessonVideoUpload({ courseId, title, onReady }: {
+export function LessonVideoUpload({ courseId, title, pendingVideoId, pendingFileName, onUploaded, onReady }: {
   courseId: number;
   title: string;
+  pendingVideoId: string;
+  pendingFileName: string;
+  onUploaded: (videoId: string, fileName: string) => void;
   onReady: (videoId: string, durationSeconds: number) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -20,10 +23,12 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
   const headingId = useId();
   const uploader = useRef<Upload | null>(null);
   const active = useRef(false);
-  const [status, setStatus] = useState<UploadStatus>("idle");
+  const [uploadStatus, setStatus] = useState<UploadStatus>("idle");
+  const status = uploadStatus === "idle" && pendingVideoId ? "processing" : uploadStatus;
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
-  const [videoId, setVideoId] = useState("");
+  const [currentVideoId, setVideoId] = useState("");
+  const videoId = currentVideoId || pendingVideoId;
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [fileName, setFileName] = useState("");
@@ -70,6 +75,7 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
         onProgress(sent, total) { setProgress(total ? Math.floor(100 * sent / total) : 0); },
         onSuccess() {
           active.current = false;
+          onUploaded(session.videoId, file.name);
           setStatus("processing");
         },
         onError() {
@@ -168,7 +174,7 @@ export function LessonVideoUpload({ courseId, title, onReady }: {
         Select video
       </button>
     </div>}
-    {fileName && status !== "failed" && <strong className={styles.filename}>{fileName}</strong>}
+    {(fileName || pendingFileName) && status !== "failed" && <strong className={styles.filename}>{fileName || pendingFileName}</strong>}
     {busy && <div className={styles.progress}>
       <span>{status === "starting" ? "Starting upload…" : `Uploading · ${progress}%`}</span>
       <progress aria-label="Video upload progress" max={100} value={progress} />

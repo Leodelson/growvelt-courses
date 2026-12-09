@@ -79,8 +79,12 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  if (process.env.LEARNING_BUNNY_UPLOADS_ENABLED !== "true") return new Response(null, { status: 404 });
-  if (request.headers.get("sec-fetch-site") !== "same-origin") return new Response(null, { status: 403 });
+  if (process.env.LEARNING_BUNNY_UPLOADS_ENABLED !== "true") {
+    return Response.json({ error: "Video lesson saving is currently unavailable." }, { status: 404 });
+  }
+  if (request.headers.get("sec-fetch-site") !== "same-origin") {
+    return Response.json({ error: "Open the lesson in your Growvelt instructor workspace and try saving again." }, { status: 403 });
+  }
 
   try {
     const { courseId, moduleId, lessonId, title, videoId, isPreview } = await request.json().catch(() => ({})) ?? {};
@@ -93,12 +97,12 @@ export async function PATCH(request: Request) {
     }
 
     const instructorId = await getDraftInstructor(courseId);
-    if (!instructorId) return new Response(null, { status: 403 });
+    if (!instructorId) return Response.json({ error: "Sign in as the approved instructor for this draft course to save the video." }, { status: 403 });
     const db = createAdminClient();
     const { data: upload, error } = await db.from("learning_lesson_video_uploads")
       .select("library_id").eq("course_id", courseId).eq("instructor_id", instructorId).eq("video_id", videoId).maybeSingle();
     if (error) throw error;
-    if (!upload) return new Response(null, { status: 404 });
+    if (!upload) return Response.json({ error: "This upload could not be found for this draft course." }, { status: 404 });
     const video = await getBunnyUploadStatus(String(upload.library_id), videoId);
     if (video.status !== "ready") {
       return Response.json({ error: "The video must finish processing before it can be saved." }, { status: 409 });
@@ -109,7 +113,9 @@ export async function PATCH(request: Request) {
     });
     if (saveError || !savedId) throw saveError ?? new Error("Missing saved lesson.");
     return Response.json({ lessonId: savedId }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    console.error("Bunny lesson save failed", typeof code === "string" && /^[A-Z0-9]{5,10}$/.test(code) ? code : "unexpected_error");
     return Response.json({ error: "Growvelt couldn’t save the video lesson. Please try again." }, { status: 503 });
   }
 }
