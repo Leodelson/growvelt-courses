@@ -75,7 +75,7 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
         </div>
       </header>
 
-      <Link className="button button-secondary" href={base + "/questions"}>{text.questions}</Link>
+      {course.status === "published" && <Link className="button button-secondary" href={base + "/questions"}>{text.questions}</Link>}
 
       {step === "details" && (
         <>

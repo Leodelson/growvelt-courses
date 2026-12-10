@@ -171,3 +171,5 @@
   .stepButtons :global(.button-primary) { flex: 1; }
   .stepFooter > span { margin-inline-start: auto; }
 }
+.page :global(.course-editor-heading), .page :global(.course-editor-heading > div:first-child) { min-width: 0; max-width: 100%; }
+.page :global(.course-editor-heading h1) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
