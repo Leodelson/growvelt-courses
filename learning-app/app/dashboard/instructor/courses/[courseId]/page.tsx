@@ -6,6 +6,7 @@ import { CourseStatusBadge } from "@/app/components/instructor/course-status-bad
 import { CourseVideoCoverUpload } from "@/app/components/instructor/course-video-cover-upload";
 import { CourseStepActions, CourseWorkflow } from "@/app/components/instructor/authoring-tools";
 import { getRequestLocale } from "@/app/lib/i18n-server";
+import { CourseResources } from "@/app/components/learning/course-resources";
 import { getOwnInstructorCourse } from "@/app/lib/instructor/courses";
 import { getOwnInstructorCurriculum } from "@/app/lib/instructor/curriculum";
 import { createClient } from "@/app/lib/supabase/server";
@@ -78,6 +79,7 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
 
       {step === "details" && (
         <>
+          <CourseResources courseId={course.course_id} mode="instructor" />
           {course.status === "pending_review" && <p role="status">{text.pending}</p>}
           <CourseDraftForm
             userId={user.id}
