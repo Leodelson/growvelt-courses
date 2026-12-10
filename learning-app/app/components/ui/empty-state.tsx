@@ -34,7 +34,7 @@ export function EmptyState({
         <div><strong>{note.title}</strong><p>{note.description}</p></div>
       </div>}
       {(primaryAction || secondaryAction) && <div className={styles.actions}>
-        {primaryAction && <Link prefetch={false} className={`button ${styles.primary}`} href={primaryAction.href}>{primaryAction.label}<span aria-hidden="true">↗</span></Link>}
+        {primaryAction && <Link prefetch={false} className={`button ${styles.primary}`} href={primaryAction.href}>{primaryAction.label}</Link>}
         {secondaryAction && <Link prefetch={false} className={`button button-secondary ${styles.secondary}`} href={secondaryAction.href}>{secondaryAction.label}</Link>}
       </div>}
     </div>

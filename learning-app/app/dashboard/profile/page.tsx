@@ -105,7 +105,7 @@ export default async function DashboardProfilePage() {
         return <section className="profile-provider-card" key={organization.organization_id} aria-labelledby={`provider-profile-${organization.organization_id}`}>
           <div className="profile-provider-mark" aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" /> : organization.name.charAt(0).toUpperCase() || "G"}</div>
           <div><p className="eyebrow">Provider organization</p><h2 id={`provider-profile-${organization.organization_id}`}>{organization.name} {verifications.some((verification) => verification.organization_id === organization.organization_id && verification.status === "verified") && <VerifiedProviderBadge />}</h2><p>{providerProfile ? "Your provider profile is connected to this owner account." : "Set up this organization’s details, cover, and logo, then submit it for verification when ready."}</p></div>
-          <Link className="button button-primary" href={`/dashboard/instructor/organizations/${organization.organization_id}/profile`}>Manage provider profile <span aria-hidden="true">↗</span></Link>
+          <Link className="button button-primary" href={`/dashboard/instructor/organizations/${organization.organization_id}/profile`}>Manage provider profile </Link>
         </section>;
       })}
 

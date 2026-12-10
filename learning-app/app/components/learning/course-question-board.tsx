@@ -10,7 +10,7 @@ type BoardData = { course: { id: number; title: string; slug: string }; is_instr
 
 const copy = {
   en: {
-    eyebrow: "LEARN TOGETHER", title: "Course Q&A", intro: "Ask a question about the course and continue the conversation here when your instructor replies.",
+    title: "Course Q&A", intro: "Ask a question about the course and continue the conversation here when your instructor replies.",
     askTitle: "Ask a question", questionTitle: "Question title", questionBody: "Your question", titlePlaceholder: "What would you like help understanding?", bodyPlaceholder: "Add enough detail so your instructor can give a useful answer.",
     submit: "Post question", posting: "Posting…", loading: "Loading course questions…", empty: "No questions yet", emptyDetail: "Ask the first question to start the course conversation.",
     feed: "RECENT QUESTIONS", reply: "reply", replies: "replies", question: "question", questions: "questions", answer: "Write a reply", answerPlaceholder: "Share a clear answer with the learner.", sendAnswer: "Post reply", sending: "Sending…", awaiting: "Waiting for instructor reply", needsReply: "Needs your reply",
@@ -19,7 +19,7 @@ const copy = {
     backLearner: "Back to course", backInstructor: "Back to course editor", learner: "Learner", instructor: "Instructor", you: "You", chars: "characters", required: "COURSE DISCUSSION", retry: "Try again",
   },
   fr: {
-    eyebrow: "APPRENDRE ENSEMBLE", title: "Questions et réponses", intro: "Posez une question sur le cours et poursuivez la conversation ici lorsque votre formateur répond.",
+    title: "Questions et réponses", intro: "Posez une question sur le cours et poursuivez la conversation ici lorsque votre formateur répond.",
     askTitle: "Poser une question", questionTitle: "Titre de la question", questionBody: "Votre question", titlePlaceholder: "Que souhaitez-vous mieux comprendre ?", bodyPlaceholder: "Ajoutez assez de détails pour que votre formateur puisse répondre utilement.",
     submit: "Publier la question", posting: "Publication…", loading: "Chargement des questions…", empty: "Aucune question", emptyDetail: "Posez la première question pour démarrer la conversation.",
     feed: "QUESTIONS RÉCENTES", reply: "réponse", replies: "réponses", question: "question", questions: "questions", answer: "Écrire une réponse", answerPlaceholder: "Répondez clairement à l’apprenant.", sendAnswer: "Publier la réponse", sending: "Envoi…", awaiting: "En attente de la réponse du formateur", needsReply: "À répondre",
@@ -28,7 +28,7 @@ const copy = {
     backLearner: "Retour au cours", backInstructor: "Retour à l’éditeur", learner: "Apprenant", instructor: "Formateur", you: "Vous", chars: "caractères", required: "DISCUSSION DU COURS", retry: "Réessayer",
   },
   es: {
-    eyebrow: "APRENDER JUNTOS", title: "Preguntas del curso", intro: "Pregunta sobre el curso y continúa aquí la conversación cuando responda tu instructor.",
+    title: "Preguntas del curso", intro: "Pregunta sobre el curso y continúa aquí la conversación cuando responda tu instructor.",
     askTitle: "Hacer una pregunta", questionTitle: "Título de la pregunta", questionBody: "Tu pregunta", titlePlaceholder: "¿Qué te gustaría entender mejor?", bodyPlaceholder: "Añade suficiente detalle para que tu instructor pueda responder bien.",
     submit: "Publicar pregunta", posting: "Publicando…", loading: "Cargando preguntas…", empty: "Aún no hay preguntas", emptyDetail: "Haz la primera pregunta para iniciar la conversación.",
     feed: "PREGUNTAS RECIENTES", reply: "respuesta", replies: "respuestas", question: "pregunta", questions: "preguntas", answer: "Escribir una respuesta", answerPlaceholder: "Explica la respuesta con claridad al estudiante.", sendAnswer: "Publicar respuesta", sending: "Enviando…", awaiting: "Esperando la respuesta del instructor", needsReply: "Necesita tu respuesta",
@@ -108,7 +108,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
   return (
     <div className={styles.board}>
       <header className={styles.header}>
-        <div><p className="eyebrow">{text.eyebrow}</p><h1>{text.title}</h1><p>{text.intro}</p></div>
+        <div><h1>{text.title}</h1><p>{text.intro}</p></div>
         <span className={styles.courseTag}>{courseTitle}</span>
       </header>
 

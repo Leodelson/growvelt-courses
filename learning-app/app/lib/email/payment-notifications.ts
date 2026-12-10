@@ -4,7 +4,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { renderGrowveltEmail } from "@/app/lib/email/growvelt-email-template";
 
 type NoticeType = "payment_access_ready" | "payment_receipt" | "payment_attention" | "refund_requested" | "refund_processed" | "refund_attention" | "access_revoked" | "operator_dispute" | "operator_reconciliation";
-type NoticeInput = { key: string; type: NoticeType; recipient: string; subject: string; heading: string; message: string; orderId?: number; caseId?: number; greeting?: string; details?: { label: string; value: string }[]; action?: { label: string; href: string; hideArrow?: boolean } };
+type NoticeInput = { key: string; type: NoticeType; recipient: string; subject: string; heading: string; message: string; orderId?: number; caseId?: number; greeting?: string; details?: { label: string; value: string }[]; action?: { label: string; href: string } };
 
 export async function sendPaymentNotification(input: NoticeInput) {
  try {
@@ -100,7 +100,7 @@ async function sendReceipt(payment: VerifiedReceiptPayment, input: {
     orderId: input.orderId,
     details,
     action: isSubscription
-      ? { label: "My subscriptions", href: `${origin}/dashboard/subscriptions`, hideArrow: true }
+      ? { label: "My subscriptions", href: `${origin}/dashboard/subscriptions` }
       : { label: "My Courses", href: `${origin}/dashboard/my-learning` },
   });
 }

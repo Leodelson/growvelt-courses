@@ -30,7 +30,7 @@ export function HomeHeroCarousel() {
   return <section className="growvelt-hero" aria-labelledby="hero-title">
     <div className="growvelt-hero-copy" key={slide.key}>
       <p className="eyebrow">{copy.eyebrow}</p><h1 id="hero-title">{copy.title}</h1><p className="hero-lede">{copy.body}</p>
-      <Link className="button button-primary" href={slide.href}>{copy.action} <span aria-hidden="true">→</span></Link>
+      <Link className="button button-primary" href={slide.href}>{copy.action}</Link>
       <div className="growvelt-hero-pagination" role="tablist" aria-label="Growvelt pathways">
         {slides.map((item, index) => <button key={item.key} type="button" role="tab" aria-selected={active === index} aria-label={`Show ${item.key} pathway`} onClick={() => setActive(index)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item.key}</strong></button>)}
       </div>
