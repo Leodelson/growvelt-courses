@@ -36,6 +36,14 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
 
   async function submitRequest() {
     if (!enabled || busy !== null) return;
+    if (eligibleAmount < minimum) {
+      setNotice({ text: `Your eligible earnings are ${money(eligibleAmount)}. You need at least ${money(minimum)} in eligible earnings before you can request a withdrawal.`, error: true });
+      return;
+    }
+    if (!state?.payout_profile_id) {
+      setNotice({ text: "Add and verify your Paystack Live bank destination before requesting a withdrawal.", error: true });
+      return;
+    }
     setBusy("request");
     setNotice(null);
     try {
@@ -92,7 +100,7 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
 
   return <section className={styles.payoutRequests} aria-labelledby="payout-requests-title">
     <header><div><p className="eyebrow">Instructor payouts</p><h2 id="payout-requests-title">Request a withdrawal</h2>
-      <p>Ask Growvelt to review your eligible course earnings. A request does not send money; administrators review it, and transfers have a separate approval step.</p></div>
+      <p>Request a review of your eligible course earnings. Growvelt reviews each request before any transfer is approved.</p></div>
       <div className={styles.payoutBalance}><span>Eligible now</span><strong>{money(eligibleAmount)}</strong></div>
     </header>
 
@@ -112,14 +120,12 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       {openRequest.open_request_status === "pending" && <button type="button" className="button" onClick={() => cancelRequest(Number(openRequest.open_request_id))} disabled={busy !== null}>
         {busy === openRequest.open_request_id ? "Cancelling…" : "Cancel request"}
       </button>}
-    </article> : !state?.payout_profile_id ? null : !enabled ? <div className={styles.payoutRequestNotice}>
-      <p>Withdrawal requests are temporarily unavailable. Your eligible earnings remain recorded safely.</p>
-    </div> : eligibleAmount < minimum ? <div className={styles.payoutRequestNotice}>
-      <p>Your eligible earnings need to reach {money(minimum)} before you can request a withdrawal. Earnings marked available may still be excluded from a payout if their payment or financial review is incomplete.</p>
-    </div> : <div className={styles.payoutRequestAction}>
-      <p>You can request the current eligible amount. The final amount is checked again before approval; request submission does not reserve funds or start a transfer.</p>
-      <button type="button" className="button button-primary" onClick={submitRequest} disabled={busy !== null}>
-        {busy === "request" ? "Sending request…" : `Request ${money(eligibleAmount)}`}
+    </article> : <div className={styles.payoutRequestAction}>
+      {!enabled
+        ? <p>Withdrawal requests are temporarily unavailable. Your eligible earnings remain recorded.</p>
+        : <p>You can request earnings after the sale payment has cleared and any required financial review is complete. Your eligible balance is {money(eligibleAmount)}; the minimum request is {money(minimum)}.</p>}
+      <button type="button" className="button button-primary" onClick={submitRequest} disabled={busy !== null || !enabled}>
+        {busy === "request" ? "Sending request…" : "Request withdrawal"}
       </button>
     </div>}
 
