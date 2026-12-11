@@ -3,7 +3,7 @@ import { renderGrowveltEmail } from "@/app/lib/email/growvelt-email-template";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 
 type DeliveryStatus = "sent" | "not_configured" | "failed";
-type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved" | "course_published" | "course_question";
+type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved" | "course_published" | "course_question" | "course_question_reply";
 
 export function sendCoursePublishedEmail(input: { recipient: string; recipientName: string | null; instructorId: string; courseId: number; title: string; appBaseUrl: string }) {
   const subject = "Your course is live on Growvelt";
@@ -45,10 +45,30 @@ export function sendCourseQuestionEmail(input: { recipient: string; recipientNam
   });
 }
 
-async function sendInstructorEmail(input: { idempotencyKey: string; type: NotificationType; recipient: string; subject: string; html: string; category: string; invitationId?: number; instructorUserId?: string }): Promise<DeliveryStatus> {
+export function sendCourseQuestionReplyEmail(input: { recipient: string; recipientName: string | null; learnerId: string; instructorName: string; courseTitle: string; courseSlug: string; questionId: string; replyId: string; questionTitle: string; replyBody: string; appBaseUrl: string }) {
+  const subject = `Your instructor replied to: ${input.questionTitle}`;
+  return sendInstructorEmail({
+    idempotencyKey: `growvelt-learning-course-question-reply-${input.replyId}`,
+    type: "course_question_reply",
+    category: "course_question_reply",
+    learnerUserId: input.learnerId,
+    recipient: input.recipient,
+    subject,
+    html: renderGrowveltEmail({
+      baseUrl: input.appBaseUrl,
+      greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
+      title: "Your instructor answered your question",
+      paragraphs: [`${input.instructorName} replied to your question about ${input.courseTitle}:`, `“${input.questionTitle}”`, input.replyBody.slice(0, 1200)],
+      primaryAction: { label: "Read the reply", href: new URL(`/dashboard/my-learning/${encodeURIComponent(input.courseSlug)}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
+      reason: "You received this email because the instructor replied to your question in Course Q&A.",
+    }),
+  });
+}
+
+async function sendInstructorEmail(input: { idempotencyKey: string; type: NotificationType; recipient: string; subject: string; html: string; category: string; invitationId?: number; instructorUserId?: string; learnerUserId?: string }): Promise<DeliveryStatus> {
   const admin = createAdminClient();
   const { data: claimed, error: claimError } = await admin.from("learning_instructor_notifications").upsert({
-    idempotency_key: input.idempotencyKey, notification_type: input.type, organization_invitation_id: input.invitationId ?? null, instructor_user_id: input.instructorUserId ?? null, recipient_email: input.recipient.toLowerCase(), delivery_status: "pending",
+    idempotency_key: input.idempotencyKey, notification_type: input.type, organization_invitation_id: input.invitationId ?? null, instructor_user_id: input.instructorUserId ?? null, learner_user_id: input.learnerUserId ?? null, recipient_email: input.recipient.toLowerCase(), delivery_status: "pending",
   }, { onConflict: "idempotency_key", ignoreDuplicates: true }).select("id").maybeSingle();
   if (claimError) {
     console.error("instructor.notification_claim_failed", { category: input.category, code: claimError.code });
