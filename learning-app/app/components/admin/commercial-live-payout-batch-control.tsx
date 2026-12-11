@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { InstructorLivePayoutBatch, InstructorLivePayoutBatchCandidate, InstructorLivePayoutBatchFinding } from "@/app/lib/admin/commercial-operations";
+import type { InstructorLivePayoutBatch, InstructorLivePayoutBatchCandidate, InstructorLivePayoutBatchFinding, InstructorLivePayoutRequest } from "@/app/lib/admin/commercial-operations";
 
 type Props = {
   candidates: InstructorLivePayoutBatchCandidate[];
   batches: InstructorLivePayoutBatch[];
   findings: InstructorLivePayoutBatchFinding[];
+  requests: InstructorLivePayoutRequest[];
   submissionEnabled: boolean;
   otpEnabled: boolean;
   recoveryEnabled: boolean;
@@ -20,11 +21,12 @@ const date = (value: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "m
 
 type BatchAction = "submit" | "otp" | "recover";
 
-export function CommercialLivePayoutBatchControl({ candidates, batches, findings, submissionEnabled, otpEnabled, recoveryEnabled }: Props) {
+export function CommercialLivePayoutBatchControl({ candidates, batches, findings, requests, submissionEnabled, otpEnabled, recoveryEnabled }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<number[]>([]);
   const [amountConfirmation, setAmountConfirmation] = useState("");
   const [referenceConfirmation, setReferenceConfirmation] = useState<Record<number, string>>({});
+  const [selectedRequestId, setSelectedRequestId] = useState("");
   const [otp, setOtp] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ key: string; text: string; error?: boolean } | null>(null);
@@ -42,11 +44,22 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
   const selectedIdentity = selectedCandidates[0];
   const oneRecipient = selectedCandidates.length > 0 && selectedCandidates.every(candidate =>
     candidate.instructor_id === selectedIdentity?.instructor_id && candidate.payout_profile_id === selectedIdentity.payout_profile_id);
-  const approvalReady = oneRecipient && selectedCandidates.length <= 100 && selectedAmount >= 100000
+  const pendingRequestsForInstructor = selectedIdentity ? requests.filter(request => request.instructor_id === selectedIdentity.instructor_id && request.status === "pending") : [];
+  const selectedRequest = requests.find(request => String(request.request_id) === selectedRequestId) ?? null;
+  const selectedRequestMatches = Boolean(selectedRequest && selectedIdentity
+    && selectedRequest.status === "pending"
+    && selectedRequest.instructor_id === selectedIdentity.instructor_id
+    && selectedRequest.payout_profile_id === selectedIdentity.payout_profile_id
+    && selectedAmount <= selectedRequest.requested_amount_minor);
+  const requestLinkValid = pendingRequestsForInstructor.length === 0
+    ? selectedRequestId === ""
+    : selectedRequestMatches;
+  const approvalReady = oneRecipient && requestLinkValid && selectedCandidates.length <= 100 && selectedAmount >= 100000
     && amountConfirmation === (selectedAmount / 100).toFixed(2) && busy === null;
 
   function toggle(earningId: number, checked: boolean) {
     setNotice(null);
+    setSelectedRequestId("");
     setSelected(current => checked
       ? current.includes(earningId) ? current : [...current, earningId]
       : current.filter(id => id !== earningId));
@@ -66,12 +79,14 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
         body: JSON.stringify({ instructorId: selectedIdentity.instructor_id,
           payoutProfileId: selectedIdentity.payout_profile_id,
           earningIds: selectedCandidates.map(candidate => candidate.earning_id),
+          ...(selectedRequestId ? { requestId: Number(selectedRequestId) } : {}),
           confirmedAmountMinor: amount, idempotencyKey: `batch:approve:${crypto.randomUUID()}` }),
       });
       const result = await response.json().catch(() => null) as { batch_reference?: string } | null;
       if (!response.ok || !result?.batch_reference) throw new Error("The batch could not be approved. Refresh and review the latest eligibility.");
       setSelected([]);
       setAmountConfirmation("");
+      setSelectedRequestId("");
       setNotice({ key: "approve", text: `${result.batch_reference} is approved and its earnings are reserved. No transfer was initiated.` });
       router.refresh();
     } catch (error) {
@@ -120,7 +135,40 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
     } finally { setBusy(null); }
   }
 
+  async function declineRequest(request: InstructorLivePayoutRequest) {
+    if (busy) return;
+    if (!window.confirm(`Decline ${request.request_reference} from ${request.instructor_name ?? "this instructor"} for ${money(request.requested_amount_minor)}? This does not change or remove their earnings.`)) return;
+    const key = `decline:${request.request_id}`;
+    setBusy(key);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/commercial/payout-requests/decline", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: request.request_id }),
+      });
+      if (!response.ok) throw new Error("This request could not be declined. Refresh and check its status.");
+      setNotice({ key, text: `${request.request_reference} was declined. The earnings remain in the instructor ledger.` });
+      router.refresh();
+    } catch (error) {
+      setNotice({ key, text: error instanceof Error ? error.message : "The request needs review.", error: true });
+    } finally { setBusy(null); }
+  }
+
   return <div className="commercial-live-payout-batch-workspace">
+    <section className="commercial-live-payout-batch-panel" aria-labelledby="live-payout-requests-title">
+      <header><p className="eyebrow">Instructor requests</p><h3 id="live-payout-requests-title">Withdrawal requests</h3>
+        <p>Review each request and link an eligible batch below. Declining a request does not remove or change earnings.</p></header>
+      {requests.length ? <div className="commercial-live-payout-batch-groups">{requests.map(request => <article className="commercial-live-payout-batch-history" key={request.request_id}>
+        <div><strong>{request.instructor_name ?? "Instructor"}</strong><span>{request.instructor_email ?? "Email unavailable"}</span><span>{request.request_reference} · {date(request.requested_at)}</span></div>
+        <div><strong>{money(request.requested_amount_minor)} requested</strong><span>{request.bank_name} · {request.account_name}</span><span>Account ending {request.account_last4}</span></div>
+        <div><span className={`admin-status is-${request.status}`}>{request.status.replaceAll("_", " ")}</span>
+          <span>{request.batch_reference ? `${request.batch_reference} · ${money(Number(request.batch_amount_minor ?? 0))} · ${request.batch_status?.replaceAll("_", " ")}` : "No payout batch linked"}</span>
+          {request.status === "pending" && <button type="button" className="button" onClick={() => declineRequest(request)} disabled={busy !== null}>{busy === `decline:${request.request_id}` ? "Declining…" : "Decline request"}</button>}
+        </div>
+      </article>)}</div> : <p className="admin-empty-copy">There are no instructor withdrawal requests.</p>}
+      {notice?.key.startsWith("decline:") && <p className={`commercial-release-result${notice.error ? " is-error" : ""}`} role="status">{notice.text}</p>}
+    </section>
+
     <section className="commercial-live-payout-batch-panel" aria-labelledby="live-batch-candidates-title">
       <header><p className="eyebrow">Step 1</p><h3 id="live-batch-candidates-title">Select eligible earnings</h3>
         <p>Choose one instructor and recipient. Minimum batch: ₦1,000. Approval only reserves earnings.</p></header>
@@ -145,6 +193,16 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
         {!oneRecipient && <p className="commercial-release-result is-error">Select earnings for only one instructor and recipient at a time.</p>}
         {selectedCandidates.length > 100 && <p className="commercial-release-result is-error">A single batch can contain at most 100 earnings.</p>}
         {selectedAmount < 100000 && <p>The selected amount must reach NGN 1,000 before approval.</p>}
+        {selectedIdentity && pendingRequestsForInstructor.length > 0 && <label>Link to withdrawal request
+          <select value={selectedRequestId} onChange={event => setSelectedRequestId(event.target.value)} disabled={busy !== null}>
+            <option value="">Choose the instructor’s pending request</option>
+            {pendingRequestsForInstructor.filter(request => request.payout_profile_id === selectedIdentity.payout_profile_id).map(request => <option key={request.request_id} value={request.request_id}>
+              {request.request_reference} · {money(request.requested_amount_minor)} requested
+            </option>)}
+          </select>
+        </label>}
+        {selectedRequestId && !selectedRequestMatches && <p className="commercial-release-result is-error">The selected batch must use this request’s instructor, bank destination, and cannot exceed the requested amount.</p>}
+        {selectedIdentity && pendingRequestsForInstructor.length > 0 && pendingRequestsForInstructor.every(request => request.payout_profile_id !== selectedIdentity.payout_profile_id) && <p className="commercial-release-result is-error">This instructor has an open request for a different payout destination. Review it before creating a batch.</p>}
         <label>Type the exact amount in naira ({(selectedAmount / 100).toFixed(2)}) to approve
           <input inputMode="decimal" autoComplete="off" value={amountConfirmation} onChange={event => setAmountConfirmation(event.target.value)} disabled={busy !== null} />
         </label>

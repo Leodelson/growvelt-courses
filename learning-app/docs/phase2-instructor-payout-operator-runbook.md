@@ -87,6 +87,31 @@ replace the operator's review of provider fees or merchant availability.
    ledger reflects the same amount. Provider acceptance or `pending` is not
    completion.
 
+## Instructor withdrawal requests
+
+The instructor request flow is a review queue over the existing Live batch
+system. It does not reserve earnings or call Paystack when the instructor
+submits a request.
+
+1. An approved instructor needs an active, verified Paystack Live destination
+   and at least ₦1,000 in earnings that pass the same Live payment, release,
+   reservation, and financial-protection checks as batch candidates.
+2. The instructor submits the eligible total from the Earnings page. The page
+   keeps the request reference and status; a pending request can be cancelled
+   until an administrator links it to a batch.
+3. In `/dashboard/admin/commercial`, review the request and current candidate
+   earnings. Select the instructor's earnings, link the matching pending
+   request, confirm the exact selected amount, then approve and reserve the
+   batch. The reserved amount cannot exceed the instructor's request.
+4. Approval changes the request to **approved · awaiting transfer**. Live
+   submission, Paystack OTP, and reconciliation still use their existing
+   separate gates. The learner-facing request is **paid** only after the
+   authoritative successful transfer has been reconciled into the ledger.
+5. Declining a request or cancelling it before batch approval does not modify
+   earnings. A linked request with a failed, reversed, or uncertain transfer
+   remains in **needs review**; resolve the existing batch through the
+   reconciliation runbook before accepting another request.
+
 ## Uncertain, failed, or reversed attempts
 
 - If a request times out, the receipt cannot be stored, an OTP response is

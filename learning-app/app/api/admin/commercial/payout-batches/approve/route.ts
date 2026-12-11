@@ -23,7 +23,8 @@ export async function POST(request: Request) {
     || !Array.isArray(body.earningIds) || body.earningIds.length < 1 || body.earningIds.length > 100
     || !body.earningIds.every(id => Number.isSafeInteger(id) && Number(id) > 0)
     || !Number.isSafeInteger(body.confirmedAmountMinor) || Number(body.confirmedAmountMinor) < 100000
-    || typeof body.idempotencyKey !== "string" || !/^[a-z][a-z0-9:_-]{2,120}$/.test(body.idempotencyKey)) {
+    || typeof body.idempotencyKey !== "string" || !/^[a-z][a-z0-9:_-]{2,120}$/.test(body.idempotencyKey)
+    || (body.requestId !== undefined && (!Number.isSafeInteger(body.requestId) || Number(body.requestId) <= 0))) {
     return NextResponse.json({ code: "invalid_request" }, { status: 400 });
   }
   try {
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       instructorId: body.instructorId, payoutProfileId: Number(body.payoutProfileId),
       earningIds: body.earningIds.map(Number), confirmedAmountMinor: Number(body.confirmedAmountMinor),
       idempotencyKey: body.idempotencyKey,
+      ...(body.requestId === undefined ? {} : { requestId: Number(body.requestId) }),
     }, user.id);
     return NextResponse.json({ status: "approved", ...batch }, { headers: { "Cache-Control": "no-store" } });
   } catch {

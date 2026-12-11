@@ -18,7 +18,7 @@ export async function approveInstructorTestPayout(reservationId: number, actorUs
 
 export async function approveInstructorLivePayoutBatch(input: {
   instructorId: string; payoutProfileId: number; earningIds: number[];
-  confirmedAmountMinor: number; idempotencyKey: string;
+  confirmedAmountMinor: number; idempotencyKey: string; requestId?: number;
 }, actorUserId: string) {
   if (process.env.LEARNING_LIVE_PAYOUT_BATCH_APPROVAL_ENABLED !== "true"
     || !input.instructorId || !Number.isSafeInteger(input.payoutProfileId) || input.payoutProfileId <= 0
@@ -29,10 +29,16 @@ export async function approveInstructorLivePayoutBatch(input: {
     || !/^[a-z][a-z0-9:_-]{2,120}$/.test(input.idempotencyKey)) {
     throw new Error("Live payout batch approval is unavailable.");
   }
-  const { data, error } = await createAdminClient().rpc("approve_learning_instructor_live_payout_batch", {
+  if (input.requestId !== undefined && (!Number.isSafeInteger(input.requestId) || input.requestId <= 0)) {
+    throw new Error("Withdrawal request is unavailable.");
+  }
+  const { data, error } = await createAdminClient().rpc(input.requestId === undefined
+    ? "approve_learning_instructor_live_payout_batch"
+    : "approve_learning_instructor_live_payout_request_batch", {
     p_operator_id: actorUserId, p_instructor_id: input.instructorId,
     p_payout_profile_id: input.payoutProfileId, p_earning_ids: input.earningIds,
     p_confirmed_amount_minor: input.confirmedAmountMinor, p_idempotency_key: input.idempotencyKey,
+    ...(input.requestId === undefined ? {} : { p_request_id: input.requestId }),
   });
   const batch = (data as Array<{ batch_id?: number; batch_reference?: string; amount_minor?: number; member_count?: number }> | null)?.[0];
   if (error || !batch?.batch_id || !/^LPB-[0-9]+$/.test(batch.batch_reference ?? "")

@@ -77,6 +77,16 @@ export type InstructorLivePayoutBatchFinding = {
   status: "open" | "resolved"; created_at: string;
 };
 
+export type InstructorLivePayoutRequest = {
+  request_id: number; request_reference: string; instructor_id: string;
+  instructor_name: string | null; instructor_email: string | null; payout_profile_id: number;
+  bank_name: string; account_name: string; account_last4: string;
+  requested_amount_minor: number; currency: "NGN";
+  status: "pending" | "approved" | "processing" | "paid" | "needs_review" | "declined" | "cancelled";
+  requested_at: string; batch_reference: string | null; batch_amount_minor: number | null;
+  batch_status: string | null;
+};
+
 export async function listCommercialOperations(operatorId: string) {
   const { data, error } = await createAdminClient().rpc("list_learning_commercial_operations", { p_operator_id: operatorId, p_limit: 100 });
   if (error) throw new Error("Unable to load commercial operations.");
@@ -126,6 +136,15 @@ export async function listInstructorLivePayoutBatchFindings(operatorId: string) 
   });
   if (error) throw new Error("Unable to load Live payout batch reconciliation findings.");
   return (data ?? []) as InstructorLivePayoutBatchFinding[];
+}
+
+export async function listInstructorLivePayoutRequests(operatorId: string) {
+  if (process.env.LEARNING_LIVE_PAYOUT_BATCH_APPROVAL_ENABLED !== "true") return [] as InstructorLivePayoutRequest[];
+  const { data, error } = await createAdminClient().rpc("list_learning_instructor_live_payout_requests", {
+    p_operator_id: operatorId, p_limit: 100,
+  });
+  if (error) throw new Error("Unable to load instructor withdrawal requests.");
+  return (data ?? []) as InstructorLivePayoutRequest[];
 }
 
 export async function listInstructorPayoutItems(operatorId: string) {

@@ -14,5 +14,34 @@
 .page :global(.instructor-earnings-list) { min-width: 0; }.page :global(.instructor-earnings-list) article { min-width: 0; display: grid; gap: 18px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-muted); }.page :global(.instructor-earnings-heading) { flex-wrap: wrap; gap: 16px; }.page :global(.instructor-earnings-heading) > div { min-width: 0; flex: 1 1 240px; }.page :global(.instructor-earnings-heading) > strong { white-space: normal; }.page :global(.instructor-earnings-list) dl { grid-template-columns: repeat(3,minmax(0,1fr)); }.page :global(.instructor-earnings-explanation) { line-height: 1.8; }
 .timeline { min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }.timeline ol { margin-top: 16px; }.timeline li { min-width: 0; flex-wrap: wrap; gap: 10px; }
 .page :global(.instructor-earnings-empty) { box-shadow: none; padding: 26px; }.page :global(.instructor-earnings-empty) h2 { font-size: 27px; }
+.payoutRequests { min-width: 0; display: grid; gap: 20px; padding: clamp(22px,3vw,30px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.payoutRequests > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.payoutRequests > header > div:first-child { min-width: 0; max-width: 780px; }
+.payoutRequests h2 { margin: 0 0 9px; font-size: clamp(23px,3vw,30px); }
+.payoutRequests header p:not(.eyebrow) { margin: 0; color: var(--muted); line-height: 1.75; }
+.payoutBalance { flex: 0 0 auto; display: grid; gap: 5px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); }
+.payoutBalance span,.payoutDestination,.payoutOpenRequest p,.payoutRequestAction p,.payoutRequestNotice p { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.payoutBalance strong { font-size: 22px; }
+.payoutDestination { margin: 0; }
+.payoutRequestNotice,.payoutRequestAction,.payoutOpenRequest { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface-muted); }
+.payoutRequestNotice p,.payoutRequestAction p { margin: 0 0 12px; }
+.payoutRequestNotice a { font-weight: 700; color: var(--purple); }
+.payoutRequestAction { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.payoutRequestAction p { max-width: 720px; margin: 0; }
+.payoutOpenRequest { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.payoutOpenRequest > div { min-width: 0; }
+.payoutOpenRequest .eyebrow { margin: 0 0 8px; }
+.payoutOpenRequest h3 { margin: 0 0 8px; font-size: 18px; }
+.payoutOpenRequest p { margin: 5px 0 0; overflow-wrap: anywhere; }
+.payoutRequestResult { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb,var(--purple) 12%,var(--surface)); line-height: 1.6; }
+.payoutRequestResult.isError { background: color-mix(in srgb,#e5484d 12%,var(--surface)); }
+.payoutRequestHistory { display: grid; gap: 12px; }
+.payoutRequestHistory h3 { margin: 0; font-size: 17px; }
+.payoutRequestHistory ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.payoutRequestHistory li { min-width: 0; display: flex; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.payoutRequestHistory li > span { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.payoutRequestHistory small { color: var(--muted); line-height: 1.5; }
+.payoutHistoryStatus { text-align: right; }
+@media(max-width:600px) { .payoutRequests > header,.payoutRequestAction,.payoutOpenRequest { flex-direction: column; }.payoutBalance { align-self: stretch; }.payoutRequestHistory li { flex-direction: column; }.payoutHistoryStatus { text-align: left; } }
 @media(max-width:1000px) { .page :global(.instructor-earnings-summary) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .page :global(.instructor-earnings-summary),.page :global(.instructor-earnings-list) dl { grid-template-columns: 1fr; }.page :global(.instructor-earnings-list) article { padding: 20px; }.page :global(.instructor-earnings-heading) { flex-direction: column; }.page :global(.instructor-earnings-heading) > div { flex-basis: auto; } }
