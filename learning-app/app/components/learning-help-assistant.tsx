@@ -302,7 +302,8 @@ export function LearningHelpAssistant() {
       if (!open && tab === "messages") setMessageState("loading");
       setOpen((value) => !value);
     }}>
-      <span className={styles.launcherIcon}>{open ? <X size={20} /> : <MessageCircle size={20} />}</span><span>Help</span><span className={styles.launcherArrow} aria-hidden="true">{open ? "↑" : "→"}</span>
+      <span className={styles.launcherIcon}>{open ? <X size={21} /> : <MessageCircle size={21} />}</span>
+      {!open && <span className={styles.launcherStatus} aria-hidden="true" />}
     </button>
   </div>;
 }

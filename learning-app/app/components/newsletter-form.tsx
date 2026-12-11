@@ -25,7 +25,7 @@ export function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={submit} aria-describedby="newsletter-note" noValidate>
+    <form onSubmit={submit} noValidate>
       <label className="growvelt-footer-newsletter-label" htmlFor="footer-newsletter-email">{t("footer.emailAddress")} <span className="required-mark" aria-hidden="true">*</span></label>
       <div className="growvelt-footer-subscribe-row">
         <input id="footer-newsletter-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("footer.emailPlaceholder")} autoComplete="email" disabled={pending} required />

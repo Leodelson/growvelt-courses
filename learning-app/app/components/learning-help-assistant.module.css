@@ -1,7 +1,9 @@
 .assistant { position: fixed; z-index: 80; right: clamp(14px, 2vw, 30px); bottom: max(22px, env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 12px; color: var(--ink); font-family: inherit; }
-.launcher { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 19px 0 10px; border: 0; border-radius: 999px; background: linear-gradient(120deg, #4d08bd, #160a3e); color: #fff; box-shadow: 0 12px 30px #27104b44; font-size: 15px; font-weight: 750; cursor: pointer; }
-.launcherIcon { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #ffffff30; border-radius: 50%; background: #ffffff1c; }
-.launcherArrow { margin-left: 1px; font-size: 18px; line-height: 1; }
+.launcher { position: relative; display: grid; width: 72px; height: 72px; place-items: center; padding: 0; border: 1px solid #ffffff42; border-radius: 50%; background: linear-gradient(145deg, #7600c9, #26104f 82%); color: #fff; box-shadow: 0 12px 30px #27104b66; cursor: pointer; transition: filter .16s ease, transform .16s ease; }
+.launcher:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.launcherIcon { display: grid; width: 46px; height: 46px; place-items: center; border: 1px solid #ffffff30; border-radius: 50%; background: #ffffff1c; }
+.launcherStatus { position: absolute; top: 9px; right: 9px; width: 13px; height: 13px; border: 2px solid #4b187c; border-radius: 50%; background: #ff9b1a; box-shadow: 0 0 0 1px #ffffff55; animation: launcher-status-bounce 1.5s ease-in-out infinite; }
+@keyframes launcher-status-bounce { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-3px); } 70% { transform: translateY(0); } }
 .panel { width: min(32rem, calc(100vw - 32px)); height: min(720px, calc(100dvh - 132px - env(safe-area-inset-top))); min-height: 420px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ded9ed; border-radius: 22px; background: var(--surface); box-shadow: 0 22px 72px #190c3828; }
 .panelHeader { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 78px; padding: 15px 20px; overflow: hidden; color: #fff; background: linear-gradient(112deg, #160b36, #54128b 62%, #34217f); }
 .panelHeader::before { position: absolute; inset: 0; background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px); background-size: 20px 20px; content: ""; pointer-events: none; }
@@ -110,6 +112,9 @@ body:has(.mobile-dashboard-menu) .assistant { visibility: hidden; }
   .welcomeBubble { width: min(320px, calc(100vw - 24px)); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .launcher { transition: none; }
+  .launcher:hover { transform: none; }
+  .launcherStatus { animation: none; }
   .topicCard { transition: none; }
   .topicCard:hover { transform: none; }
 }

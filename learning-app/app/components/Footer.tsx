@@ -70,7 +70,6 @@ export default function Footer() {
               <h3 id="newsletter-title">{t("footer.newsletter")}</h3>
               <p>{t("footer.newsletterCopy")}</p>
               <NewsletterForm />
-              <small id="newsletter-note">{t("footer.newsletterNote")}</small>
             </section>
           </div>
           <section className="growvelt-footer-connect" aria-labelledby="growvelt-footer-connect-title">
