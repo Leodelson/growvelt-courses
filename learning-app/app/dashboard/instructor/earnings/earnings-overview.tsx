@@ -9,7 +9,7 @@ const date = (value: string | null) => reviewDate(value,"en");
 
 const statusCopy = {
   held: "Held within the 14-day protection period.",
-  available: "Eligible for a future payout. Instructor payouts are not currently enabled.",
+  available: "Released from the hold, but not a withdrawable balance. Instructor withdrawals are not available yet.",
   reserved: "Reserved and protected from another payout reservation.",
   paid: "Recorded as paid. Review the recorded history for this allocation.",
   reversed: "The related sale was financially reversed.",
@@ -24,7 +24,7 @@ export function EarningsOverview({earnings,events}:{earnings:InstructorEarning[]
     <Link className={styles.back} href="/dashboard/instructor">← Back to instructor workspace</Link>
     <header className="instructor-earnings-hero">
       <p className="eyebrow">Instructor commercial earnings</p><h1>Understand your course earnings.</h1>
-      <p>Your earnings are calculated from verified course sales. Available earnings are eligible for a future payout; instructor payouts are not currently enabled.</p>
+      <p>Your earnings are calculated from verified course sales. “Available” means the hold has ended; it does not mean the money has been sent or can be withdrawn. Instructor withdrawals are not available yet.</p>
     </header>
     <nav className={styles.navigation} aria-label="Earnings sections"><a href="#earnings-summary">Allocation summary</a><a href="#earnings-history">Earnings history</a><a href="#earnings-guide">Status guide</a><Link href="/dashboard/instructor/payout-profile">Payout profile</Link></nav>
     <section id="earnings-summary" className="instructor-earnings-summary" aria-label="Instructor earnings summary">

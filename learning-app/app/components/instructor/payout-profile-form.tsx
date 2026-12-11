@@ -24,10 +24,19 @@ export function PayoutProfileForm({ hasActiveProfile, domain = "test" }: Props) 
     setOperation("validate"); setPending(true); setMessage(null); setError(false);
     try {
       const response = await fetch("/api/instructor/payout-profile", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountNumber, bankCode, domain }) });
-      if (!response.ok) throw new Error("unavailable");
+      const result = await response.json().catch(() => ({})) as { code?: string };
+      if (!response.ok) throw new Error(result.code ?? "unavailable");
       setMessage(`Your ${domain === "live" ? "Live" : "Test-mode"} payout profile is saved. Only masked account details are retained.`);
       formElement.reset(); router.refresh();
-    } catch { setError(true); setMessage("We could not validate that account safely. Check the details and try again."); }
+    } catch (cause) {
+      setError(true);
+      const code = cause instanceof Error ? cause.message : "unavailable";
+      setMessage(code === "test_mode_payout_profiles_unavailable"
+        ? "Test-mode bank validation is disabled on the live site. Reload this page; no withdrawal was created."
+        : code === "live_payout_setup_disabled"
+          ? "Live bank validation is not available yet. No bank details were saved and no payout was created."
+          : "Paystack could not confirm those bank details. This does not mean a withdrawal was created. Check the bank code against Paystack’s current bank list, then try again when Live bank validation is available.");
+    }
     finally { setPending(false); }
   }
   async function disable() {

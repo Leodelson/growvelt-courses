@@ -46,6 +46,11 @@ export async function POST(request: Request) {
   const bankCode = typeof body?.bankCode === "string" ? body.bankCode.trim() : "";
   const domain = body?.domain === "live" ? "live" : body?.domain === undefined || body?.domain === "test" ? "test" : null;
   if (!domain) return NextResponse.json({ code: "invalid_domain" }, { status: 400 });
+  // Test recipients can never be created from the production site. A test key
+  // cannot verify a learner's real bank account and caused confusing failures.
+  if (domain === "test" && process.env.NODE_ENV === "production") {
+    return NextResponse.json({ code: "test_mode_payout_profiles_unavailable" }, { status: 503 });
+  }
   if (domain === "live" && process.env.LEARNING_LIVE_PAYOUT_PROFILE_SETUP_ENABLED !== "true") {
     return NextResponse.json({ code: "live_payout_setup_disabled" }, { status: 503 });
   }

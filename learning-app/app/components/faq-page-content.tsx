@@ -30,6 +30,13 @@ const additionalLearningGroups = [
     ["Can I share or transfer a course purchase?", "A purchase is associated with the account used at checkout and is not a license to share login credentials. Contact support if you used the wrong account; do not create a second payment while the team checks the order."],
     ["Are recurring course subscriptions available?", "Only use a subscription option when the course page or checkout clearly offers one and shows its renewal terms. Availability can depend on the current plan and payment configuration; do not assume every course is a subscription."],
   ]],
+  ["Course Q&A and materials", [
+    ["Where can I ask a question about a course?", "After enrolling, open that published course’s Course Q&A to start a private discussion with its instructor. Your discussions also appear together on the Course Q&A page in your dashboard. Draft courses do not have learner discussions."],
+    ["Who can see my course question and the instructor’s reply?", "The learner who started a thread and the instructor who owns that course can see it. Other learners and unrelated instructors cannot read the thread."],
+    ["Where do instructors answer learner questions?", "Instructors open Instructor Q&A from the Instructor Workspace navigation. It lists questions for their own published courses, and each instructor can reply only to discussions for courses they own."],
+    ["Will we email both people when a question or reply is posted?", "Growvelt sends the instructor an email when an enrolled learner starts a course discussion, and sends the learner an email when the instructor replies. In-app notifications are also used. Email providers may delay or filter a message, so check spam or junk if it is missing."],
+    ["Where can I find course PDFs?", "Open the course classroom and look for Course materials alongside the lessons. Instructors can share PDF handouts there; the instructor and learners enrolled in that course can access them."],
+  ]],
   ["Teaching and instructor earnings", [
     ["Who can teach on Growvelt?", "People with practical knowledge can apply to teach. Growvelt reviews the application, and instructor access must be approved before course creation and publication features are available."],
     ["Can I publish a course as soon as I sign up?", "No. Instructor approval is required, and each course must be completed and submitted for review before it can be published."],
@@ -38,8 +45,9 @@ const additionalLearningGroups = [
     ["What share of a course sale goes to an instructor?", "The standard platform allocation is 75% gross to the instructor and 25% to Growvelt. A specific course or instructor agreement can override the standard split. This allocation is not a promise that the same amount is immediately withdrawable."],
     ["How are instructor earnings calculated?", "The earnings record is based on verified paid sales and the commercial terms recorded for that sale. Discounts, refunds, chargebacks, reversals, or other adjustments may change the resulting amount or status."],
     ["When will my earnings be available?", "The standard terms include a 14-day protection hold after a verified sale, and earnings may also require review. An amount marked available is an accounting status, not proof that a transfer has been sent."],
-    ["Can I withdraw instructor earnings now?", "Instructor payouts are not currently enabled. The earnings page is for financial records and status; it is not a withdrawal control or a guaranteed payment schedule."],
-    ["Does setting up a payout profile send me money?", "No. The current payout-profile flow validates a Paystack Test Mode recipient only. It does not authorize a Live transfer, release earnings, or promise a payout date. Never send bank information by email or chat."],
+    ["Can I withdraw instructor earnings now?", "No. Production instructor withdrawals are not open, and there is no self-service withdrawal request yet. An amount shown as available on Earnings is an accounting status, not money already sent or a bank balance you can withdraw today."],
+    ["Why did bank account validation fail?", "The production form was using Paystack Test Mode, which cannot confirm a real bank account. Test validation is now disabled on the live site. The error alone does not prove the account number is wrong; Growvelt must enable and verify Live bank validation before instructors can save a real payout destination."],
+    ["Does setting up a payout profile send me money?", "No. Saving a destination and releasing earnings are separate steps. Live bank validation and instructor withdrawal requests are not yet available in production, so entering bank details cannot start a transfer. Never send bank information by email or chat."],
   ]],
   ["Team Training and organizations", [
     ["What is a team training workspace?", "It is a private workspace where an organization can invite employees, manage learning seats, assign courses, and review progress for those assignments."],
