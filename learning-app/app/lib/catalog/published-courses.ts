@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/app/lib/supabase/server";
 import { withCourseRatings, type CourseRating } from "./course-ratings";
 import { PublicCatalogQuery, normalizePublicCatalogQuery, publicCatalogHref } from "@/app/lib/catalog/public-catalog-query";
@@ -219,7 +220,9 @@ export async function listPublicLearningSubjects(firstPage: PublicCatalogResult,
   return [...subjects.values()].sort((a, b) => a.localeCompare(b, locale));
 }
 
-export async function getPublishedLearningCourse(slug: string): Promise<PublishedCourseDetail | null> {
+// Metadata and the public course page request the same detail in one render.
+// Share that read so we avoid repeating the course and rating RPCs per request.
+export const getPublishedLearningCourse = cache(async (slug: string): Promise<PublishedCourseDetail | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_published_learning_course_by_slug", { p_slug: slug });
   if (error) throw new Error("Unable to load this published course.");
@@ -270,7 +273,7 @@ export async function getPublishedLearningCourse(slug: string): Promise<Publishe
     averageRating: rating?.averageRating,
     ratingCount: rating?.ratingCount,
   };
-}
+});
 
 export async function getRelatedLearningCourses(course: PublishedCourse): Promise<PublishedCourse[]> {
   // Use the same public RPC boundary as Explore: private/test courses never become recommendations.
