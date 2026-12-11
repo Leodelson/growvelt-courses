@@ -30,21 +30,12 @@ export default function Footer() {
     <footer className="growvelt-footer">
       <div className="growvelt-footer-main">
         <div className="section-shell">
-          <div className="growvelt-footer-feature">
-            <div>
-              <p className="growvelt-footer-kicker">{t("footer.kicker")}</p>
-              <h2>{t("footer.title")}</h2>
-              <p>{t("footer.copy")}</p>
-              <div className="growvelt-footer-actions">
-                <Link className="growvelt-footer-button is-light" href="/learn">{t("footer.explore")}</Link>
-                <a className="growvelt-footer-button is-quiet" href={jobsHref} target="_blank" rel="noreferrer">{t("footer.applyJobs")}<span className="sr-only"> in a new tab</span></a>
-              </div>
-            </div>
-            <div className="growvelt-footer-about">
-              <div className="growvelt-footer-logo-tile"><Image src="/logo/growvelt-wordmark-footer-20261019.png" alt="Growvelt" width={720} height={208} unoptimized /></div>
-              <p>{t("footer.about")}</p>
-              <Link href="/about">{t("footer.learnMore")} <span aria-hidden="true">→</span></Link>
-            </div>
+          <div className="growvelt-footer-intro">
+            <Link href="/learn" className="growvelt-footer-logo-tile">
+              <Image src="/logo/growvelt-wordmark-footer-20261019.png" alt="Growvelt" width={720} height={208} unoptimized />
+            </Link>
+            <p className="growvelt-footer-intro-copy">{t("footer.about")}</p>
+            <Link className="growvelt-footer-button is-quiet" href="/about">{t("footer.learnMore")}</Link>
           </div>
 
           <div className="growvelt-footer-links">
