@@ -19,13 +19,20 @@ function SocialIcon({ name }: { name: "linkedin" | "instagram" | "facebook" | "t
 }
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const connectLabel = locale === "fr" ? "Restons en contact" : locale === "es" ? "Conéctate con nosotros" : "Connect with us";
   const learningLinks = [
     { label: t("footer.explore"), href: "/learn" }, { label: t("footer.blog"), href: "/blog" }, { label: t("footer.faq"), href: "/frequently-asked-questions" }, { label: t("public.teach"), href: "/teach" }, { label: t("footer.contact"), href: "/contact" }, { label: t("footer.partner"), href: "/partner-with-growvelt" }, { label: t("footer.myLearning"), href: "/dashboard/my-learning" }, { label: t("footer.certificates"), href: "/dashboard/certificates" },
   ];
   const supportLinks = [
     { label: t("footer.instagramSupport"), href: "https://instagram.com/growvelt", iconSrc: "/images/instagram-oip.png" }, { label: t("footer.whatsappSupport"), href: "https://wa.me/2349034876746", iconSrc: "/images/whatsapp-r3.png" }, { label: t("footer.emailSupport"), href: "mailto:support@growvelt.com", Icon: Mail },
   ];
+  const socialLinks = [
+    { name: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/growvelt" },
+    { name: "instagram", label: "Instagram", href: "https://instagram.com/growvelt" },
+    { name: "facebook", label: "Facebook", href: "https://web.facebook.com/growvelttechnologies09" },
+    { name: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@growvelt" },
+  ] as const;
   return (
     <footer className="growvelt-footer">
       <div className="growvelt-footer-main">
@@ -39,13 +46,13 @@ export default function Footer() {
           </div>
 
           <div className="growvelt-footer-links">
-            <nav aria-label={t("footer.learning")}>
-              <h3>{t("footer.learning")}</h3>
+            <nav className="growvelt-footer-learning" aria-label="Growvelt Learning">
+              <h3>Growvelt Learning</h3>
               {learningLinks.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
             </nav>
-            <nav aria-label={t("footer.careers")}>
+            <nav className="growvelt-footer-careers" aria-label={t("footer.careers")}>
               <h3>{t("footer.careers")}</h3>
-              <a className="growvelt-career-assistant" href={careersAbsoluteUrl("/career-assistant")} target="_blank" rel="noreferrer">{t("footer.careerAssistant")} <span aria-hidden="true">→</span></a>
+              <a className="growvelt-career-assistant" href={careersAbsoluteUrl("/career-assistant")} target="_blank" rel="noreferrer">{t("footer.careerAssistant")}</a>
               <a className="growvelt-footer-install" href={jobsHref} target="_blank" rel="noreferrer"><Download aria-hidden="true" />{t("footer.getApp")}</a>
               <p className="growvelt-footer-group-title">{t("footer.employers")}</p>
               <a href={jobsHref} target="_blank" rel="noreferrer">{t("footer.postJob")}</a>
@@ -55,7 +62,7 @@ export default function Footer() {
               <a href={jobsHref} target="_blank" rel="noreferrer">{t("footer.jobs")}</a>
               <a href={jobsHref} target="_blank" rel="noreferrer">{t("footer.upgrade")}</a>
             </nav>
-            <nav aria-label={t("footer.support")}>
+            <nav className="growvelt-footer-support" aria-label={t("footer.support")}>
               <h3>{t("footer.support")}</h3>
               {supportLinks.map((link) => <a key={link.href} href={link.href} target={link.href.startsWith("http") ? "_blank" : undefined} rel={link.href.startsWith("http") ? "noreferrer" : undefined}>{link.iconSrc ? <Image className="growvelt-support-image" src={link.iconSrc} alt="" width={24} height={24} /> : <Mail aria-hidden="true" />}{link.label}</a>)}
             </nav>
@@ -64,14 +71,14 @@ export default function Footer() {
               <p>{t("footer.newsletterCopy")}</p>
               <NewsletterForm />
               <small id="newsletter-note">{t("footer.newsletterNote")}</small>
-              <div className="growvelt-footer-socials" aria-label={t("footer.follow")}>
-                <a href="https://www.linkedin.com/company/growvelt" target="_blank" rel="noreferrer"><SocialIcon name="linkedin" />LinkedIn</a>
-                <a href="https://instagram.com/growvelt" target="_blank" rel="noreferrer"><SocialIcon name="instagram" />Instagram</a>
-                <a href="https://web.facebook.com/growvelttechnologies09" target="_blank" rel="noreferrer"><SocialIcon name="facebook" />Facebook</a>
-                <a href="https://www.tiktok.com/@growvelt" target="_blank" rel="noreferrer"><SocialIcon name="tiktok" />TikTok</a>
-              </div>
             </section>
           </div>
+          <section className="growvelt-footer-connect" aria-labelledby="growvelt-footer-connect-title">
+            <h3 id="growvelt-footer-connect-title">{connectLabel}</h3>
+            <div className="growvelt-footer-socials">
+              {socialLinks.map(({ name, label, href }) => <a key={name} href={href} aria-label={label} title={label} target="_blank" rel="noreferrer"><SocialIcon name={name} /></a>)}
+            </div>
+          </section>
         </div>
       </div>
       <div className="growvelt-footer-legal">
