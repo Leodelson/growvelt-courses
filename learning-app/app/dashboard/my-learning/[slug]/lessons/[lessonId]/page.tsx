@@ -12,6 +12,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { LessonCompleteButton } from "@/app/components/learning/lesson-complete-button";
+import { CourseResources } from "@/app/components/learning/course-resources";
 import { QuizPlayer } from "@/app/components/learning/quiz-player";
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { getOwnEnrolledLearningCourse } from "@/app/lib/learning/enrollments";
@@ -334,6 +335,10 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
               </div>
             )}
           </section>
+
+          {current.type === "video" ? (
+            <CourseResources courseId={snapshot.course.id} mode="learner" lessonId={current.id} lessonTitle={current.title} />
+          ) : null}
 
           {nextLesson && nextHref ? (
             <section className={styles.upNext} aria-labelledby="up-next-title">

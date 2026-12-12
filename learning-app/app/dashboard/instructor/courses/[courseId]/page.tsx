@@ -57,7 +57,9 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
   const draft = course.status === "draft";
   const base = "/dashboard/instructor/courses/" + course.course_id;
   const step = draft && (query?.step === "cover" || query?.step === "review") ? query.step : "details";
-  const canSubmit = step === "review" && (await getOwnInstructorCurriculum(id)).some((module) => module.lessons.length > 0);
+  const curriculum = step === "details" || step === "review" ? await getOwnInstructorCurriculum(id) : [];
+  const lessonOptions = curriculum.flatMap((module) => module.lessons.filter((lesson) => lesson.type === "video").map((lesson) => ({ id: lesson.id, title: lesson.title, moduleTitle: module.title })));
+  const canSubmit = step === "review" && curriculum.some((module) => module.lessons.length > 0);
   const updatedAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(course.updated_at));
 
   return (
@@ -79,7 +81,7 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
 
       {step === "details" && (
         <>
-          <CourseResources courseId={course.course_id} mode="instructor" />
+          <CourseResources courseId={course.course_id} mode="instructor" lessons={lessonOptions} />
           {course.status === "pending_review" && <p role="status">{text.pending}</p>}
           <CourseDraftForm
             userId={user.id}
