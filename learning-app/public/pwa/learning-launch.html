@@ -27,7 +27,9 @@
       .mark::after { position: absolute; inset: -65% -35%; content: ""; pointer-events: none; background: linear-gradient(115deg,transparent 40%,rgba(255,255,255,0) 45%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 55%,transparent 60%); transform: translateX(-72%); animation: sheen 1100ms ease-in-out 1 180ms both; }
       html[data-viewport-settling] main { visibility: hidden; }
       html[data-viewport-settling] .mark::after { animation: none; }
-      @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      @media (hover: hover) and (pointer: fine) {
+        body { inset: 0; width: auto; height: auto; }
+        main { position: fixed; inset: 0; height: max-content; margin: auto; }
         html:not([data-viewport-ready]) main { visibility: hidden; }
         html:not([data-viewport-ready]) .mark::after { animation: none; }
       }
@@ -58,20 +60,25 @@
         if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
           // Desktop app windows can resize after the launch document starts painting.
           root.dataset.viewportSettling = "true";
-          let revealTimer;
-          const desktop = matchMedia("(min-width: 768px)");
-          const revealWhenStable = () => {
-            const largeWindow = desktop.matches;
-            if (largeWindow) root.dataset.viewportSettling = "true";
-            window.clearTimeout(revealTimer);
-            revealTimer = window.setTimeout(() => {
-              if (!largeWindow) window.removeEventListener("resize", revealWhenStable);
+          let previousSize = "";
+          let stableSince = 0;
+          const revealWhenStable = (now) => {
+            const width = root.clientWidth;
+            const height = root.clientHeight;
+            const size = width + "x" + height;
+            if (document.hidden || width < 240 || height < 300) {
+              previousSize = "";
+            } else if (size !== previousSize) {
+              previousSize = size;
+              stableSince = now;
+            } else if (now - stableSince >= (width >= 768 ? 400 : 240)) {
               delete root.dataset.viewportSettling;
               root.dataset.viewportReady = "true";
-            }, largeWindow ? 400 : 240);
+              return;
+            }
+            requestAnimationFrame(revealWhenStable);
           };
-          window.addEventListener("resize", revealWhenStable);
-          revealWhenStable();
+          requestAnimationFrame(revealWhenStable);
         }
 
         const startedAt = Date.now();
