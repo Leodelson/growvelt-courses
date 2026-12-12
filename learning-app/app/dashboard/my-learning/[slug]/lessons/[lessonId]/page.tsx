@@ -337,7 +337,7 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
           </section>
 
           {current.type === "video" ? (
-            <CourseResources courseId={snapshot.course.id} mode="learner" lessonId={current.id} lessonTitle={current.title} />
+            <CourseResources key={current.id} courseTitle={snapshot.course.title} courseId={snapshot.course.id} mode="learner" lessonId={current.id} lessonTitle={current.title} />
           ) : null}
 
           {nextLesson && nextHref ? (

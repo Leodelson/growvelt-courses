@@ -21,10 +21,11 @@ const lessonCopy = {
   es: { lessonEyebrow: "PARA ESTA LECCIÓN", lessonTitle: "Materiales de esta lección", lessonIntro: "Descarga los archivos que tu instructor compartió para esta lección. Están vinculados a este vídeo.", emptyLesson: "Tu instructor aún no ha añadido archivos para esta lección.", lessonDownload: "Descargar archivo", attachTo: "Vincular este PDF a", courseWide: "Material general del curso", attachHint: "Elige una lección de vídeo para colocar el PDF debajo de su vídeo. Elige material general para un archivo útil para todo el curso.", courseWideMaterial: "Disponible en todo el curso", lessonMaterial: "Para la lección" },
 } as const;
 
-export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons = [], courseWideOnly = false }: {
+export function CourseResources({ courseId, mode, courseTitle, lessonId, lessonTitle, lessons = [], courseWideOnly = false }: {
   courseId: number;
   mode: "instructor" | "learner";
   lessonId?: number;
+  courseTitle?: string;
   lessonTitle?: string;
   lessons?: LessonOption[];
   courseWideOnly?: boolean;
@@ -51,23 +52,28 @@ export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons
   const [assignmentLessonId, setAssignmentLessonId] = useState("course");
   const lessonScoped = mode === "learner" && lessonId !== undefined;
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(endpoint, { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch(endpoint, { signal, cache: "no-store", credentials: "same-origin" });
       const result = await response.json().catch(() => ({})) as { resources?: Resource[]; can_manage?: boolean; error?: string };
       if (!response.ok) throw new Error(result.error || text.listFailed);
+      if (signal?.aborted) return;
       setResources(result.resources ?? []);
       setCanManage(result.can_manage === true);
     } catch {
-      setError(text.listFailed);
+      if (!signal?.aborted) setError(text.listFailed);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [endpoint, text.listFailed]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) void refresh(controller.signal); });
+    return () => controller.abort();
+  }, [refresh]);
 
   async function upload(file: File, displayTitle: string) {
     setNotice("");
@@ -149,6 +155,8 @@ export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons
     }
   }
 
+  if (mode === "learner" && (loading || (!error && resources.length === 0))) return null;
+
   const bytes = (size: number) => size >= 1024 * 1024 ? `${(size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
   const linkedLesson = (id: number | null) => id === null ? null : lessons.find((lesson) => lesson.id === id);
   const displayTitle = (resource: Resource) => resource.display_title?.trim() || resource.file_name.replace(/\.pdf$/i, "");
@@ -179,7 +187,7 @@ export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons
       <div>
         <p className="eyebrow">{lessonScoped ? text.lessonEyebrow : text.eyebrow}</p>
         <h2 id={headingId}>{lessonScoped ? text.lessonTitle : text.title}</h2>
-        <p>{lessonScoped ? <>{text.lessonIntro} {lessonTitle ? <strong>{lessonTitle}</strong> : null}</> : mode === "instructor" ? text.introInstructor : text.introLearner}</p>
+        <p>{lessonScoped ? <>{text.lessonIntro}<strong>{[courseTitle, lessonTitle].filter(Boolean).join(" · ")}</strong></> : mode === "instructor" ? text.introInstructor : text.introLearner}</p>
       </div>
       {resources.length > 0 && <span className={styles.fileCount}>{resources.length} {resources.length === 1 ? text.file : text.files}</span>}
     </header>
@@ -207,10 +215,10 @@ export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons
       </div>
     </div>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}{error && !lessonScoped && <p className={styles.error} role="alert">{error}</p>}
-    {lessonScoped ? loading ? <div className={styles.lessonState}><strong>{text.materialsTitle}</strong><p role="status">{text.loading}</p></div> : error ? <div className={styles.lessonState}><strong>{text.materialsTitle}</strong><p className={styles.error} role="alert">{error}</p></div> : resources.length ? <div className={styles.lessonDisclosure}>
+    {lessonScoped ? error ? <div className={styles.lessonState}><strong>{text.materialsTitle}</strong><p className={styles.error} role="alert">{error}</p></div> : <div className={styles.lessonDisclosure}>
       <button type="button" className={styles.lessonDisclosureTrigger} aria-expanded={lessonFilesOpen} aria-controls={filesId} onClick={() => setLessonFilesOpen((open) => !open)}>
         <span className={styles.lessonDisclosureIcon}><FileText aria-hidden="true" /></span>
-        <span className={styles.lessonDisclosureCopy}><strong id={headingId}>{text.materialsTitle}</strong><small>{displayTitle(resources[0])} · PDF</small></span>
+        <span className={styles.lessonDisclosureCopy}><strong id={headingId}>{text.materialsTitle}</strong></span>
         <span className={styles.lessonDisclosureAction}>{filesToggleLabel}</span>
         <ChevronDown className={styles.lessonDisclosureChevron} size={19} aria-hidden="true" />
       </button>
@@ -219,6 +227,6 @@ export function CourseResources({ courseId, mode, lessonId, lessonTitle, lessons
         {resources.length > 1 && <p className={styles.lessonDisclosureCount}>{filesCountLabel}</p>}
         {fileList}
       </div>
-    </div> : <div className={styles.lessonEmpty}><strong>{text.materialsTitle}</strong><p>{text.emptyLesson}</p></div> : loading ? <p className={styles.muted} role="status">{text.loading}</p> : error ? null : fileList ?? <p className={styles.empty}>{mode === "instructor" ? text.emptyInstructor : text.emptyLearner}</p>}
+    </div> : loading ? <p className={styles.muted} role="status">{text.loading}</p> : error ? null : fileList ?? <p className={styles.empty}>{mode === "instructor" ? text.emptyInstructor : text.emptyLearner}</p>}
   </section>;
 }
