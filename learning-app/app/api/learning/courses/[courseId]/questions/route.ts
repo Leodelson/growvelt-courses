@@ -35,9 +35,11 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (!enrollment?.is_enrolled) return NextResponse.json({ error: "Enroll in this course to view its questions." }, { status: 403, headers: noStore });
   }
 
-  const { data: questions, error: questionsError } = await supabase.from("learning_course_questions")
+  const questionQuery = supabase.from("learning_course_questions")
     .select("id,course_id,learner_id,title,body,created_at")
-    .eq("course_id", courseId).order("created_at", { ascending: false }).limit(50);
+    .eq("course_id", courseId);
+  if (!isInstructor) questionQuery.eq("learner_id", user.id);
+  const { data: questions, error: questionsError } = await questionQuery.order("created_at", { ascending: false }).limit(50);
   if (questionsError) return NextResponse.json({ error: "Course Q&A is temporarily unavailable." }, { status: 503, headers: noStore });
 
   const questionIds = (questions ?? []).map((question) => question.id);
@@ -63,7 +65,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const repliesByQuestion = new Map<string, Array<Record<string, unknown>>>();
   for (const reply of replies ?? []) {
     const list = repliesByQuestion.get(reply.question_id) ?? [];
-    list.push({ id: reply.id, author_id: reply.author_id, author_name: names.get(reply.author_id) ?? (reply.author_id === course.instructor_id ? "Instructor" : "Learner"), body: reply.body, created_at: reply.created_at });
+    list.push({ id: reply.id, author_id: reply.author_id, mine: reply.author_id === user.id, author_name: names.get(reply.author_id) ?? (reply.author_id === course.instructor_id ? "Instructor" : "Learner"), body: reply.body, created_at: reply.created_at });
     repliesByQuestion.set(reply.question_id, list);
   }
 
@@ -71,7 +73,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     course: { id: course.id, title: course.title, slug: course.slug },
     is_instructor: isInstructor,
     questions: (questions ?? []).map((question) => ({
-      id: question.id, learner_id: question.learner_id,
+      id: question.id, learner_id: question.learner_id, mine: question.learner_id === user.id,
       author_name: names.get(question.learner_id) ?? (question.learner_id === user.id ? "You" : "Learner"),
       title: question.title, body: question.body, created_at: question.created_at,
       replies: (repliesByQuestion.get(question.id) ?? []).sort((left, right) => Date.parse(String(left.created_at)) - Date.parse(String(right.created_at))),

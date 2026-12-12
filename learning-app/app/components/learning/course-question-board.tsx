@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import styles from "./course-question-board.module.css";
 
 type Locale = "en" | "fr" | "es";
-type Reply = { id: string; author_id: string; author_name: string; body: string; created_at: string };
-type Question = { id: string; learner_id: string; author_name: string; title: string; body: string; created_at: string; replies: Reply[] };
+type Reply = { mine: boolean; id: string; author_id: string; author_name: string; body: string; created_at: string };
+type Question = { mine: boolean; id: string; learner_id: string; author_name: string; title: string; body: string; created_at: string; replies: Reply[] };
 type BoardData = { course: { id: number; title: string; slug: string }; is_instructor: boolean; questions: Question[] };
 
 const copy = {
@@ -50,21 +50,44 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
   const [replyBusy, setReplyBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
-  const refresh = useCallback(async () => {
-    setLoadError(false);
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await fetch(endpoint, { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch(endpoint, { signal, cache: "no-store", credentials: "same-origin" });
       if (!response.ok) throw new Error("Could not load questions");
-      setData(await response.json() as BoardData);
+      const result = await response.json() as BoardData;
+      if (signal?.aborted) return;
+      setLoadError(false);
+      setData(result);
     } catch {
-      setLoadError(true);
+      if (!signal?.aborted) setLoadError(true);
     }
   }, [endpoint]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) void refresh(controller.signal); });
+    return () => controller.abort();
+  }, [refresh]);
 
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }), [locale]);
   const isInstructor = role === "instructor";
+
+  const guidance = {
+    en: ["Your questions and your instructor’s replies are private.", "Reply privately below each learner’s question.", "Questions from enrolled learners will appear here."],
+    fr: ["Vos échanges avec le formateur sont privés.", "Répondez en privé sous chaque question.", "Les questions des apprenants inscrits apparaîtront ici."],
+    es: ["Tus conversaciones con el instructor son privadas.", "Responde en privado debajo de cada pregunta.", "Aquí aparecerán las preguntas de tus estudiantes."],
+  }[locale];
+
+  function message(mine: boolean, name: string, sender: string, date: string, body: string) {
+    const label = mine ? text.you : name;
+    return <div className={styles.message} data-mine={mine}>
+      <div className={styles.meta}>
+        <strong>{label && label !== sender ? label + " · " : ""}{sender}</strong>
+        <time dateTime={date}>{dateFormatter.format(new Date(date))}</time>
+      </div>
+      <p>{body}</p>
+    </div>;
+  }
 
   async function submitQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,35 +131,36 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
   return (
     <div className={styles.board}>
       <header className={styles.header}>
-        <div><h1>{text.title}</h1><p>{text.intro}</p></div>
+        <div><h1>{text.title}</h1><p>{guidance[isInstructor ? 1 : 0]}</p></div>
         <span className={styles.courseTag}>{courseTitle}</span>
       </header>
 
-      {!isInstructor && <form className={styles.askCard} onSubmit={submitQuestion}>
-        <div className={styles.sectionHeading}><div><p className="eyebrow">{text.required}</p><h2>{text.askTitle}</h2></div></div>
+      {!isInstructor && <details className={styles.composer} key={data?.questions.length ? "active" : "empty"} open={!data?.questions.length}><summary>{text.askTitle}</summary><form className={styles.askCard} onSubmit={submitQuestion}>
         <label>{text.questionTitle}<input required minLength={5} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={text.titlePlaceholder} /></label>
         <label>{text.questionBody}<textarea required minLength={20} maxLength={5000} rows={5} value={body} onChange={(event) => setBody(event.target.value)} placeholder={text.bodyPlaceholder} /></label>
         <div className={styles.formFooter}><span>{body.length} / 5,000 {text.chars}</span><button className="button button-primary" disabled={busy}>{busy ? text.posting : text.submit}</button></div>
-      </form>}
+      </form></details>}
 
       {notice && <p className={styles.notice} role="status" aria-live="polite">{notice}</p>}
       <section className={styles.questionSection} aria-label={text.title}>
-        <div className={styles.sectionHeading}><div><p className="eyebrow">{text.feed}</p><h2>{data ? `${data.questions.length} ${data.questions.length === 1 ? text.question : text.questions}` : text.loading}</h2></div></div>
+        <div className={styles.sectionHeading}><div><p className="eyebrow">{text.feed}</p><h2>{loadError ? text.title : data ? `${data.questions.length} ${data.questions.length === 1 ? text.question : text.questions}` : text.loading}</h2></div></div>
         {loadError ? <div className={styles.empty}><p>{text.failed}</p><button className="button button-secondary" onClick={() => void refresh()}>{text.retry}</button></div>
           : !data ? <p className={styles.loading} role="status">{text.loading}</p>
             : data.questions.length ? <div className={styles.questionList}>{data.questions.map((question) => <article className={styles.questionCard} id={question.id} key={question.id}>
-              <div className={styles.questionMeta}><span>{question.author_name}</span><time dateTime={question.created_at}>{dateFormatter.format(new Date(question.created_at))}</time><span className={styles.replyCount}>{question.replies.length ? `${question.replies.length} ${question.replies.length === 1 ? text.reply : text.replies}` : isInstructor ? text.needsReply : text.awaiting}</span></div>
-              <h3>{question.title}</h3><p className={styles.questionBody}>{question.body}</p>
-              {question.replies.length > 0 && <div className={styles.replies}>{question.replies.map((reply) => <div className={styles.reply} key={reply.id}>
-                <div className={styles.replyMeta}><strong>{reply.author_name || text.instructor}</strong><time dateTime={reply.created_at}>{dateFormatter.format(new Date(reply.created_at))}</time></div>
-                <p>{reply.body}</p>
-              </div>)}</div>}
+              <div className={styles.topic}>
+                <h3>{question.title}</h3>
+                <span>{question.replies.length ? `${question.replies.length} ${question.replies.length === 1 ? text.reply : text.replies}` : isInstructor ? text.needsReply : text.awaiting}</span>
+              </div>
+              {message(question.mine, question.author_name, text.learner, question.created_at, question.body)}
+              {question.replies.map(reply => <div key={reply.id} className={styles.row}>
+                {message(reply.mine, reply.author_name, reply.author_id === question.learner_id ? text.learner : text.instructor, reply.created_at, reply.body)}
+              </div>)}
               {isInstructor && <form className={styles.replyForm} onSubmit={(event) => void submitReply(event, question.id)}>
-                <label>{text.answer}<textarea required minLength={2} maxLength={5000} rows={3} value={replyDrafts[question.id] ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder={text.answerPlaceholder} /></label>
-                <button className="button button-secondary" disabled={replyBusy !== null}>{replyBusy === question.id ? text.sending : text.sendAnswer}</button>
+                <label>{text.answer}<textarea required minLength={2} maxLength={5000} rows={2} value={replyDrafts[question.id] ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder={text.answerPlaceholder} /></label>
+                <button className="button button-secondary" disabled={replyBusy !== null || (replyDrafts[question.id] ?? "").trim().length < 2}>{replyBusy === question.id ? text.sending : text.sendAnswer}</button>
               </form>}
             </article>)}</div>
-            : <div className={styles.empty}><h3>{text.empty}</h3><p>{text.emptyDetail}</p></div>}
+            : <div className={styles.empty}><h3>{text.empty}</h3><p>{isInstructor ? guidance[2] : text.emptyDetail}</p></div>}
       </section>
     </div>
   );

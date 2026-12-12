@@ -1,3 +1,4 @@
+import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getRequestLocale } from "@/app/lib/i18n-server";
@@ -45,14 +46,14 @@ export default async function CourseQAPage() {
     const questions = byCourse.get(course.id) ?? [];
     const latest = questions[0];
     return <article className={styles.card} key={course.id}>
-      <div className={styles.cardMain}><p className="eyebrow">ENROLLED COURSE</p><h3>{course.title}</h3>{latest ? <p className={styles.latest}><span>{text.latest}:</span> {latest.title} · {date.format(new Date(latest.created_at))}</p> : <p className={styles.latest}>{text.noQuestions}</p>}</div>
-      <div className={styles.cardAction}><span className={styles.count}>{questions.length} {text.count}</span><Link className="button button-secondary" href={`/dashboard/my-learning/${encodeURIComponent(course.slug)}/questions`}>{questions.length ? text.open : text.ask}</Link></div>
+      <div className={styles.cardMain}><MessagesSquare size={21} aria-hidden="true" /><h3>{course.title}</h3>{latest ? <p className={styles.latest}><span>{text.latest}:</span> {latest.title} · {date.format(new Date(latest.created_at))}</p> : <p className={styles.latest}>{text.noQuestions}</p>}</div>
+      <div className={styles.cardAction}><span className={styles.count}>{questions.length} {questions.length === 1 ? (locale === "es" ? "pregunta" : "question") : text.count}</span><Link className="button button-secondary" href={`/dashboard/my-learning/${encodeURIComponent(course.slug)}/questions`}>{questions.length ? text.open : text.ask}</Link></div>
     </article>;
   }
 
   return <main className={`section-shell ${styles.page}`}>
     <header className={styles.hero}><div className={styles.heroCopy}><h1>{text.title}</h1><p>{text.intro}</p></div><Link className="button button-secondary" href="/dashboard/my-learning">{text.back}</Link></header>
-    {hasError && <p className={styles.error} role="status">{text.error}</p>}
-    <section className={styles.section}><div className={styles.sectionHeading}><h2>{text.learner}</h2><span>{enrolledCourses.length}</span></div>{enrolledCourses.length ? <div className={styles.list}>{enrolledCourses.map(courseCard)}</div> : <div className={styles.empty}><h3>{text.emptyLearner}</h3><p>{text.emptyLearnerText}</p><Link className="button button-primary" href="/dashboard/explore">{text.explore}</Link></div>}</section>
+    {hasError ? <p className={styles.error} role="status">{text.error}</p> :
+    <section className={styles.section}><div className={styles.sectionHeading}><h2>{text.learner}</h2><span>{enrolledCourses.length}</span></div>{enrolledCourses.length ? <div className={styles.list}>{enrolledCourses.map(courseCard)}</div> : <div className={styles.empty}><h3>{text.emptyLearner}</h3><p>{text.emptyLearnerText}</p><Link className="button button-primary" href="/dashboard/explore">{text.explore}</Link></div>}</section>}
   </main>;
 }

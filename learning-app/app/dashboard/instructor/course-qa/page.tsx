@@ -1,3 +1,4 @@
+import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getRequestLocale } from "@/app/lib/i18n-server";
@@ -39,17 +40,17 @@ export default async function InstructorCourseQAPage() {
 
   return <main className={`section-shell ${styles.page}`}>
     <header className={styles.hero}><div><p className="eyebrow">INSTRUCTOR WORKSPACE</p><h1>{text.title}</h1><p>{text.intro}</p></div><Link className="button button-secondary" href="/dashboard/instructor/courses">{text.manage}</Link></header>
-    {hasError && <p className={styles.error} role="status">{text.error}</p>}
+    {hasError ? <p className={styles.error} role="status">{text.error}</p> :
     <section className={styles.section} aria-labelledby="instructor-qa-courses">
       <div className={styles.sectionHeading}><h2 id="instructor-qa-courses">{text.courses}</h2><span>{courses?.length ?? 0}</span></div>
       {courses?.length ? <div className={styles.list}>{courses.map((course: CourseRow) => {
         const questions = byCourse.get(course.id) ?? [];
         const latest = questions[0];
         return <article className={styles.card} key={course.id}>
-          <div className={styles.cardMain}><p className="eyebrow">PUBLISHED COURSE</p><h3>{course.title}</h3><p className={styles.latest}>{latest ? <><span>{text.latest}:</span> {latest.title} · {date.format(new Date(latest.created_at))}</> : text.noQuestions}</p></div>
-          <div className={styles.cardAction}><span className={styles.count}>{questions.length} {text.count}</span><Link className="button button-secondary" href={`/dashboard/instructor/courses/${course.id}/questions`}>{text.open}</Link></div>
+          <div className={styles.cardMain}><MessagesSquare size={21} aria-hidden="true" /><h3>{course.title}</h3><p className={styles.latest}>{latest ? <><span>{text.latest}:</span> {latest.title} · {date.format(new Date(latest.created_at))}</> : text.noQuestions}</p></div>
+          <div className={styles.cardAction}><span className={styles.count}>{questions.length} {questions.length === 1 ? (locale === "es" ? "pregunta" : "question") : text.count}</span><Link className="button button-secondary" href={`/dashboard/instructor/courses/${course.id}/questions`}>{text.open}</Link></div>
         </article>;
       })}</div> : <div className={styles.empty}><h3>{text.empty}</h3><p>{text.emptyCopy}</p><Link className="button button-primary" href="/dashboard/instructor/courses">{text.manage}</Link></div>}
-    </section>
+    </section>}
   </main>;
 }

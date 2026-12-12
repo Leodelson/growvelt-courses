@@ -1,4 +1,4 @@
-.board { display: grid; gap: clamp(20px, 3vw, 30px); min-width: 0; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: clamp(20px, 3vw, 30px); min-width: 0; }
 .header, .askCard, .questionCard, .empty { min-width: 0; padding: clamp(20px, 3vw, 30px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-xs); }
 .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 22px; background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 9%, var(--surface)), var(--surface)); }
 .header > div { display: grid; gap: 10px; min-width: 0; }
@@ -24,14 +24,20 @@
 .questionCard { display: grid; gap: 13px; scroll-margin-top: 110px; }
 .questionCard h3, .questionCard p { margin: 0; overflow-wrap: anywhere; }
 .questionCard h3 { font-size: clamp(19px, 2.5vw, 24px); }
-.questionMeta, .replyMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 12px; }
-.questionMeta > span:first-child, .replyMeta strong { color: var(--ink); font-weight: 750; }
-.questionMeta time, .replyMeta time { margin-left: auto; }
-.replyCount { flex-basis: 100%; }
-.questionBody { white-space: pre-wrap; line-height: 1.7; }
-.replies { display: grid; gap: 10px; padding-top: 5px; }
-.reply { display: grid; gap: 8px; min-width: 0; padding: 15px 16px; border-left: 3px solid var(--purple); border-radius: 0 12px 12px 0; background: var(--surface-muted); }
-.reply p { white-space: pre-wrap; line-height: 1.65; }
+.topic, .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
+.topic { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.topic span { background: var(--purple-soft); color: var(--purple); border-radius: 14px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.row { display: grid; min-width: 0; }
+.message { width: fit-content; max-width: min(84%, 68ch); min-width: 0; padding: 14px 18px; background: var(--surface-muted); border: 1px solid var(--line); border-radius: 4px 18px 18px; overflow-wrap: anywhere; }
+.message[data-mine="true"] { justify-self: end; background: color-mix(in srgb, var(--purple) 10%, var(--surface)); border-color: color-mix(in srgb, var(--purple) 24%, var(--line)); border-radius: 18px 4px 18px 18px; }
+.meta { color: var(--muted); font-size: 12px; margin-bottom: 7px; }
+.meta strong { color: var(--ink); }
+.message[data-mine="true"] strong { color: var(--purple); }
+.message p { white-space: pre-wrap; line-height: 1.6; }
+.composer { min-width: 0; }
+.composer summary { cursor: pointer; font-weight: 700; color: var(--purple); padding: 14px 18px; background: var(--purple-soft); border-radius: 14px; }
+.composer[open] summary { margin-bottom: 10px; }
+.questionCard .replyForm button { justify-self: end; }
 .replyForm { display: grid; gap: 12px; padding-top: 8px; }
 .empty { display: grid; justify-items: start; gap: 10px; }
 .empty h3, .empty p { margin: 0; }
@@ -42,5 +48,6 @@
   .courseTag { max-width: 100%; border-radius: 12px; }
   .formFooter { align-items: flex-start; flex-direction: column; }
   .formFooter button, .replyForm button, .empty button { width: 100%; }
-  .questionMeta time, .replyMeta time { margin-left: 0; }
+  .message { max-width: 93%; padding: 12px; }
+  .questionCard { padding: 14px; }
 }
