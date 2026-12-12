@@ -18,6 +18,7 @@ function load(file) {
  if(id.endsWith("careers-compatibility.mjs"))return require("../app/lib/careers-compatibility.mjs");
     if(id==='@supabase/ssr') return {createServerClient:()=>({auth:{getClaims:async()=>({data:{claims:authenticated?{sub:'fixture'}:null},error:null})}})};
     if(id.endsWith('/auth/redirect')) return load('app/lib/auth/redirect.ts');
+    if(id.endsWith('/auth/session-check')) return load('app/lib/auth/session-check.ts');
     if(id==='next/link') return function MockLink({children,...props}) { return React.createElement('a',props,children); };
     if(id.endsWith('/language-provider')) return {useLanguage:()=>({t:key=>key})};
     if(id.endsWith('/turnstile-widget')) return {TurnstileWidget:()=>null};

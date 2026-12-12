@@ -1,3 +1,4 @@
+import * as sessionCheck from "../app/lib/auth/session-check.ts";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -127,6 +128,7 @@ const proxyMocks = {
   "@/app/lib/careers-compatibility.mjs": { learningWwwSafetyBridgeResponse: request => learningWwwSafetyBridgeResponse(request, future), careersCompatibilityResponse: request => careersCompatibilityResponse(request, future) },
   "@/app/lib/site-urls.mjs": boundUrls,
   "@/app/lib/auth/redirect": redirect,
+    "@/app/lib/auth/session-check": sessionCheck,
   "@supabase/ssr": { createServerClient: (_url, _key, options) => {
     clientCalls++;
     return { auth: { getClaims: async () => {

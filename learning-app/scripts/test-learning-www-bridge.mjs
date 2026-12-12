@@ -1,3 +1,4 @@
+import * as sessionCheck from "../app/lib/auth/session-check.ts";
 // Synthetic requests + actual transpiled proxy with throw-on-side-effect doubles.
 // No hosted backend, provider, browser profile or configuration writes.
 import assert from "node:assert/strict";
@@ -79,6 +80,7 @@ function proxyHarness(env, allowNormal = false) {
   const withCookies = response => { response.cookies = { getAll: () => [], set() {} }; return response; };
   const exports = {};
   const require = name => {
+    if (name === "@/app/lib/auth/session-check") return sessionCheck;
     if (name === "@supabase/ssr") return { createServerClient() { calls.backend++; assert.ok(allowNormal, "bridge initialized Learning Auth/DB"); return { auth: { getClaims: async () => ({ data: null, error: null }) } }; } };
     if (name === "next/server") return { NextResponse: {
       next() { calls.normal++; assert.ok(allowNormal, "bridge fell through to app/API/provider handler"); return withCookies(new Response(null, { headers: { "x-fixture-next": "1" } })); },

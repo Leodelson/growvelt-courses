@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkSession } from "@/app/lib/auth/session-check";
 import { defaultAuthenticatedPath } from "@/app/lib/auth/redirect";
 import { learningAuthResponseOrigin } from "@/app/lib/site-urls.mjs";
 import { createClient } from "@/app/lib/supabase/server";
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.getClaims();
+    const { data, error } = await checkSession(() => supabase.auth.getClaims());
     if (data?.claims && !error) destination = defaultAuthenticatedPath;
   } catch {
     // An unavailable auth service falls back to Learning's public home.

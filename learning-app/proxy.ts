@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { checkSession } from "@/app/lib/auth/session-check";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultAuthenticatedPath, getExplicitSafeNextPath, getSafeNextPath } from "@/app/lib/auth/redirect";
 import { internalLearningPath, learningAuthResponseOrigin } from "@/app/lib/site-urls.mjs";
@@ -56,7 +57,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data, error } = await supabase.auth.getClaims();
+  const { data, error } = await checkSession(() => supabase.auth.getClaims());
   const isAuthenticated = Boolean(data?.claims) && !error;
 
   if (isProtectedPath && !isAuthenticated) {
