@@ -218,10 +218,14 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
           ? "Email queued." : result.notice || "Check the status in Email activity.");
       } else {
         const results=[];
-        for (const target of targets) results.push(await post({action:"send",id,revision,targetUserId:target.userId}));
+        for (const target of targets) {
+          const result = await post({action:"send",id,revision,targetUserId:target.userId});
+          results.push(result);
+          if (result.state !== "accepted") break;
+        }
         const accepted=results.filter(result=>result.state==="accepted").length;
         setNotice(accepted===targets.length ? "Resend accepted the email for delivery. Inbox delivery is unverified."
-          : results.every(result=>result.state==="budget_blocked") ? "No email was sent. The account email budget or provider usage check did not pass."
+          : results[0]?.state==="budget_blocked" ? "No email was sent. The account email budget or provider usage check did not pass."
           : `${accepted} of ${targets.length} accepted for delivery. Check Email activity for the remaining statuses.`);
       }
     } catch(cause) {

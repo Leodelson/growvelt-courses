@@ -97,6 +97,17 @@ export async function POST(request: Request) {
         return json(await runLearningBroadcast({database:admin,...runtime,actorId:actor.id,draftId:input.id,revision:Number(input.revision),enabled:true},input.action === "cancel-broadcast" ? "cancel" : "reconcile"));
       }
       const review = await checkEmailCenterRecipients(admin,actor.id,input.id,Number(input.revision));
+      if (input.action === "release-review" || input.action === "approve-release") {
+        if (review.document.mode === "transactional") {
+          const {data: policy, error} = await admin.from("learning_email_center_budget_policy")
+            .select("daily_limit,monthly_limit,approved_until").eq("singleton",true).maybeSingle();
+          if (error) return json({error:"The account email quota could not be checked. No email was sent."},503);
+          if (!policy?.approved_until || Date.parse(policy.approved_until) <= Date.now()
+            || policy.daily_limit < review.targets.length || policy.monthly_limit < review.targets.length) {
+            return json({error:"There is no active account email quota for this recipient group. Your draft is saved. No email was sent."},409);
+          }
+        }
+      }
       if (input.action === "release-review") return json({targets:review.targets,subject:review.document.subject,sender:emailCenterProviderRuntime().transport.senderIdentity(parseEmailDocument(review.document).sender),mode:review.document.mode});
       if (input.action === "approve-release") {
         if (!Array.isArray(input.recipients) || input.recipients.length>emailCenterRelease().maxRecipients || input.recipients.some(value=>typeof value!=="string")) return json({error:"Confirm the reviewed addresses."},400);
