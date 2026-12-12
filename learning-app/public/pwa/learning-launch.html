@@ -61,12 +61,14 @@
           let revealTimer;
           const desktop = matchMedia("(min-width: 768px)");
           const revealWhenStable = () => {
+            const largeWindow = desktop.matches;
+            if (largeWindow) root.dataset.viewportSettling = "true";
             window.clearTimeout(revealTimer);
             revealTimer = window.setTimeout(() => {
-              window.removeEventListener("resize", revealWhenStable);
+              if (!largeWindow) window.removeEventListener("resize", revealWhenStable);
               delete root.dataset.viewportSettling;
               root.dataset.viewportReady = "true";
-            }, desktop.matches ? 400 : 240);
+            }, largeWindow ? 400 : 240);
           };
           window.addEventListener("resize", revealWhenStable);
           revealWhenStable();

@@ -32,6 +32,9 @@ export const launchBootstrap = `(() => {
 
   const age = Date.now() - startedAt;
   if (!standalone || !startedAt || age < 0 || age >= 8000) return;
+  // The installed desktop launch page already shows the logo. Showing it
+  // again in the next document can expose an intermediate window size.
+  if (matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) return;
 
   root.dataset.growveltLaunchPending = "true";
   const iconPreload = document.createElement("link");
