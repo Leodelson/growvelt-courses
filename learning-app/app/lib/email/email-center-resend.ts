@@ -44,6 +44,16 @@ function mailbox(value: string) {
   return value.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value);
 }
 
+export function verifiedEmailCenterSender(sender: Sender, value: string | undefined, verifiedDomains: readonly string[]) {
+  const address = value?.trim().toLowerCase() ?? "";
+  const domain = address.split("@")[1];
+  if (!mailbox(address) || !["growvelt.com", "updates.growvelt.com"].includes(domain)
+    || !verifiedDomains.includes(domain)) return undefined;
+  if (sender === "partnerships" && address !== "partnership@growvelt.com") return undefined;
+  if (sender === "founder" && address !== "leo@growvelt.com") return undefined;
+  return address;
+}
+
 // Provider adapter only: no env loading, default fetch, contacts mutation, retry
 // loop or route activation. The durable worker owns claims/budgets/checkpoints.
 export function createEmailCenterResendTransport(options: TransportOptions) {
@@ -95,11 +105,11 @@ export function createEmailCenterResendTransport(options: TransportOptions) {
     }
   }
   function from(sender: Sender) {
-    const address = options.senders[sender]?.trim().toLowerCase() ?? "";
-    const domain = address.split("@")[1];
-    if (!mailbox(address) || !["growvelt.com", "updates.growvelt.com"].includes(domain)
-      || !options.verifiedDomains.includes(domain)) throw new Error("Verify the configured Growvelt sender domain first.");
-    if (sender === "partnerships" && address !== "partnership@growvelt.com") throw new Error("Use the approved partnership sender address.");
+    const address = verifiedEmailCenterSender(sender, options.senders[sender], options.verifiedDomains);
+    if (!address && sender === "partnerships" && options.senders[sender]?.trim().toLowerCase() !== "partnership@growvelt.com") {
+      throw new Error("Use the approved partnership sender address.");
+    }
+    if (!address) throw new Error("Verify the configured Growvelt sender address and domain first.");
     return `${senderChoices.find(choice => choice.id === sender)!.label} <${address}>`;
   }
 
@@ -138,9 +148,11 @@ export function createEmailCenterResendTransport(options: TransportOptions) {
       // not edit, recreate or quarantine them merely because new email CSS ships.
       const identity = from(document.sender);
       const html = renderEmailCenterMessage(document, "there");
+      const previousHtml = document.signOff ? null : renderEmailCenterMessage(document, "there", undefined, false, true);
       return data.name === operation && data.segment_id === LEARNING_EMAIL_SEGMENT_ID
         && data.subject === document.subject && !data.topic_id
-        && (data.from === identity && (data.html === html || data.html === withoutMobileEmailBorderFix(html))
+        && (data.from === identity && (data.html === html || data.html === withoutMobileEmailBorderFix(html)
+          || previousHtml !== null && (data.html === previousHtml || data.html === withoutMobileEmailBorderFix(previousHtml)))
           || data.from === legacyEmailCenterSender(document.sender, identity)
             && data.html === renderEmailCenterMessage(document, "there", undefined, true));
     },

@@ -22,6 +22,7 @@ export type EmailDocument = {
   subject: string;
   headline: string;
   message: string;
+  signOff?: string;
   personalized: boolean;
   buttonText: string;
   buttonUrl: string;
@@ -56,5 +57,6 @@ export function parseEmailDocument(value: unknown): EmailDocument {
   if (!!buttonText !== !!buttonUrl || buttonUrl && !safeEmailLink(buttonUrl)) throw new Error("Add both button fields and use an HTTPS Growvelt link.");
   const subject = text("subject",3,160);
   if (/[\r\n]/.test(subject)) throw new Error("The subject must be one line.");
-  return {sender:input.sender as EmailDocument["sender"],mode:input.mode as EmailDocument["mode"],audience:input.audience as EmailDocument["audience"],recipients,subject,headline:text("headline",0,160),message:text("message",10,4000),personalized:input.personalized,buttonText,buttonUrl:buttonUrl ? safeEmailLink(buttonUrl)! : "",bell:input.bell};
+  const signOff = text("signOff",0,240);
+  return {sender:input.sender as EmailDocument["sender"],mode:input.mode as EmailDocument["mode"],audience:input.audience as EmailDocument["audience"],recipients,subject,headline:text("headline",0,160),message:text("message",10,4000),...(signOff ? {signOff} : {}),personalized:input.personalized,buttonText,buttonUrl:buttonUrl ? safeEmailLink(buttonUrl)! : "",bell:input.bell};
 }

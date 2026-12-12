@@ -341,6 +341,7 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
           </div>
           <details className={styles.optional}>
             <summary>Optional email details</summary>
+            <label>Sign-off<textarea rows={2} value={document.signOff ?? ""} maxLength={240} placeholder={"Warm regards,\nGrowvelt Team"} onChange={event=>patch({signOff:event.target.value})}/><small>The sign-off appears after the button. Add it here if it isn’t already in the message.</small></label>
             <label>Headline<input value={document.headline} maxLength={160} onChange={event=>patch({headline:event.target.value})}/></label>
             <label className={styles.checkbox}><input type="checkbox" checked={document.personalized} onChange={event=>patch({personalized:event.target.checked})}/><span>Greet recipients by first name</span></label>
             <div className={styles.fields}><label>Button text<input value={document.buttonText} maxLength={60} placeholder="Explore courses" onChange={event=>patch({buttonText:event.target.value})}/></label><label>Button link<input type="url" value={document.buttonUrl} maxLength={1000} placeholder="https://www.growvelt.com/explore" onChange={event=>patch({buttonUrl:event.target.value})}/></label></div>

@@ -2,15 +2,15 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { senderChoices } from "./email-center";
 import { LEARNING_EMAIL_SEGMENT_ID } from "./email-center-audience";
-import { createEmailCenterResendTransport } from "./email-center-resend";
+import { createEmailCenterResendTransport, verifiedEmailCenterSender } from "./email-center-resend";
 import { createLearningConsentProvider } from "./email-center-consent-provider";
 
 const founderAddress = "leo@growvelt.com";
 
 export function emailCenterSenderAddress(sender: typeof senderChoices[number]) {
-  if (sender.id !== "founder") return process.env[sender.variable];
   const verifiedDomains = (process.env.LEARNING_EMAIL_VERIFIED_DOMAINS ?? "").split(",").map(value => value.trim());
-  return verifiedDomains.includes("growvelt.com") ? founderAddress : undefined;
+  const address = sender.id === "founder" ? founderAddress : process.env[sender.variable];
+  return verifiedEmailCenterSender(sender.id, address, verifiedDomains);
 }
 
 // Both modes remain bounded, operator-reviewed and server-only. A live release

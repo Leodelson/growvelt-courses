@@ -14,6 +14,13 @@ assert.doesNotMatch(readFileSync(new URL('../app/lib/email/email-center.ts',impo
 assert.equal(core.parseEmailDocument(base).sender,'learning');
 for(const document of [{...base,mode:'transactional'}, {...base,buttonText:'Click',buttonUrl:'javascript:alert(1)'},{...base,buttonText:'Click',buttonUrl:'https://www.growvelt.com.evil.invalid'},{...base,subject:'Header\r\nInjection'},{...base,audience:'specific',recipients:['unknown']},{...base,sender:'careers'}])assert.throws(()=>core.parseEmailDocument(document));
 const html=render(core.parseEmailDocument({...base,buttonText:'Explore',buttonUrl:'https://www.growvelt.com/learn'}));
+const withButton = {...base,buttonText:"Create your first course",buttonUrl:"https://www.growvelt.com/learn"};
+const explicitSignOff = render(core.parseEmailDocument({...withButton,signOff:"Warm regards,\nGrowvelt Team"}));
+const pastedSignOff = render(core.parseEmailDocument({...withButton,message:base.message+"\n\nWarm regards,  \nGrowvelt Team"}));
+for (const email of [explicitSignOff,pastedSignOff]) {
+  assert.match(email,/Create your first course[\s\S]*Warm regards,[\s\S]*Growvelt Team/);
+  assert.equal(email.split("Warm regards,").length,2);
+}
 assert.match(html,/<strong>learners<\/strong>/);assert.match(html,/<ul /);assert.match(html,/growvelt-wordmark-purple-20261019/);assert.match(html,/RESEND_UNSUBSCRIBE_URL/);assert.match(html,/Review|Explore/);
 const hostile=render({...base,message:'<script>alert(1)</script>\n\n<img src=x onerror=alert(2)>',mode:'transactional'});
 assert.doesNotMatch(hostile,/<script|<img src=x|RESEND_UNSUBSCRIBE_URL/);assert.match(hostile,/&lt;script&gt;/);
