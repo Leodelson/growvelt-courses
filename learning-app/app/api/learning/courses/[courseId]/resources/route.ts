@@ -34,9 +34,9 @@ export async function GET(request: Request, { params }: Context) {
   if (requestedLessonId !== null) {
     lessonId = Number(requestedLessonId);
     if (!Number.isSafeInteger(lessonId) || lessonId <= 0) return NextResponse.json({ error: "Lesson not found." }, { status: 404, headers: noStore });
-    const { data: lesson, error: lessonError } = await access.admin!.from("lessons").select("id,type").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
+    const { data: lesson, error: lessonError } = await access.admin!.from("lessons").select("id,lesson_type").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
     if (lessonError) return NextResponse.json({ error: "Course materials are temporarily unavailable." }, { status: 503, headers: noStore });
-    if (!lesson || lesson.type !== "video") return NextResponse.json({ error: "Lesson not found." }, { status: 404, headers: noStore });
+    if (!lesson || lesson.lesson_type !== "video") return NextResponse.json({ error: "Lesson not found." }, { status: 404, headers: noStore });
   }
 
   let resourcesQuery = access.admin!.from("learning_course_resources").select("id,file_name,file_size,created_at,storage_path,lesson_id").eq("course_id", courseId).order("created_at", { ascending: false });
@@ -71,9 +71,9 @@ export async function POST(request: Request, { params }: Context) {
   if (body?.lesson_id !== undefined && body.lesson_id !== null) {
     lessonId = Number(body.lesson_id);
     if (!Number.isSafeInteger(lessonId) || lessonId <= 0) return NextResponse.json({ error: "Choose a lesson for this material." }, { status: 400, headers: noStore });
-    const { data: lesson, error: lessonError } = await access.admin!.from("lessons").select("id,type").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
+    const { data: lesson, error: lessonError } = await access.admin!.from("lessons").select("id,lesson_type").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
     if (lessonError) return NextResponse.json({ error: "We couldn’t verify that lesson. Please try again." }, { status: 503, headers: noStore });
-    if (!lesson || lesson.type !== "video") return NextResponse.json({ error: "Choose a video lesson in this course." }, { status: 400, headers: noStore });
+    if (!lesson || lesson.lesson_type !== "video") return NextResponse.json({ error: "Choose a video lesson in this course." }, { status: 400, headers: noStore });
   }
   const pathPattern = new RegExp(`^${courseId}/${access.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.pdf$`, "i");
   if (!fileName || fileName.length > 180 || !/\.pdf$/i.test(fileName) || fileName.includes("/") || !pathPattern.test(storagePath)) return NextResponse.json({ error: "Choose a PDF file and try again." }, { status: 400, headers: noStore });
