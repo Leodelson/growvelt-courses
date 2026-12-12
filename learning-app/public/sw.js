@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v18";
+const CACHE_VERSION = "v19";
 const CACHE_NAME = `growvelt-pwa-${CACHE_VERSION}`;
 
 const ALLOWED_CACHE_PATHS = new Set([
@@ -112,7 +112,8 @@ function isNeverCachePath(pathname) {
 async function handleNavigation(request) {
   const url = new URL(request.url);
   if (url.pathname === "/pwa/learning-launch.html") {
-    const cachedLaunch = await caches.match(request);
+    const cache = await caches.open(CACHE_NAME);
+    const cachedLaunch = await cache.match(request);
     if (cachedLaunch) return cachedLaunch;
   }
 

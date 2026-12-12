@@ -19,7 +19,7 @@
       html { overflow: hidden; color-scheme: light; background: #f8fafc; }
       html[data-theme="dark"] { color-scheme: dark; background: #090d18; }
       body { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100svh; min-height: 0; display: grid; place-items: center; overflow: hidden; background: inherit; color: #111827; }
-      @media (hover: hover) and (pointer: fine) { body { inset: 0; width: auto; height: auto; } }
+      @media (max-width: 767px) and (hover: hover) and (pointer: fine) { body { inset: 0; width: auto; height: auto; } }
       html[data-theme="dark"] body { color: #f8fafc; }
       main { display: flex; flex-direction: column; align-items: center; gap: 20px; width: max-content; max-width: 100%; margin: 0; }
       .mark { position: relative; display: block; flex: 0 0 88px; width: 88px; height: 88px; overflow: hidden; border-radius: 20px; filter: drop-shadow(0 9px 22px rgba(131,43,251,.23)); isolation: isolate; }
@@ -27,6 +27,10 @@
       .mark::after { position: absolute; inset: -65% -35%; content: ""; pointer-events: none; background: linear-gradient(115deg,transparent 40%,rgba(255,255,255,0) 45%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 55%,transparent 60%); transform: translateX(-72%); animation: sheen 1100ms ease-in-out 1 180ms both; }
       html[data-viewport-settling] main { visibility: hidden; }
       html[data-viewport-settling] .mark::after { animation: none; }
+      @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+        html:not([data-viewport-ready]) main { visibility: hidden; }
+        html:not([data-viewport-ready]) .mark::after { animation: none; }
+      }
       p { margin: 0; font: 700 20px/1.3 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing: -.02em; }
       @keyframes sheen { to { transform: translateX(72%); } }
       @media (prefers-reduced-motion: reduce) { .mark::after { animation: none; } }
@@ -55,12 +59,14 @@
           // Desktop app windows can resize after the launch document starts painting.
           root.dataset.viewportSettling = "true";
           let revealTimer;
+          const desktop = matchMedia("(min-width: 768px)");
           const revealWhenStable = () => {
             window.clearTimeout(revealTimer);
             revealTimer = window.setTimeout(() => {
               window.removeEventListener("resize", revealWhenStable);
               delete root.dataset.viewportSettling;
-            }, 240);
+              root.dataset.viewportReady = "true";
+            }, desktop.matches ? 400 : 240);
           };
           window.addEventListener("resize", revealWhenStable);
           revealWhenStable();
