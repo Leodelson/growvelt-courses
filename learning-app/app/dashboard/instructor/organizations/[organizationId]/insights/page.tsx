@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import { notFound, redirect } from "next/navigation";
 import { isApprovedInstructor } from "@/app/lib/instructor/authorization";
 import { getOwnProviderOrganizationInsights } from "@/app/lib/instructor/provider-insights";
@@ -28,7 +29,7 @@ export default async function ProviderInsightsPage({ params }: { params: Promise
   return <section className={`provider-insights-page section-shell ${styles.page}`}>
     <header className="provider-insights-hero">
       <div><p className="eyebrow">Organization insights</p><h1>{organization.name} at a glance.</h1><p>Aggregate learning, certificate, and sales performance for courses attributed to this organization. Instructor earnings, payouts, and Growvelt internal economics remain private.</p></div>
-      <Link className="button button-secondary" href={organization.membership_role === "owner" ? `/dashboard/instructor/organizations/${organizationId}/profile` : "/dashboard/instructor/organizations"}>{organization.membership_role === "owner" ? "Back to provider profile" : "Back to organizations"}</Link>
+      <CourseBack href={organization.membership_role === "owner" ? `/dashboard/instructor/organizations/${organizationId}/profile` : "/dashboard/instructor/organizations"}>{organization.membership_role === "owner" ? "Back to provider profile" : "Back to organizations"}</CourseBack>
     </header>
     <section className="provider-insights-summary" aria-label="Provider report summary">
       <article><span>Organization courses</span><strong>{insights.courses.length}</strong><small>{insights.totalEnrolledLearners} course enrollments</small></article>

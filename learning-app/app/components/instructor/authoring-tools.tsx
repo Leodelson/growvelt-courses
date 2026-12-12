@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import type { ReactNode } from "react";
 import { useLanguage } from "@/app/components/language-provider";
 import type { CurriculumModule } from "@/app/lib/instructor/curriculum";
@@ -25,7 +26,7 @@ export function CourseWorkflow({ courseId, active, draft = true }: {
 
   return (
     <nav className={styles.workflow} aria-label={text.workflow}>
-      <Link href="/dashboard/instructor/courses">← {text.courses}</Link>
+      <CourseBack href="/dashboard/instructor/courses">{text.courses}</CourseBack>
       <ol>{steps.map((step, index) => (
         <li key={step.id}>
           <span className={styles.stepNumber} aria-hidden="true">{index + 1}</span>
@@ -50,7 +51,7 @@ export function CourseStepActions({ step, backHref, children }: {
 
   return <div className={styles.stepFooter}>
     <div className={styles.stepButtons}>
-      <Link className="button button-secondary" href={backHref} prefetch={false}>{text.back}</Link>
+      <CourseBack href={backHref} prefetch={false}>{text.back}</CourseBack>
       {children}
     </div>
     <span>{text.step}</span>

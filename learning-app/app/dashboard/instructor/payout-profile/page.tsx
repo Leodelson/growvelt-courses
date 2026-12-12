@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import { redirect } from "next/navigation";
 import { isApprovedInstructor } from "@/app/lib/instructor/authorization";
 import { getOwnInstructorPayoutProfiles } from "@/app/lib/instructor/payout-profile";
@@ -18,7 +18,7 @@ export default async function InstructorPayoutProfilePage() {
   const liveProfileSetupEnabled = process.env.LEARNING_LIVE_PAYOUT_PROFILE_SETUP_ENABLED === "true";
   const visibleProfiles = profiles.filter((profile) => !production || profile.provider_domain === "live");
   return <section className={`instructor-earnings-page section-shell ${styles.page}`}>
-    <Link className={styles.back} href="/dashboard/instructor">← Back to instructor workspace</Link>
+    <CourseBack href="/dashboard/instructor">Back to instructor workspace</CourseBack>
     <header className="instructor-earnings-hero"><p className="eyebrow">Payout profile</p><h1>Manage your payout destination.</h1><p>Add or review your verified bank destination here. To request a withdrawal, go to Earnings. Saving a destination does not release earnings or send a transfer.</p></header>
     {production && !liveProfileSetupEnabled && <section className={styles.guide} aria-labelledby="payout-live-status"><p className="eyebrow">Live payouts</p><h2 id="payout-live-status">Live bank setup is unavailable</h2><p>The previous account check used Paystack Test Mode, which cannot validate a real bank account. That attempt did not create a withdrawal.</p><p>Your Earnings balance is an accounting record; it does not mean money has been sent to your bank. You cannot submit a withdrawal request until Live bank setup is enabled.</p></section>}
     {activeTest && <section className="payout-profile-summary"><p className="eyebrow">Test recipient</p><h2>{activeTest.account_name}</h2><p>{activeTest.bank_name} · account ending in {activeTest.account_last4}</p><span>Development only · no transfer created</span></section>}

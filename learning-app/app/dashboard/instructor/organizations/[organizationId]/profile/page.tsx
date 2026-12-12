@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import { notFound, redirect } from "next/navigation";
 import { OrganizationProfileForm } from "@/app/components/instructor/organization-profile-form";
 import { OrganizationProfileMediaUploadButton } from "@/app/components/instructor/organization-profile-media-upload-button";
@@ -33,7 +34,7 @@ export default async function ManageProviderProfilePage({ params }: { params: Pr
   const completion = Math.round((checklist.filter((item) => item.complete).length / checklist.length) * 100);
 
   return <section className={`provider-manager-page section-shell ${styles.page}`}>
-    <Link className={styles.back} href="/dashboard/instructor/organizations">← Back to organizations</Link>
+    <CourseBack href="/dashboard/instructor/organizations">Back to organizations</CourseBack>
     <header className="provider-manager-top"><div><p className="eyebrow">Provider profile</p><h1>Manage {organization.name}</h1><p>Prepare your provider identity, logo, cover, and public details here. An unverified profile stays private. Changes to an already verified profile update its public page.</p></div></header>
     <nav className={styles.jump} aria-label="Provider profile sections"><a href="#provider-branding">Branding</a><a href="#provider-details">Provider details</a><a href="#provider-verification">Verification</a></nav>
     <section className="provider-manager-cover" id="provider-branding">

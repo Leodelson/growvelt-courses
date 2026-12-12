@@ -1,0 +1,23 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink-soft);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.back svg { flex: none; }
+.back:hover, .back:focus-visible {
+  border-color: color-mix(in srgb, var(--purple) 48%, var(--line));
+  background: var(--surface-muted);
+  color: var(--purple);
+}

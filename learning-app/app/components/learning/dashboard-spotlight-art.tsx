@@ -6,7 +6,7 @@ import type { Locale } from "@/app/lib/i18n";
 import { dashboardHomeCopy } from "./dashboard-home-copy";
 import styles from "./dashboard-home.module.css";
 
-const slides = ["/images/learning-editorial-data.webp", "/images/learning-editorial-office-1.webp", "/images/learning-editorial-office-2.webp", "/images/learning-editorial-office-3.webp"];
+const slides = ["/images/learning-editorial-office-1.webp", "/images/learning-editorial-office-2.webp", "/images/learning-editorial-office-3.webp", "/images/learning-editorial-data.webp"];
 const motionQuery = "(prefers-reduced-motion: reduce)";
 
 function subscribeToMotion(onChange: () => void) {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import { notFound } from "next/navigation";
 import { CourseQuestionBoard } from "@/app/components/learning/course-question-board";
 import { getRequestLocale } from "@/app/lib/i18n-server";
@@ -15,8 +15,8 @@ export default async function InstructorCourseQuestionsPage({ params }: { params
   const course = await getOwnInstructorCourse(courseId);
   if (!course) notFound();
 
-  return <section className="section-shell" style={{ display: "grid", gap: 18, paddingBlock: "clamp(36px, 7vw, 80px)" }}>
-    <Link className="back-link" href={`/dashboard/instructor/courses/${course.course_id}`}>{backCopy[locale]}</Link>
+  return <section className="section-shell" style={{ display: "grid", gap: 18, maxWidth: 1100, marginInline: "auto", paddingBlock: "0 40px" }}>
+    <CourseBack href={`/dashboard/instructor/courses/${course.course_id}`}>{backCopy[locale]}</CourseBack>
     <CourseQuestionBoard courseId={course.course_id} courseTitle={course.title} locale={locale} role="instructor" />
   </section>;
 }

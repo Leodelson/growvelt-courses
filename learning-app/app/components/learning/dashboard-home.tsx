@@ -21,19 +21,17 @@ export function DashboardHome({ campaign, catalog, query, savedCourseIds, locale
 }) {
   const copy = dashboardHomeCopy[locale];
   const featured = campaign?.courses ?? [];
-  const dataHref = publicCatalogHref(query, { category: "Data Analytics" }, explorePath);
-  const hasDataCourses = subjects.some((subject) => subject.toLowerCase() === "data analytics");
-  const featureHref = featured[0] ? `/dashboard/courses/${encodeURIComponent(featured[0].slug)}` : hasDataCourses ? dataHref : explorePath;
+  const featureHref = featured[0] ? `/dashboard/courses/${encodeURIComponent(featured[0].slug)}` : explorePath;
 
   return (
     <div className={styles.page}>
       <header className={styles.spotlight}>
         <div className={styles.spotlightContent}>
-          <p className="eyebrow">{campaign ? copy.featured : hasDataCourses ? copy.dataTopic : copy.eyebrow}</p>
-          <h1>{campaign?.title ?? (hasDataCourses ? copy.dataTitle : copy.title)}</h1>
-          <p>{campaign?.message ?? (hasDataCourses ? copy.dataIntro : copy.intro)}</p>
+          <p className="eyebrow">{campaign ? copy.featured : copy.eyebrow}</p>
+          <h1>{campaign?.title ?? copy.title}</h1>
+          <p>{campaign?.message ?? copy.intro}</p>
           <Link className="button button-primary" href={featureHref}>
-            {featured[0] ? copy.viewCourse : hasDataCourses ? copy.browseData : copy.browseCatalog}
+            {featured[0] ? copy.viewCourse : copy.browseCatalog}
             <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>

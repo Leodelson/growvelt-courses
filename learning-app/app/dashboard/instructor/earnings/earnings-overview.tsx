@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourseBack } from "@/app/components/learning/course-back";
 import { ReviewCollection } from "@/app/components/admin/review-collection";
 import { reviewDate } from "@/app/lib/admin/review-presentation";
 import styles from "./earnings.module.css";
@@ -22,7 +23,7 @@ export function EarningsOverview({earnings,events,payoutRequestState,payoutReque
   const eventsByEarning = new Map(earnings.map((earning) => [earning.earning_id, events.filter((event) => event.earning_id === earning.earning_id)]));
 
   return <section className={`instructor-earnings-page section-shell ${styles.page}`}>
-    <Link className={styles.back} href="/dashboard/instructor">← Back to instructor workspace</Link>
+    <CourseBack href="/dashboard/instructor">Back to instructor workspace</CourseBack>
     <header className="instructor-earnings-hero">
       <p className="eyebrow">Instructor commercial earnings</p><h1>Understand your course earnings.</h1>
       <p>Your earnings are calculated from verified course sales. “Available” means the hold has ended; eligibility checks and administrator review are still required before any transfer.</p>
