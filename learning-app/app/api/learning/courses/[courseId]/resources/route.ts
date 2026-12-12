@@ -39,7 +39,7 @@ export async function GET(request: Request, { params }: Context) {
     if (!lesson || lesson.lesson_type !== "video") return NextResponse.json({ error: "Lesson not found." }, { status: 404, headers: noStore });
   }
 
-  let resourcesQuery = access.admin!.from("learning_course_resources").select("id,file_name,file_size,created_at,storage_path,lesson_id").eq("course_id", courseId).order("created_at", { ascending: false });
+  let resourcesQuery = access.admin!.from("learning_course_resources").select("id,file_name,display_title,file_size,created_at,storage_path,lesson_id").eq("course_id", courseId).order("created_at", { ascending: false });
   if (lessonId !== null) resourcesQuery = resourcesQuery.eq("lesson_id", lessonId);
   else if (courseWideOnly) resourcesQuery = resourcesQuery.is("lesson_id", null);
   let { data, error } = await resourcesQuery;
@@ -51,7 +51,7 @@ export async function GET(request: Request, { params }: Context) {
   if (error) return NextResponse.json({ error: "Course materials are temporarily unavailable." }, { status: 503, headers: noStore });
   const resources = await Promise.all((data ?? []).map(async (resource) => {
     const { data: signed, error: signingError } = await access.admin!.storage.from(bucket).createSignedUrl(resource.storage_path, 10 * 60, { download: resource.file_name });
-    return signingError || !signed ? null : { id: resource.id, file_name: resource.file_name, file_size: Number(resource.file_size), created_at: resource.created_at, lesson_id: resource.lesson_id == null ? null : Number(resource.lesson_id), download_url: signed.signedUrl };
+    return signingError || !signed ? null : { id: resource.id, file_name: resource.file_name, display_title: resource.display_title ?? null, file_size: Number(resource.file_size), created_at: resource.created_at, lesson_id: resource.lesson_id == null ? null : Number(resource.lesson_id), download_url: signed.signedUrl };
   }));
   return NextResponse.json({ resources: resources.filter((resource): resource is NonNullable<typeof resource> => resource !== null), can_manage: access.instructor }, { headers: noStore });
 }
@@ -64,8 +64,9 @@ export async function POST(request: Request, { params }: Context) {
   if (!access.user) return NextResponse.json({ error: "Sign in before sharing course materials." }, { status: 401, headers: noStore });
   if (!access.course || !access.instructor) return NextResponse.json({ error: "Only this course’s instructor can add materials." }, { status: 403, headers: noStore });
 
-  const body = await request.json().catch(() => null) as { file_name?: unknown; storage_path?: unknown; lesson_id?: unknown } | null;
+  const body = await request.json().catch(() => null) as { file_name?: unknown; display_title?: unknown; storage_path?: unknown; lesson_id?: unknown } | null;
   const fileName = typeof body?.file_name === "string" ? body.file_name.trim() : "";
+  const displayTitle = typeof body?.display_title === "string" ? body.display_title.trim() : "";
   const storagePath = typeof body?.storage_path === "string" ? body.storage_path : "";
   let lessonId: number | null = null;
   if (body?.lesson_id !== undefined && body.lesson_id !== null) {
@@ -77,6 +78,7 @@ export async function POST(request: Request, { params }: Context) {
   }
   const pathPattern = new RegExp(`^${courseId}/${access.user.id}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.pdf$`, "i");
   if (!fileName || fileName.length > 180 || !/\.pdf$/i.test(fileName) || fileName.includes("/") || !pathPattern.test(storagePath)) return NextResponse.json({ error: "Choose a PDF file and try again." }, { status: 400, headers: noStore });
+  if (!displayTitle || displayTitle.length > 120 || /[\u0000-\u001f\u007f]/.test(displayTitle)) return NextResponse.json({ error: "Enter a title of 1 to 120 characters for learners." }, { status: 400, headers: noStore });
 
   const directory = `${courseId}/${access.user.id}`;
   const fileId = storagePath.slice(directory.length + 1);
@@ -89,11 +91,11 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   const lessonFields = lessonId === null ? {} : { lesson_id: lessonId };
-  const { data: resource, error } = await access.admin!.from("learning_course_resources").insert({ course_id: courseId, instructor_id: access.user.id, file_name: fileName, storage_path: storagePath, file_size: actualSize, ...lessonFields }).select("id,file_name,file_size,created_at,storage_path").single();
+  const { data: resource, error } = await access.admin!.from("learning_course_resources").insert({ course_id: courseId, instructor_id: access.user.id, file_name: fileName, display_title: displayTitle, storage_path: storagePath, file_size: actualSize, ...lessonFields }).select("id,file_name,display_title,file_size,created_at,storage_path").single();
   if (error || !resource) {
     await access.admin!.storage.from(bucket).remove([storagePath]);
     return NextResponse.json({ error: "We couldn’t save this course material. Please try again." }, { status: 503, headers: noStore });
   }
   const { data: signed } = await access.admin!.storage.from(bucket).createSignedUrl(resource.storage_path, 10 * 60, { download: resource.file_name });
-  return NextResponse.json({ resource: { id: resource.id, file_name: resource.file_name, file_size: Number(resource.file_size), created_at: resource.created_at, lesson_id: lessonId, download_url: signed?.signedUrl ?? null } }, { status: 201, headers: noStore });
+  return NextResponse.json({ resource: { id: resource.id, file_name: resource.file_name, display_title: resource.display_title, file_size: Number(resource.file_size), created_at: resource.created_at, lesson_id: lessonId, download_url: signed?.signedUrl ?? null } }, { status: 201, headers: noStore });
 }
