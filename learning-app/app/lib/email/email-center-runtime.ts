@@ -5,6 +5,14 @@ import { LEARNING_EMAIL_SEGMENT_ID } from "./email-center-audience";
 import { createEmailCenterResendTransport } from "./email-center-resend";
 import { createLearningConsentProvider } from "./email-center-consent-provider";
 
+const founderAddress = "leo@growvelt.com";
+
+export function emailCenterSenderAddress(sender: typeof senderChoices[number]) {
+  if (sender.id !== "founder") return process.env[sender.variable];
+  const verifiedDomains = (process.env.LEARNING_EMAIL_VERIFIED_DOMAINS ?? "").split(",").map(value => value.trim());
+  return verifiedDomains.includes("growvelt.com") ? founderAddress : undefined;
+}
+
 // Both modes remain bounded, operator-reviewed and server-only. A live release
 // never implies consent, contact import permission or transactional quota.
 export function emailCenterRelease() {
@@ -31,7 +39,7 @@ export function emailCenterProviderRuntime(options: { recoveryOnly?: boolean } =
   return {
     transport: createEmailCenterResendTransport({
       transactionalKey: emailCenterKey, marketingKey: emailCenterKey,
-      senders: Object.fromEntries(senderChoices.map(sender => [sender.id, process.env[sender.variable]])),
+      senders: Object.fromEntries(senderChoices.map(sender => [sender.id, emailCenterSenderAddress(sender)])),
       // Operator-approved domain verification is a release prerequisite. The
       // adapter still rejects other domains, unconfigured aliases and spoofing.
       verifiedDomains: (process.env.LEARNING_EMAIL_VERIFIED_DOMAINS ?? "").split(",").map(value => value.trim()),

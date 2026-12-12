@@ -1,6 +1,7 @@
 // Shared validation/presentation only. No credentials or recipient database here.
 export const senderChoices = [
   { id: "learning", label: "Growvelt", description: "Course news and learning updates.", variable: "LEARNING_FROM_EMAIL" },
+  { id: "founder", label: "Leo from Growvelt", description: "Founder messages and advice. Leo@growvelt.com", variable: "LEARNING_FOUNDER_FROM_EMAIL" },
   { id: "support", label: "Growvelt Support", description: "Account help and support follow-ups.", variable: "SUPPORT_FROM_EMAIL" },
   { id: "admin", label: "Growvelt Admin", description: "Official account and platform notices.", variable: "ADMIN_FROM_EMAIL" },
   { id: "partnerships", label: "Growvelt Partnerships", description: "Growvelt partnerships and collaborations. partnership@growvelt.com", variable: "PARTNERSHIPS_FROM_EMAIL" },

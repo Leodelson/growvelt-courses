@@ -6,7 +6,7 @@ import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-bo
 import { emailUuid, parseEmailDocument, senderChoices } from "@/app/lib/email/email-center";
 import { isEmailOperator } from "@/app/lib/email/email-center-authorization";
 import { renderEmailCenterMessage } from "@/app/lib/email/email-center-render";
-import { emailCenterRelease, emailCenterProviderRuntime, checkEmailCenterRecipients } from "@/app/lib/email/email-center-runtime";
+import { emailCenterRelease, emailCenterProviderRuntime, checkEmailCenterRecipients, emailCenterSenderAddress } from "@/app/lib/email/email-center-runtime";
 import { runLearningBroadcast } from "@/app/lib/email/email-center-broadcast-worker";
 import { deliverLearningAccountNotice } from "@/app/lib/email/email-center-account-worker";
 import { synchronizeLearningConsent } from "@/app/lib/email/email-center-consent-worker";
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     return !Number.isFinite(updatedAt) || updatedAt > cutoff;
   });
   return json({drafts:drafts.data ?? [],legacy:legacy.error ? [] : legacy.data ?? [],
-    senders:senderChoices.map(sender=>({id:sender.id,configured:!!process.env[sender.variable]})),
+    senders:senderChoices.map(sender=>({id:sender.id,configured:!!emailCenterSenderAddress(sender)})),
     operations:visibleOperations,attempts:attempts.error ? [] : attempts.data ?? [],
     recoveryEnabled:release.enabled || process.env.LEARNING_EMAIL_CENTER_RECOVERY === "enabled",
     deliveryEnabled:release.enabled,releaseMode:release.mode,marketingRecipientLimit:release.maxRecipients,
@@ -64,6 +64,14 @@ export async function POST(request: Request) {
   let input: Record<string,unknown>;
   try { input = await readBoundedJsonObject(request,32*1024); }
   catch (error) { return json({error:"Check the request fields."},error instanceof JsonBodyError ? error.status : 400); }
+  if (input.action === "select-approved-instructors") {
+    const {data, error} = await createAdminClient().from("instructor_profiles")
+      .select("user_id").eq("approval_status", "approved").order("user_id").limit(11);
+    if (error) return json({error:"Approved instructors could not be loaded. Try again."},503);
+    if (!data.length) return json({error:"There are no approved instructors to select."},400);
+    if (data.length > 10) return json({error:"Account notices support up to 10 recipients per send. Select the approved instructors’ accounts in groups of up to 10."},400);
+    return json({recipients:data.map(instructor => instructor.user_id)});
+  }
   // No fallback to the old per-recipient marketing sender.
   if (["send","prepare-broadcast","dispatch-broadcast","reconcile-broadcast","cancel-broadcast","release-review","approve-release","sync-consent"].includes(String(input.action))) {
     const recoveryAction=["reconcile-broadcast","cancel-broadcast"].includes(String(input.action));

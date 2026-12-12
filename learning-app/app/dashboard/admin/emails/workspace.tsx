@@ -151,6 +151,18 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
     setNotice("");
     return true;
   }
+  async function selectApprovedInstructors() {
+    if (!beginAction()) return;
+    try {
+      const {recipients} = await post({action:"select-approved-instructors"});
+      patch({mode:"transactional",audience:"specific",recipients});
+      setNotice("Approved instructor accounts selected. Review their addresses before sending.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Approved instructors could not be loaded.");
+    } finally {
+      finishAction();
+    }
+  }
   function finishAction() {
     running.current=false;
     setBusy(false);
@@ -297,6 +309,10 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
             if (document.audience!==audience.id) patch({audience:audience.id,recipients:[]});
           }}><Users size={19} aria-hidden="true"/><strong>{audience.label}</strong><span>{audience.description}</span>{document.audience===audience.id && <Check className={styles.check} size={16} aria-hidden="true"/>}</button>)}</div>
           {document.audience==="specific" && <label><span>Account emails or IDs, one per line <span className="required-mark" aria-hidden="true">*</span></span><textarea rows={4} required value={document.recipients.join("\n")} onChange={event=>patch({recipients:event.target.value.split("\n")})}/></label>}
+          {(document.mode==="transactional" || document.audience==="instructors") && <div>
+            <button type="button" className="button button-secondary" onClick={()=>void selectApprovedInstructors()}>Select approved instructors for an account notice</button>
+            <p className={styles.hint}>Use this for teaching access updates, such as when instructors can start creating courses. Announcements require marketing opt-in.</p>
+          </div>}
         </section>
         <section className={styles.section}>
           <h2>Email</h2>
