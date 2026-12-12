@@ -65,12 +65,18 @@ export async function POST(request: Request) {
   try { input = await readBoundedJsonObject(request,32*1024); }
   catch (error) { return json({error:"Check the request fields."},error instanceof JsonBodyError ? error.status : 400); }
   if (input.action === "select-approved-instructors") {
+    const offset = input.offset ?? 0;
+    if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) {
+      return json({error:"Choose a valid instructor group."},400);
+    }
     const {data, error} = await createAdminClient().from("instructor_profiles")
-      .select("user_id").eq("approval_status", "approved").order("user_id").limit(11);
+      .select("user_id").eq("approval_status", "approved").order("user_id").range(offset, offset + 10);
     if (error) return json({error:"Approved instructors could not be loaded. Try again."},503);
     if (!data.length) return json({error:"There are no approved instructors to select."},400);
-    if (data.length > 10) return json({error:"Account notices support up to 10 recipients per send. Select the approved instructors’ accounts in groups of up to 10."},400);
-    return json({recipients:data.map(instructor => instructor.user_id)});
+    return json({
+      recipients:data.slice(0, 10).map(instructor => instructor.user_id),
+      nextOffset:data.length > 10 ? offset + 10 : null,
+    });
   }
   // No fallback to the old per-recipient marketing sender.
   if (["send","prepare-broadcast","dispatch-broadcast","reconcile-broadcast","cancel-broadcast","release-review","approve-release","sync-consent"].includes(String(input.action))) {

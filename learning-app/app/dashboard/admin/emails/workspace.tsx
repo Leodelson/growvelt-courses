@@ -73,6 +73,8 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
+  const [instructorSelection,setInstructorSelection] = useState<{text:string; error:boolean} | null>(null);
+  const [nextInstructorOffset,setNextInstructorOffset] = useState<number | null>(null);
   const [confirmation,setConfirmation] = useState<Confirmation|null>(null);
   const [sendLocked,setSendLocked] = useState(false);
   const storageKey = operatorId ? `growvelt-learning:email-composer:v1:${operatorId}` : null;
@@ -151,14 +153,19 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
     setNotice("");
     return true;
   }
-  async function selectApprovedInstructors() {
+  async function selectApprovedInstructors(offset = 0) {
     if (!beginAction()) return;
+    setInstructorSelection({text:"Finding approved instructors…",error:false});
     try {
-      const {recipients} = await post({action:"select-approved-instructors"});
+      const {recipients,nextOffset} = await post({action:"select-approved-instructors",offset});
       patch({mode:"transactional",audience:"specific",recipients});
-      setNotice("Approved instructor accounts selected. Review their addresses before sending.");
+      setNextInstructorOffset(nextOffset);
+      setInstructorSelection({
+        text:`${recipients.length} approved instructor accounts selected. ${nextOffset === null ? "" : "More instructors are available in the next group. "}Review the email addresses before sending.`,
+        error:false,
+      });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Approved instructors could not be loaded.");
+      setInstructorSelection({text:cause instanceof Error ? cause.message : "Approved instructors could not be loaded.",error:true});
     } finally {
       finishAction();
     }
@@ -311,6 +318,8 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
           {document.audience==="specific" && <label><span>Account emails or IDs, one per line <span className="required-mark" aria-hidden="true">*</span></span><textarea rows={4} required value={document.recipients.join("\n")} onChange={event=>patch({recipients:event.target.value.split("\n")})}/></label>}
           {(document.mode==="transactional" || document.audience==="instructors") && <div>
             <button type="button" className="button button-secondary" onClick={()=>void selectApprovedInstructors()}>Select approved instructors for an account notice</button>
+            {nextInstructorOffset !== null && <button type="button" className="button button-secondary" onClick={()=>void selectApprovedInstructors(nextInstructorOffset)}>Select next group</button>}
+            {instructorSelection && <p className={instructorSelection.error ? styles.error : styles.notice} role={instructorSelection.error ? "alert" : "status"}>{instructorSelection.text}</p>}
             <p className={styles.hint}>Use this for teaching access updates, such as when instructors can start creating courses. Announcements require marketing opt-in.</p>
           </div>}
         </section>
