@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { measureNewApplication } from "./measure-new-application";
 import Link from "next/link";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js/min";
 import type { CountryCode } from "libphonenumber-js/min";
@@ -106,6 +107,11 @@ export function InstructorApplicationForm({ identity, regionHint = "" }: { ident
     try {
       const response = await fetch("/api/instructor/application", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ country, phone: phone?.number ?? "", headline: String(values.get("headline") ?? "").trim(), expertise, yearsExperience, teachingExperience: String(values.get("teaching_experience") ?? "").trim(), bio: String(values.get("bio") ?? "").trim(), motivation: String(values.get("motivation") ?? "").trim(), portfolioUrl }) });
       if (response.ok) {
+        // Measurement must never interfere with the saved application or redirect.
+        try {
+          const saved = await response.json();
+          measureNewApplication(saved?.application?.submission_receipt);
+        } catch { /* A successful response still goes to the status page. */ }
         window.location.replace("/teach/application");
         return;
       }

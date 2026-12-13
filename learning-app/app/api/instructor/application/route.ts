@@ -52,5 +52,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ code }, { status, headers: { "Cache-Control": "private, no-store" } });
   }
   scheduleAdminSubmissionAlerts();
-  return NextResponse.json({ application: (data as unknown[] | null)?.[0] }, { status: 201 });
+  return NextResponse.json({ application: (data as unknown[] | null)?.[0] }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }

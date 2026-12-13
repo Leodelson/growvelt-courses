@@ -63,7 +63,7 @@ const sections = [
     paragraphs: [
       "Essential cookies and similar technologies support sign-in, session security, requested authentication and payment flows, and core platform features. Browser storage may remember interface choices such as theme or language, temporary workflow state, and other preferences you request. Where available, the Progressive Web App may use Cache Storage for its stated offline or performance features.",
       "Growvelt uses a first-party cookie to remember cookie or technology choices and consent-version information. It is not intended to contain passwords, authentication tokens, payment credentials, account role, or sensitive personal information. You can manage optional choices through Cookie Settings where available; blocking essential storage may stop parts of the service from working.",
-      "Based on the current Growvelt implementation review, no third-party analytics or browser advertising tracker is intentionally installed. If optional measurement technologies are introduced later, this policy and any required consent choices will be updated before they are used where required by law.",
+      "If you allow advertising cookies, Growvelt Learning uses the Meta Pixel to measure new instructor applications after they are saved. Meta receives the event, a random event identifier, the site origin and standard browser information such as your IP address and applicable cookies. We do not include your form answers or contact details in this event. You can change your choice in Cookie Settings.",
     ],
   },
   {
@@ -111,5 +111,5 @@ const sections = [
 ];
 
 export default function PrivacyPolicyPage() {
-  return <LegalPage title="Privacy Policy" summary="How Growvelt handles personal information and technology choices." updated="October 20, 2026" sections={sections} />;
+  return <LegalPage title="Privacy Policy" summary="How Growvelt handles personal information and technology choices." updated="December 13, 2026" sections={sections} />;
 }

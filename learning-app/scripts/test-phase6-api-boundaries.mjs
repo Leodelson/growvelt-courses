@@ -82,7 +82,7 @@ shared["@/app/lib/email/admin-submission-runtime"] = {scheduleAdminSubmissionAle
 shared["@/app/lib/email/email-center"] = load("app/lib/email/email-center.ts");
 shared["@/app/lib/email/email-center-authorization"] = load("app/lib/email/email-center-authorization.ts", {"server-only":{}});
 shared["@/app/lib/email/email-center-render"] = { renderEmailCenterMessage: () => "fixture email preview" };
-shared["@/app/lib/email/email-center-runtime"] = { emailCenterRelease: () => ({enabled:false}) };
+shared["@/app/lib/email/email-center-runtime"] = { emailCenterSenderAddress: () => undefined, emailCenterRelease: () => ({enabled:false}) };
 shared["@/app/lib/email/email-center-provider-usage"] = {
   hasEmailCenterProviderHeadroom: async () => { throw new Error("Unexpected email provider usage check"); },
 };
@@ -666,7 +666,9 @@ for (const [path] of creationCases.slice(1)) {
 actor = {id:userId,role:"learner"};
 before = operations.length;
 const forwardedApplicationRequest = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/instructor/application", {method:"POST",headers:{Origin:"https://www.growvelt.com","sec-fetch-site":"same-origin","Content-Type":"application/json"},body:JSON.stringify(applicationBody)});
-assert.equal((await handlers.get(creationCases[0][0]).POST(forwardedApplicationRequest)).status,201);
+const savedApplication = await handlers.get(creationCases[0][0]).POST(forwardedApplicationRequest);
+assert.equal(savedApplication.status,201);
+assert.match(savedApplication.headers.get("cache-control"), /no-store/, "submission receipts must never be cached");
 assert.equal(operations.length,before+1,"the trusted Learning forwarder reaches the application RPC");
 assert.equal(operations[before].rpc,"submit_own_instructor_application");
 const providerMediaPath = "app/api/instructor/organizations/[organizationId]/profile/media/route.ts";
