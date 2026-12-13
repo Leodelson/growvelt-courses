@@ -31,6 +31,9 @@ const additionalLearningGroups = [
     ["Are recurring course subscriptions available?", "Only use a subscription option when the course page or checkout clearly offers one and shows its renewal terms. Availability can depend on the current plan and payment configuration; do not assume every course is a subscription."],
   ]],
   ["Course Questions and materials", [
+    ["How do I report a problem with a lesson?", "Select Report an issue below the lesson, choose a reason and submit your report. It goes to Growvelt support for review. For a question about the lesson content, use Ask your instructor instead."],
+    ["How will I know if Growvelt received my report?", "You’ll see a confirmation in the classroom. We also send a receipt to your account email. When support replies, open the notification bell on your dashboard and select View details to read and respond privately. Follow-up replies appear in Growvelt without a separate email."],
+    ["Does rating a lesson send a report?", "No. Yes, it helped and Not really record your feedback without opening a support request or sending a receipt."],
     ["Where can I ask a question about a course?", "After enrolling, open that published course’s Course Questions to start a private discussion with its instructor. Your discussions also appear together on the Course Questions page in your dashboard. Draft courses do not have learner discussions."],
     ["Who can see my course question and the instructor’s reply?", "The learner who started a thread and the instructor who owns that course can see it. Other learners and unrelated instructors cannot read the thread."],
     ["Where do instructors answer learner questions?", "Instructors open Student Questions from the Instructor Workspace navigation. It lists questions for their own published courses, and each instructor can reply only to discussions for courses they own."],

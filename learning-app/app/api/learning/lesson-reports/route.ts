@@ -1,3 +1,4 @@
+import { scheduleLessonReportReceipt } from "@/app/lib/email/lesson-report-receipt";
 import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
 import { isSameOriginRequest } from "@/app/lib/security/request-origin";
@@ -84,5 +85,9 @@ export async function POST(request: Request) {
   }
 
   scheduleAdminSubmissionAlerts();
+  if (user.email && typeof caseId === "string" && caseId) {
+    const profile = user.user_metadata;
+    scheduleLessonReportReceipt(caseId, user.email, profile?.first_name || profile?.given_name || profile?.full_name || profile?.name);
+  }
   return NextResponse.json({ id: caseId }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
