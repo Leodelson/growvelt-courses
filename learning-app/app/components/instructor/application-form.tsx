@@ -7,7 +7,7 @@ import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from 
 import type { CountryCode } from "libphonenumber-js/min";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { InlineFeedback } from "@/app/components/ui/inline-feedback";
-import type { InstructorApplicationIdentity } from "@/app/lib/instructor/application";
+import type { InstructorApplication, InstructorApplicationIdentity } from "@/app/lib/instructor/application";
 import { useLanguage } from "@/app/components/language-provider";
 import { ApplicationRegionPicker } from "./application-region-picker";
 import styles from "./application-region-picker.module.css";
@@ -24,20 +24,18 @@ function RequiredLabel({ text }: { text: string }) {
   return <span className="field-label">{text} <span className="required-mark" aria-hidden="true">*</span></span>;
 }
 
-function subscribeDesktop(notify: () => void) {
-  const desktop = window.matchMedia("(min-width: 768px)");
-  desktop.addEventListener("change", notify);
-  return () => desktop.removeEventListener("change", notify);
+function subscribeRegion(notify: () => void) {
+  window.addEventListener("languagechange", notify);
+  return () => window.removeEventListener("languagechange", notify);
 }
 
-function desktopRegion() {
-  if (!window.matchMedia("(min-width: 768px)").matches) return "";
+function browserCountry() {
   try { return new Intl.Locale(navigator.language).region || "unknown"; }
   catch { return "unknown"; }
 }
 
-export function InstructorApplicationForm({ identity, regionHint = "" }: { identity: InstructorApplicationIdentity; regionHint?: string }) {
-  const browserRegion = useSyncExternalStore(subscribeDesktop, desktopRegion, () => "");
+export function InstructorApplicationForm({ identity, previous, regionHint = "" }: { previous?: InstructorApplication | null; identity: InstructorApplicationIdentity; regionHint?: string }) {
+  const browserRegion = useSyncExternalStore(subscribeRegion, browserCountry, () => "");
   const { t, locale } = useLanguage();
   const regionText = regionCopy[locale];
   const regions = useMemo(() => {
@@ -45,9 +43,9 @@ export function InstructorApplicationForm({ identity, regionHint = "" }: { ident
     return getCountries().map((code) => ({ code, name: names.of(code) ?? code, dialCode: `+${getCountryCallingCode(code)}` }))
       .sort((a, b) => a.name.localeCompare(b.name, locale));
   }, [locale]);
-  const [countryCode, setCountryCode] = useState<CountryCode | "">("");
-  const [phoneRegion, setPhoneRegion] = useState<CountryCode | "">("");
-  const suggestedRegion = browserRegion && (regions.find(item => item.code === regionHint)?.code
+  const [countryCode, setCountryCode] = useState<CountryCode | "">(() => getCountries().find(code => englishRegionNames.of(code) === previous?.country) ?? "");
+  const [phoneRegion, setPhoneRegion] = useState<CountryCode | "">(() => parsePhoneNumberFromString(previous?.phone ?? "")?.country ?? "");
+  const suggestedRegion = (regions.find(item => item.code === regionHint)?.code
     ?? regions.find(item => item.code === browserRegion)?.code ?? "NG");
   const dialingRegion = phoneRegion || countryCode || suggestedRegion;
   const [busy, setBusy] = useState(false);
@@ -60,7 +58,7 @@ export function InstructorApplicationForm({ identity, regionHint = "" }: { ident
       const response = await fetch("/api/instructor/application", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return false;
       const result = await response.json() as { application?: unknown };
-      if (!result.application) return false;
+      if (!result.application || (previous && (result.application as InstructorApplication).approval_status === "rejected")) return false;
       window.location.replace("/teach/application");
       return true;
     } catch {
@@ -105,12 +103,12 @@ export function InstructorApplicationForm({ identity, regionHint = "" }: { ident
     setMessage("");
     setShowStatusLink(false);
     try {
-      const response = await fetch("/api/instructor/application", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ country, phone: phone?.number ?? "", headline: String(values.get("headline") ?? "").trim(), expertise, yearsExperience, teachingExperience: String(values.get("teaching_experience") ?? "").trim(), bio: String(values.get("bio") ?? "").trim(), motivation: String(values.get("motivation") ?? "").trim(), portfolioUrl }) });
+      const response = await fetch("/api/instructor/application", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewedAt: previous?.reviewed_at, country, phone: phone?.number ?? "", headline: String(values.get("headline") ?? "").trim(), expertise, yearsExperience, teachingExperience: String(values.get("teaching_experience") ?? "").trim(), bio: String(values.get("bio") ?? "").trim(), motivation: String(values.get("motivation") ?? "").trim(), portfolioUrl }) });
       if (response.ok) {
         // Measurement must never interfere with the saved application or redirect.
         try {
           const saved = await response.json();
-          measureNewApplication(saved?.application?.submission_receipt);
+          if (!previous) measureNewApplication(saved?.application?.submission_receipt);
         } catch { /* A successful response still goes to the status page. */ }
         window.location.replace("/teach/application");
         return;
@@ -160,20 +158,20 @@ export function InstructorApplicationForm({ identity, regionHint = "" }: { ident
         <div className={styles.phone}>
           <ApplicationRegionPicker regions={regions} selected={dialingRegion} onSelect={setPhoneRegion} label={regionText.dial}
             placeholder={regionText.dial} searchLabel={regionText.searchDial} emptyLabel={regionText.empty} disabled={busy} dial />
-          <input id="instructor-application-phone" name="phone" type="tel" maxLength={32} autoComplete="tel-national" disabled={busy} />
+          <input id="instructor-application-phone" name="phone" defaultValue={previous?.phone && (parsePhoneNumberFromString(previous.phone)?.nationalNumber ?? previous.phone) || ""} type="tel" maxLength={32} autoComplete="tel-national" disabled={busy} />
         </div>
       </div>
     </div>
-    <label><RequiredLabel text={t("teach.headline")} /><input name="headline" required maxLength={160} placeholder="e.g. Data analyst and practical SQL educator" disabled={busy} /></label>
-    <label><RequiredLabel text={t("teach.expertise")} /><input name="expertise" required placeholder="e.g. SQL, data analysis, Power BI" disabled={busy} /><small>{t("teach.expertiseNote")}</small></label>
-    <label><RequiredLabel text={t("teach.years")} /><input name="years_experience" required type="number" min="0" max="60" step="1" inputMode="numeric" placeholder="e.g. 6" disabled={busy} /></label>
-    <label><RequiredLabel text={t("teach.experience")} /><textarea name="teaching_experience" required maxLength={1500} rows={4} placeholder="Describe any teaching, mentoring, workshop, or training experience you have." disabled={busy} /></label>
-    <label><RequiredLabel text={t("teach.bio")} /><textarea name="bio" required maxLength={2000} rows={6} placeholder="Share the practical experience you bring and the learners you are well placed to help." disabled={busy} /></label>
-    <label><RequiredLabel text={t("teach.motivation")} /><textarea name="motivation" required maxLength={1500} rows={5} placeholder="Tell us what you want learners to gain from the courses you would create." disabled={busy} /></label>
-    <label>{t("teach.portfolio")} <span>({t("teach.optional")})</span><input name="portfolio_url" type="url" maxLength={500} inputMode="url" placeholder="https://" disabled={busy} /><small>{t("teach.portfolioNote")}</small></label>
+    <label><RequiredLabel text={t("teach.headline")} /><input name="headline" defaultValue={previous?.headline ?? ""} required maxLength={160} placeholder="e.g. Data analyst and practical SQL educator" disabled={busy} /></label>
+    <label><RequiredLabel text={t("teach.expertise")} /><input name="expertise" defaultValue={previous?.expertise?.join(", ") ?? ""} required placeholder="e.g. SQL, data analysis, Power BI" disabled={busy} /><small>{t("teach.expertiseNote")}</small></label>
+    <label><RequiredLabel text={t("teach.years")} /><input name="years_experience" defaultValue={previous?.years_experience ?? ""} required type="number" min="0" max="60" step="1" inputMode="numeric" placeholder="e.g. 6" disabled={busy} /></label>
+    <label><RequiredLabel text={t("teach.experience")} /><textarea name="teaching_experience" defaultValue={previous?.teaching_experience ?? ""} required maxLength={1500} rows={4} placeholder="Describe any teaching, mentoring, workshop, or training experience you have." disabled={busy} /></label>
+    <label><RequiredLabel text={t("teach.bio")} /><textarea name="bio" defaultValue={previous?.bio ?? ""} required maxLength={2000} rows={6} placeholder="Share the practical experience you bring and the learners you are well placed to help." disabled={busy} /></label>
+    <label><RequiredLabel text={t("teach.motivation")} /><textarea name="motivation" defaultValue={previous?.motivation ?? ""} required maxLength={1500} rows={5} placeholder="Tell us what you want learners to gain from the courses you would create." disabled={busy} /></label>
+    <label>{t("teach.portfolio")} <span>({t("teach.optional")})</span><input name="portfolio_url" defaultValue={previous?.portfolio_url ?? ""} type="url" maxLength={500} inputMode="url" placeholder="https://" disabled={busy} /><small>{t("teach.portfolioNote")}</small></label>
     <p className="instructor-form-note">{t("teach.formNote")}</p>
     {message && <InlineFeedback variant="error">{message}</InlineFeedback>}
     {showStatusLink && <Link className="button button-secondary" href="/teach/application">{t("teach.viewApplicationStatus")}</Link>}
-    <ActionButton className="button button-primary" type="submit" isPending={busy} pendingLabel={t("teach.submitting")}>{t("teach.submit")}</ActionButton>
+    <ActionButton className="button button-primary" type="submit" isPending={busy} pendingLabel={t("teach.submitting")}>{previous ? t("teach.reapply") : t("teach.submit")}</ActionButton>
   </form>;
 }

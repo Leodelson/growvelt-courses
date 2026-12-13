@@ -15,6 +15,7 @@ function load(path) {
     if (name === "@/app/lib/supabase/server") return { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: actor }, error: authError }) } }) };
     if (name === "@/app/lib/supabase/admin") return { createAdminClient: () => { privilegedCalls++; return { rpc: async (rpc, args) => { operations.push({ rpc, args }); return { data: null, error: databaseError }; }, from: () => { throw new Error("Direct consent writes are forbidden"); } }; } };
     if (name.startsWith("@/")) return load(name.slice(2) + ".ts");
+    if (name === "../site-urls.mjs") return require("../app/lib/site-urls.mjs");
     return require(name);
   } }); return mod.exports;
 }
@@ -43,3 +44,14 @@ for (const [body, headers, expected] of [[`token=${id}&token=${id}`, {}, 400], [
 databaseError = { code: "42883" };
 assert.equal((await unsubscribe.POST(form(`token=${id}`))).status, 503);
 console.log("PASS actual consent API handlers with fakes: verified session/ownership, no unaudited fallback, GET no mutation, bounded unsubscribe form, duplicate token/type rejection and database failure. No hosted/provider access.");
+
+const forwarded = (source, site) => new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/learning/email/preferences", {
+  method: "POST", headers: {Origin:source, "Sec-Fetch-Site":site, "Content-Type":"application/json"},
+  body: JSON.stringify({marketingOptIn:true}),
+});
+actor = {id, email_confirmed_at:"2026-10-22"};
+databaseError = null;
+assert.equal((await preference.POST(forwarded(origin,"same-origin"))).status, 200);
+assert.equal((await preference.POST(forwarded("https://jobs.growvelt.com","same-site"))).status, 403);
+assert.equal((await preference.POST(forwarded(origin,"cross-site"))).status, 403);
+console.log("PASS forwarded preferences and cross-site denial");

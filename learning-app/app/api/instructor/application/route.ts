@@ -5,7 +5,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
 import { scheduleAdminSubmissionAlerts } from "@/app/lib/email/admin-submission-runtime";
 
-type ApplicationBody = { country?: unknown; phone?: unknown; headline?: unknown; expertise?: unknown; yearsExperience?: unknown; teachingExperience?: unknown; bio?: unknown; motivation?: unknown; portfolioUrl?: unknown };
+type ApplicationBody = { reviewedAt?: unknown; country?: unknown; phone?: unknown; headline?: unknown; expertise?: unknown; yearsExperience?: unknown; teachingExperience?: unknown; bio?: unknown; motivation?: unknown; portfolioUrl?: unknown };
 const asText = (value: unknown) => typeof value === "string" ? value.trim() : "";
 export const maxDuration=60;
 
@@ -38,7 +38,11 @@ export async function POST(request: Request) {
   const yearsExperience = typeof body?.yearsExperience === "number" && Number.isInteger(body.yearsExperience) ? body.yearsExperience : null;
   if (!country || !headline || !teachingExperience || !bio || !motivation || yearsExperience === null || yearsExperience < 0 || yearsExperience > 60 || expertise.length === 0) return NextResponse.json({ code: "invalid_application" }, { status: 400 });
   if (portfolioUrl && !/^https?:\/\/\S+$/i.test(portfolioUrl)) return NextResponse.json({ code: "invalid_application" }, { status: 400 });
-  const { data, error } = await supabase.rpc("submit_own_instructor_application", { p_country: country, p_phone: phone || null, p_headline: headline, p_expertise: expertise, p_years_experience: yearsExperience, p_teaching_experience: teachingExperience, p_bio: bio, p_motivation: motivation, p_portfolio_url: portfolioUrl || null });
+  const fields = { p_country: country, p_phone: phone || null, p_headline: headline, p_expertise: expertise, p_years_experience: yearsExperience, p_teaching_experience: teachingExperience, p_bio: bio, p_motivation: motivation, p_portfolio_url: portfolioUrl || null };
+  const { data, error } = body.reviewedAt === undefined
+    ? await supabase.rpc("submit_own_instructor_application", fields)
+    : await supabase.rpc("reapply_own_instructor_application", { ...fields, p_reviewed_at: asText(body.reviewedAt) });
+  if (error?.code === "PT409") return NextResponse.json({ code: "application_changed" }, { status: 409 });
   if (error) {
     const code = error.code === "42501"
       ? "unauthorized"

@@ -6,7 +6,7 @@
 .statusOn { color: #087b55; background: color-mix(in srgb, #10b981 14%, var(--surface)); }
 .statusOff { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
 .copy p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
-.copy .error { color: #b42318; }
+.preference .copy p.error[role="alert"] { color: var(--danger, #b42318); font-weight: 600; }
 .switch { position: relative; flex: 0 0 auto; width: 54px; height: 32px; padding: 3px; border: 1px solid transparent; border-radius: 999px; background: #778196; cursor: pointer; transition: background .16s ease, box-shadow .16s ease; }
 .switch[aria-checked="true"] { background: var(--purple); }
 .switch:focus-visible { outline: 3px solid color-mix(in srgb, var(--purple) 48%, transparent); outline-offset: 3px; }

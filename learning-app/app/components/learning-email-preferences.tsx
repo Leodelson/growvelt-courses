@@ -11,7 +11,11 @@ export function LearningEmailPreferences({ initialValue }: { initialValue: boole
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/learning/email/preferences", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ marketingOptIn: value }) });
-      if (!response.ok) throw new Error();
+      if (response.status === 401) {
+        setError("Sign in with a verified email address to change this preference.");
+        return;
+      }
+      if (!response.ok || (await response.json()).marketingOptIn !== value) throw new Error();
       setEnabled(value);
     } catch { setError("Your preference could not be saved. Please try again."); }
     finally { setBusy(false); }

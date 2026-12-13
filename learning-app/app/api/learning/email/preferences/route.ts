@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return new NextResponse(null, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return new NextResponse(null, { status: 403 });
   const { data: { user }, error: authError } = await (await createClient()).auth.getUser();
   if (authError || !user?.email_confirmed_at) return new NextResponse(null, { status: 401 });
   let body: Record<string, unknown>;

@@ -28,6 +28,28 @@ const [{rows:[first]}, {rows:[retry]}] = await Promise.all([submit(), submit()])
 assert.ok(first.submission_receipt);
 assert.equal(retry.submission_receipt, null);
 assert.equal((await db.query("select * from instructor_profiles")).rows.length, 1);
+await db.exec(`
+  alter table instructor_profiles add reviewed_at timestamptz, add reviewed_by uuid, add review_note text, add updated_at timestamptz;
+  create table learning_admin_submission_alerts(id uuid default gen_random_uuid(),kind text,source_id text,source_version text,actor_id uuid);
+  create table learning_admin_submission_deliveries(alert_id uuid,recipient text);
+`);
+await db.exec(read("supabase/migrations/20261213110000_instructor_reapplication.sql"));
+const reapply = () => db.query(`select * from reapply_own_instructor_application(
+  '2026-12-12T12:00:00Z','Nigeria',null,'Updated headline',array['Excel'],1::smallint,'Teaching','Bio','Reason',null)`);
+await assert.rejects(reapply(), {code:"PT409"});
+await db.exec("update instructor_profiles set approval_status='approved',reviewed_at='2026-12-12T12:00:00Z'");
+await assert.rejects(reapply(), {code:"PT409"});
+await db.exec("update instructor_profiles set approval_status='rejected',review_note='Original decision',reviewed_at='2026-12-13T12:00:00Z'");
+await assert.rejects(reapply(), {code:"PT409"});
+await db.exec("update instructor_profiles set reviewed_at='2026-12-12T12:00:00Z'");
+const updated=(await reapply()).rows[0];
+assert.equal(updated.approval_status,"pending");
+assert.equal(updated.submission_receipt,undefined);
+await assert.rejects(reapply(), {code:"PT409"});
+assert.equal((await db.query("select previous_note from instructor_reapplication_history")).rows[0].previous_note,"Original decision");
+assert.equal((await db.query("select headline from instructor_profiles")).rows[0].headline,"Updated headline");
+assert.equal((await db.query("select * from learning_admin_submission_alerts")).rows.length,1);
+console.log("PASS reapplication, review history, stale form, duplicate, approved and pending protection");
 await db.close();
 
 // Run the shipped browser code with a recording transport. No live events.
