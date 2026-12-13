@@ -20,7 +20,7 @@ const copy = {
     cover: "Course cover", coverHint: "Add a cover image or continue to review.",
     backToCurriculum: "Back to curriculum", backToCover: "Back to course cover", next: "Continue", review: "Submit for review",
     missing: "Save at least one lesson in a module before submitting this course.",
-    pending: "Growvelt is reviewing this course.", questions: "Course Q&A",
+    pending: "Growvelt is reviewing this course.", questions: "Student Questions",
   },
   fr: {
     details: "Détails du cours", updated: "Mis à jour", curriculum: "Ajouter des modules et des leçons", view: "Voir le programme",

@@ -10,12 +10,12 @@ type BoardData = { course: { id: number; title: string; slug: string }; is_instr
 
 const copy = {
   en: {
-    title: "Course Q&A", intro: "Ask a question about the course and continue the conversation here when your instructor replies.",
+    title: "Course Questions", intro: "Ask a question about the course and continue the conversation here when your instructor replies.",
     askTitle: "Ask a question", questionTitle: "Question title", questionBody: "Your question", titlePlaceholder: "What would you like help understanding?", bodyPlaceholder: "Add enough detail so your instructor can give a useful answer.",
     submit: "Post question", posting: "Posting…", loading: "Loading course questions…", empty: "No questions yet", emptyDetail: "Ask the first question to start the course conversation.",
     feed: "RECENT QUESTIONS", reply: "reply", replies: "replies", question: "question", questions: "questions", answer: "Write a reply", answerPlaceholder: "Share a clear answer with the learner.", sendAnswer: "Post reply", sending: "Sending…", awaiting: "Waiting for instructor reply", needsReply: "Needs your reply",
-    posted: "Your question has been posted and the instructor was emailed.", postedEmailIssue: "Your question is posted. The instructor’s email alert could not be confirmed, but the question is saved here.", replied: "Reply posted. The learner will see it in Course Q&A and receive an in-app notification.",
-    failed: "We couldn’t load Course Q&A. Please try again.", questionFailed: "We couldn’t post that question. Please try again.", replyFailed: "We couldn’t post that reply. Please try again.",
+    posted: "Your question has been posted and the instructor was emailed.", postedEmailIssue: "Your question is posted. The instructor’s email alert could not be confirmed, but the question is saved here.", replied: "Reply posted. The learner will see it in Course Questions and receive an in-app notification.",
+    failed: "We couldn’t load the questions. Please try again.", questionFailed: "We couldn’t post that question. Please try again.", replyFailed: "We couldn’t post that reply. Please try again.",
     backLearner: "Back to course", backInstructor: "Back to course editor", learner: "Learner", instructor: "Instructor", you: "You", chars: "characters", required: "COURSE DISCUSSION", retry: "Try again",
   },
   fr: {
@@ -131,7 +131,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
   return (
     <div className={styles.board}>
       <header className={styles.header}>
-        <div><h1>{text.title}</h1><p>{guidance[isInstructor ? 1 : 0]}</p></div>
+        <div><h1>{isInstructor && locale === "en" ? "Student Questions" : text.title}</h1><p>{guidance[isInstructor ? 1 : 0]}</p></div>
         <span className={styles.courseTag}>{courseTitle}</span>
       </header>
 

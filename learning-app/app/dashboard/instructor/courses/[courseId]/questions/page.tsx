@@ -4,7 +4,7 @@ import { CourseQuestionBoard } from "@/app/components/learning/course-question-b
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { getOwnInstructorCourse } from "@/app/lib/instructor/courses";
 
-export const metadata = { title: "Course Q&A" };
+export const metadata = { title: "Student Questions" };
 
 const backCopy = { en: "Back to course editor", fr: "Retour à l’éditeur", es: "Volver al editor" } as const;
 

@@ -36,7 +36,7 @@ const mobileInstructorNavigation = [
   { href: "/dashboard", labelKey: "nav.home" as const, icon: "home" as const },
   { href: "/dashboard/instructor/courses/new", label: "Create course", mobileLabel: "Create Course", icon: "add-course" as const },
   { href: "/dashboard/instructor/courses", label: "My courses", mobileLabel: "My Courses", icon: "courses" as const },
-  { href: "/dashboard/course-qa", label: "Course Q&A", mobileLabel: "Course Q&A", icon: "course-qa" as const },
+  { href: "/dashboard/course-qa", label: "Course Questions", mobileLabel: "Course Questions", icon: "course-qa" as const },
   { href: "/dashboard/instructor/earnings", label: "Earnings", icon: "earnings" as const },
 ];
 const mobileCompanyNavigation = { href: "/dashboard/company", label: "Company", icon: "company" as const };

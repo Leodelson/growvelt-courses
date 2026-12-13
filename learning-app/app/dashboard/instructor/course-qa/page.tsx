@@ -6,13 +6,13 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
 import styles from "./page.module.css";
 
-export const metadata = { title: "Instructor Q&A" };
+export const metadata = { title: "Student Questions" };
 
 type CourseRow = { id: number; title: string };
 type QuestionRow = { course_id: number; title: string; created_at: string };
 
 const copy = {
-  en: { title: "Instructor Q&A", intro: "Questions from learners enrolled in your published courses. Only you can see and reply to questions for courses you own.", courses: "Your published courses", latest: "Latest learner question", noQuestions: "No learner questions yet", count: "questions", open: "Open course Q&A", empty: "No published courses yet", emptyCopy: "Once one of your courses is published and a learner asks a question, its discussion will appear here.", manage: "Manage courses", error: "We couldn’t load your instructor questions." },
+  en: { title: "Student Questions", intro: "Questions from learners enrolled in your published courses. Only you can see and reply to questions for courses you own.", courses: "Your published courses", latest: "Latest learner question", noQuestions: "No learner questions yet", count: "questions", open: "Open Student Questions", empty: "No published courses yet", emptyCopy: "Once one of your courses is published and a learner asks a question, its discussion will appear here.", manage: "Manage courses", error: "We couldn’t load your instructor questions." },
   fr: { title: "Questions des apprenants", intro: "Questions des apprenants inscrits à vos cours publiés. Vous seul pouvez consulter et traiter les questions des cours qui vous appartiennent.", courses: "Vos cours publiés", latest: "Dernière question d’un apprenant", noQuestions: "Aucune question pour le moment", count: "questions", open: "Ouvrir les questions", empty: "Aucun cours publié", emptyCopy: "Lorsqu’un cours est publié et qu’un apprenant pose une question, la discussion apparaîtra ici.", manage: "Gérer les cours", error: "Impossible de charger les questions des apprenants." },
   es: { title: "Preguntas de estudiantes", intro: "Preguntas de estudiantes inscritos en tus cursos publicados. Solo tú puedes ver y responder las preguntas de los cursos que te pertenecen.", courses: "Tus cursos publicados", latest: "Pregunta más reciente", noQuestions: "Aún no hay preguntas", count: "preguntas", open: "Abrir preguntas", empty: "Aún no tienes cursos publicados", emptyCopy: "Cuando publiques un curso y un estudiante haga una pregunta, la conversación aparecerá aquí.", manage: "Administrar cursos", error: "No se pudieron cargar las preguntas de tus cursos." },
 } as const;

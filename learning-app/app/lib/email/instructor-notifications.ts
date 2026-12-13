@@ -39,7 +39,7 @@ export function sendCourseQuestionEmail(input: { recipient: string; recipientNam
       greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
       title: "A learner asked a question",
       paragraphs: [`${input.learnerName} asked about ${input.courseTitle}:`, `“${input.questionTitle}”`, input.questionBody.slice(0, 1200)],
-      primaryAction: { label: "Answer in Course Q&A", href: new URL(`/dashboard/instructor/courses/${input.courseId}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
+      primaryAction: { label: "Answer in Student Questions", href: new URL(`/dashboard/instructor/courses/${input.courseId}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
       reason: "You received this email because a learner asked a question in one of your Growvelt courses.",
     }),
   });
@@ -60,7 +60,7 @@ export function sendCourseQuestionReplyEmail(input: { recipient: string; recipie
       title: "Your instructor answered your question",
       paragraphs: [`${input.instructorName} replied to your question about ${input.courseTitle}:`, `“${input.questionTitle}”`, input.replyBody.slice(0, 1200)],
       primaryAction: { label: "Read the reply", href: new URL(`/dashboard/my-learning/${encodeURIComponent(input.courseSlug)}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
-      reason: "You received this email because the instructor replied to your question in Course Q&A.",
+      reason: "You received this email because the instructor replied to your question in Course Questions.",
     }),
   });
 }

@@ -30,10 +30,10 @@ const additionalLearningGroups = [
     ["Can I share or transfer a course purchase?", "A purchase is associated with the account used at checkout and is not a license to share login credentials. Contact support if you used the wrong account; do not create a second payment while the team checks the order."],
     ["Are recurring course subscriptions available?", "Only use a subscription option when the course page or checkout clearly offers one and shows its renewal terms. Availability can depend on the current plan and payment configuration; do not assume every course is a subscription."],
   ]],
-  ["Course Q&A and materials", [
-    ["Where can I ask a question about a course?", "After enrolling, open that published course’s Course Q&A to start a private discussion with its instructor. Your discussions also appear together on the Course Q&A page in your dashboard. Draft courses do not have learner discussions."],
+  ["Course Questions and materials", [
+    ["Where can I ask a question about a course?", "After enrolling, open that published course’s Course Questions to start a private discussion with its instructor. Your discussions also appear together on the Course Questions page in your dashboard. Draft courses do not have learner discussions."],
     ["Who can see my course question and the instructor’s reply?", "The learner who started a thread and the instructor who owns that course can see it. Other learners and unrelated instructors cannot read the thread."],
-    ["Where do instructors answer learner questions?", "Instructors open Instructor Q&A from the Instructor Workspace navigation. It lists questions for their own published courses, and each instructor can reply only to discussions for courses they own."],
+    ["Where do instructors answer learner questions?", "Instructors open Student Questions from the Instructor Workspace navigation. It lists questions for their own published courses, and each instructor can reply only to discussions for courses they own."],
     ["Will we email both people when a question or reply is posted?", "Growvelt sends the instructor an email when an enrolled learner starts a course discussion, and sends the learner an email when the instructor replies. In-app notifications are also used. Email providers may delay or filter a message, so check spam or junk if it is missing."],
     ["Where can I find course PDFs?", "Open the course classroom and look for Course materials alongside the lessons. Instructors can share PDF handouts there; the instructor and learners enrolled in that course can access them."],
   ]],
