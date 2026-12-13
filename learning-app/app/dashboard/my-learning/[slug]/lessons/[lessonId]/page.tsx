@@ -10,7 +10,6 @@ import {
   ClipboardList,
   FileText,
   LockKeyhole,
-  MessageCircle,
 } from "lucide-react";
 import { LessonCompleteButton } from "@/app/components/learning/lesson-complete-button";
 import { CourseResources } from "@/app/components/learning/course-resources";
@@ -331,7 +330,10 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
               <div className={styles.lessonActions}>
                 <LessonCompleteButton courseId={snapshot.course.id} lessonId={current.id} completed={current.completed} />
                 <Link className={`${styles.askLink} button button-secondary`} href={`${courseHref}/questions`} prefetch={false}>
-                  <MessageCircle size={19} aria-hidden="true" />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z" />
+                    <path d="M7 8h9M7 12h6" />
+                  </svg>
                   <span>{text.ask}</span>
                 </Link>
                 {previousId ? (
