@@ -47,7 +47,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     ? await supabase.from("learning_course_question_replies").select("id,question_id,author_id,body,created_at")
       .in("question_id", questionIds).order("created_at", { ascending: false }).limit(200)
     : { data: [], error: null };
-  if (repliesError) return NextResponse.json({ error: "Course Questions is temporarily unavailable." }, { status: 503, headers: noStore });
+  if (repliesError) return NextResponse.json({ error: "Course questions are temporarily unavailable." }, { status: 503, headers: noStore });
 
   const authorIds = [...new Set([...(questions ?? []).map((question) => question.learner_id), ...(replies ?? []).map((reply) => reply.author_id)])];
   let names = new Map<string, string>();
@@ -105,7 +105,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   const { data: course, error: courseError } = await supabase.from("learning_courses")
     .select("id,title,instructor_id").eq("id", courseId).maybeSingle();
   if (courseError || !course) return NextResponse.json({ error: "Course not found." }, { status: 404, headers: noStore });
-  if (course.instructor_id === user.id) return NextResponse.json({ error: "Instructors answer questions from their Course Questions inbox." }, { status: 403, headers: noStore });
+  if (course.instructor_id === user.id) return NextResponse.json({ error: "Instructors answer questions from their Student Questions inbox." }, { status: 403, headers: noStore });
   const { data: enrollmentRows, error: enrollmentError } = await supabase.rpc("get_own_learning_enrollment_state", { p_course_id: courseId });
   const enrollment = Array.isArray(enrollmentRows) ? enrollmentRows[0] as { is_enrolled?: boolean } | undefined : undefined;
   if (enrollmentError) return NextResponse.json({ error: "We could not verify your course access." }, { status: 503, headers: noStore });
