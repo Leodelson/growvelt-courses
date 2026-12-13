@@ -1,0 +1,18 @@
+.page { display:grid; gap:22px; max-width:1100px; margin:auto; padding-bottom:40px; overflow-wrap:anywhere; color:var(--ink); }
+.page header,.page section { background:var(--surface); border:1px solid var(--line); padding:clamp(16px,3vw,32px); border-radius:22px; min-width:0; }
+.page header { background:linear-gradient(125deg,var(--purple-soft),var(--surface)); }
+.page h1 { font-size:clamp(28px,4vw,46px); line-height:1.1; letter-spacing:-.04em; margin:10px 0; }
+.page h2 { margin:0; font-size:23px; }
+.page small,.page p:not(:global(.eyebrow)),.score { color:var(--muted); font-size:14px; line-height:1.6; font-weight:450; }
+.page p { margin:6px 0; }
+.page nav,.report,.lesson { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.page nav { margin:18px 0; }
+.page nav a,.report>span:last-child { padding:10px 15px; border-radius:22px; border:1px solid var(--line); font-size:14px; font-weight:650; }
+.page nav a[aria-current],.report>span:last-child { color:var(--purple); background:var(--purple-soft); }
+.report,.page details,.lesson { border-top:1px solid var(--line); padding:16px 0; justify-content:space-between; }
+.report>span:first-child { flex:1 1 270px; min-width:0; }
+.report small,.page summary .score { display:block; margin-top:4px; }
+.report:hover strong,.page summary:hover,.page nav a:hover { color:var(--purple); }
+.page summary { cursor:pointer; font-weight:700; }
+.page details[open] summary { padding-bottom:14px; }
+.lesson { margin-left:16px; padding:12px 0; }
