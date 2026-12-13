@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js/min";
 import type { CountryCode } from "libphonenumber-js/min";
@@ -23,7 +23,20 @@ function RequiredLabel({ text }: { text: string }) {
   return <span className="field-label">{text} <span className="required-mark" aria-hidden="true">*</span></span>;
 }
 
-export function InstructorApplicationForm({ identity }: { identity: InstructorApplicationIdentity }) {
+function subscribeDesktop(notify: () => void) {
+  const desktop = window.matchMedia("(min-width: 768px)");
+  desktop.addEventListener("change", notify);
+  return () => desktop.removeEventListener("change", notify);
+}
+
+function desktopRegion() {
+  if (!window.matchMedia("(min-width: 768px)").matches) return "";
+  try { return new Intl.Locale(navigator.language).region || "unknown"; }
+  catch { return "unknown"; }
+}
+
+export function InstructorApplicationForm({ identity, regionHint = "" }: { identity: InstructorApplicationIdentity; regionHint?: string }) {
+  const browserRegion = useSyncExternalStore(subscribeDesktop, desktopRegion, () => "");
   const { t, locale } = useLanguage();
   const regionText = regionCopy[locale];
   const regions = useMemo(() => {
@@ -33,6 +46,9 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
   }, [locale]);
   const [countryCode, setCountryCode] = useState<CountryCode | "">("");
   const [phoneRegion, setPhoneRegion] = useState<CountryCode | "">("");
+  const suggestedRegion = browserRegion && (regions.find(item => item.code === regionHint)?.code
+    ?? regions.find(item => item.code === browserRegion)?.code ?? "NG");
+  const dialingRegion = phoneRegion || countryCode || suggestedRegion;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [showStatusLink, setShowStatusLink] = useState(false);
@@ -66,7 +82,7 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
     }
 
     const phoneValue = String(values.get("phone") ?? "").trim();
-    const phone = phoneValue ? parsePhoneNumberFromString(phoneValue, { defaultCountry: phoneRegion || countryCode || undefined, extract: false }) : undefined;
+    const phone = phoneValue ? parsePhoneNumberFromString(phoneValue, { defaultCountry: dialingRegion || undefined, extract: false }) : undefined;
     if (phoneValue && !phone?.isPossible()) {
       setMessage(regionText.invalidPhone);
       return;
@@ -136,7 +152,7 @@ export function InstructorApplicationForm({ identity }: { identity: InstructorAp
       <div className={styles.field}>
         <label htmlFor="instructor-application-phone"><span className="field-label">{t("teach.phone")} <span className="field-label-optional">({t("teach.optional")})</span></span></label>
         <div className={styles.phone}>
-          <ApplicationRegionPicker regions={regions} selected={phoneRegion || countryCode} onSelect={setPhoneRegion} label={regionText.dial}
+          <ApplicationRegionPicker regions={regions} selected={dialingRegion} onSelect={setPhoneRegion} label={regionText.dial}
             placeholder={regionText.dial} searchLabel={regionText.searchDial} emptyLabel={regionText.empty} disabled={busy} dial />
           <input id="instructor-application-phone" name="phone" type="tel" maxLength={32} autoComplete="tel-national" disabled={busy} />
         </div>

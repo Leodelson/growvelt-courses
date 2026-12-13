@@ -14,3 +14,17 @@
 .field { display: grid; align-content: start; gap: 8px; min-width: 0; font-size: 13px; font-weight: 800; }
 .phone { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; }
 .phone input { min-width: 0; }
+
+.flag { flex: none; width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
+@media (min-width: 768px) {
+  .phone { gap: 0; grid-template-columns: auto minmax(0,1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+  .phone:focus-within { border-color: var(--purple); }
+  .phone .trigger, .phone > input { border: 0; background: transparent; }
+  .phone .trigger { white-space: nowrap; }
+  .phone > input { border-radius: 0 12px 12px 0; border-inline-start: 1px solid var(--line); }
+
+  .phone .trigger:focus-visible { outline: 2px solid var(--purple); }
+  .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); }
+  .field { container-type: inline-size; }
+  .phone .popup { width: min(330px, 100cqw); }
+}

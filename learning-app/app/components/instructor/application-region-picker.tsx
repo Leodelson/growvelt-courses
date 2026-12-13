@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import * as flags from "country-flag-icons/react/3x2";
 import type { CountryCode } from "libphonenumber-js/min";
 import styles from "./application-region-picker.module.css";
 
@@ -11,8 +12,8 @@ function searchable(value: string) {
 }
 
 function Flag({ code }: { code: CountryCode }) {
-  const flag = String.fromCodePoint(...Array.from(code, (letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
-  return <span aria-hidden="true">{flag}</span>;
+  const CountryFlag = flags[code as keyof typeof flags];
+  return CountryFlag ? <CountryFlag aria-hidden="true" className={styles.flag} /> : <span>{code}</span>;
 }
 
 export function ApplicationRegionPicker({ regions, selected, onSelect, label, placeholder, searchLabel, emptyLabel, dial = false, disabled }: {
