@@ -419,6 +419,23 @@
   padding-top: 4px;
 }
 
+.lessonActions .askLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--purple);
+  border-color: color-mix(in srgb, var(--purple) 30%, var(--line));
+}
+
+.askLink svg { flex: none; }
+.lessonActions .askLink:hover { background: var(--purple-soft); }
+
 .lessonActions :global(.lesson-complete-action) {
   display: flex;
   min-width: 0;
@@ -880,6 +897,7 @@ a.lessonRow:hover {
   }
 
   .lessonActions :global(.lesson-complete-action),
+  .lessonActions .askLink,
   .lessonActions :global(.lesson-complete-action .button),
   .lessonActions .previousLink {
     width: 100%;

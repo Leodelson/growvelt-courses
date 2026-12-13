@@ -10,6 +10,7 @@ import {
   ClipboardList,
   FileText,
   LockKeyhole,
+  MessageCircle,
 } from "lucide-react";
 import { LessonCompleteButton } from "@/app/components/learning/lesson-complete-button";
 import { CourseResources } from "@/app/components/learning/course-resources";
@@ -28,6 +29,7 @@ export const metadata = { title: "Lesson" };
 const copy = {
   en: {
     back: "Back to course",
+    ask: "Ask your instructor",
     jump: "Skip to lesson content",
     courseContent: "Course content",
     lessonsLabel: "lessons",
@@ -58,6 +60,7 @@ const copy = {
   },
   fr: {
     back: "Retour au cours",
+    ask: "Contacter le formateur",
     jump: "Passer au contenu de la leçon",
     courseContent: "Contenu du cours",
     lessonsLabel: "leçons",
@@ -88,6 +91,7 @@ const copy = {
   },
   es: {
     back: "Volver al curso",
+    ask: "Preguntar al instructor",
     jump: "Ir al contenido de la lección",
     courseContent: "Contenido del curso",
     lessonsLabel: "lecciones",
@@ -326,6 +330,10 @@ export default async function EnrolledLessonPage({ params }: { params: Promise<{
             {(current.type === "video" || current.type === "text") && (
               <div className={styles.lessonActions}>
                 <LessonCompleteButton courseId={snapshot.course.id} lessonId={current.id} completed={current.completed} />
+                <Link className={`${styles.askLink} button button-secondary`} href={`${courseHref}/questions`} prefetch={false}>
+                  <MessageCircle size={19} aria-hidden="true" />
+                  <span>{text.ask}</span>
+                </Link>
                 {previousId ? (
                   <Link className={`${styles.previousLink} button button-secondary`} href={`${courseHref}/lessons/${previousId}`}>
                     <ArrowLeft size={16} aria-hidden="true" />
