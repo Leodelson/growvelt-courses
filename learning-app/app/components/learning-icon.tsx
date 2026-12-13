@@ -1,8 +1,8 @@
-import { Heart, Settings, Tag } from "lucide-react";
+import { CircleHelp, Heart, Settings, Tag } from "lucide-react";
 
 type IconName = "overview" | "home" | "learning" | "explore" | "heart" | "tag" | "certificate" | "settings" | "menu" | "close" | "bell" | "collapse" | "profile" | "chevron" | "arrow-left" | "courses" | "add-course" | "instructor-review" | "course-review" | "payment-operations" | "earnings" | "payout" | "organization" | "company" | "provider-verification" | "eye" | "image" | "camera" | "jobs" | "mail" | "course-qa";
 
-const paths: Record<IconName, React.ReactNode> = {
+const paths: Record<Exclude<IconName, "course-qa">, React.ReactNode> = {
   overview: <><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M7 15h3v3H7zM14 7h3v3h-3zM14 14h3v4h-3z" /></>,
   home: <><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z" /></>,
   learning: <><path d="M4 5.5A3.5 3.5 0 0 1 7.5 4H20v15.5H7.5A3.5 3.5 0 0 0 4 23V5.5Z" /><path d="M4 5.5V20" /><path d="M8 8h8M8 12h8" /></>,
@@ -37,6 +37,7 @@ const paths: Record<IconName, React.ReactNode> = {
 };
 
 export function LearningIcon({ name, size = 20 }: { name: IconName; size?: number }) {
+  if (name === "course-qa") return <CircleHelp aria-hidden="true" className="learning-icon" size={size} strokeWidth={1.8} />;
   if (name === "settings") {
     return <Settings aria-hidden="true" className="learning-icon" size={size} strokeWidth={1.8} />;
   }
