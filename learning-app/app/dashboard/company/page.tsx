@@ -1,3 +1,4 @@
+import { TeamSpotlightArt } from "@/app/components/learning/dashboard-spotlight-art";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CompanyCourseAssignmentForm, CompanyInvitationCancellation, CompanyInvitationForm, CompanyInvitationResponse, CompanyMemberRemoval, CompanyPaidCourseCheckoutResume, CompanyPaidCoursePurchaseForm, CompanyWorkspaceCreateForm } from "@/app/components/company/workspace-controls";
@@ -18,7 +19,10 @@ export default async function CompanyLearningPage() {
   const testCheckoutEnabled = process.env.PAYSTACK_MODE === "test" && process.env.PAYMENTS_CHECKOUT_ENABLED === "true";
   const hasManagement = management.some(({workspace}) => workspace.workspace_status === "active" && workspace.membership_status === "active" && (workspace.membership_role === "owner" || workspace.membership_role === "admin"));
   return <section className={`instructor-earnings-page section-shell ${base.page} ${styles.page}`}>
-    <header className="instructor-earnings-hero"><p className="eyebrow">Team Training</p><h1>Bring your team into one learning workspace.</h1><p>Create one private company workspace, invite employees, and manage learning seats together. This is separate from provider organizations, instructor profiles, personal courses, and personal earnings.</p></header>
+    <header className={styles.teamHero}>
+      <div className={styles.teamCopy}><p className="eyebrow">Team Training</p><h1>Bring your team into one learning workspace.</h1><p>Create one private company workspace, invite employees, and manage learning seats together. This is separate from provider organizations, instructor profiles, personal courses, and personal earnings.</p></div>
+      <div className={styles.teamArt}><TeamSpotlightArt /></div>
+    </header>
     <dl className={styles.summary} aria-label="Company workspace overview">{[{label:"Workspaces",value:workspaces.length},{label:"Managed workspaces",value:management.filter(({workspace})=>workspace.workspace_status==="active"&&workspace.membership_status==="active"&&(workspace.membership_role==="owner"||workspace.membership_role==="admin")).length},{label:"My assigned courses",value:assignedCourses.length},{label:"Invitations received",value:invitations.length}].map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
     <nav className={styles.jump} aria-label="Company sections">{management.length>0&&<a href="#company-workspaces">Workspaces</a>}{assignedCourses.length>0&&<a href="#company-assigned">My assigned learning</a>}{invitations.length>0&&<a href="#company-invitations">Invitations received</a>}{hasManagement&&<><Link href="/dashboard/company/reports">Employee reports</Link><Link href="/dashboard/company/billing">Purchase history</Link></>}</nav>
     {!workspaces.some((workspace) => workspace.membership_role === "owner" && workspace.membership_status === "active" && workspace.workspace_status === "active") && <section className="organization-panel"><header><p className="eyebrow">Create company workspace</p><h2>Set up your learning customer account</h2><p>Your workspace starts with 25 seats. Employee access and course purchases are managed separately; paid learning still follows this environment’s checkout restrictions.</p></header><CompanyWorkspaceCreateForm /></section>}

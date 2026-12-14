@@ -167,8 +167,8 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
       {dashboard && <div className={styles.catalogArt}>
         <DashboardSpotlightArt locale={locale} slides={[
           "/images/catalog-learner.webp",
-          "/images/learning-editorial-office-2.webp",
-          "/images/learning-editorial-office-3.webp",
+          "/images/catalog-library.webp",
+          "/images/catalog-design.webp",
         ]} />
       </div>}
     </header>

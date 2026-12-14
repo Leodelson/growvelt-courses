@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "../language-provider";
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/app/lib/i18n";
@@ -56,4 +57,11 @@ export function DashboardSpotlightArt({ locale, slides = homeSlides }: { locale:
       </div>
     </div>
   );
+}
+
+const teamPhotos = ["/images/team-collaboration.webp", "/images/team-workshop.webp", "/images/team-design.webp"];
+
+export function TeamSpotlightArt() {
+  const { locale } = useLanguage();
+  return <DashboardSpotlightArt locale={locale} slides={teamPhotos} />;
 }
