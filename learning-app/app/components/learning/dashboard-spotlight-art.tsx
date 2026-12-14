@@ -6,7 +6,7 @@ import type { Locale } from "@/app/lib/i18n";
 import { dashboardHomeCopy } from "./dashboard-home-copy";
 import styles from "./dashboard-home.module.css";
 
-const slides = ["/images/learning-editorial-office-1.webp", "/images/learning-editorial-office-2.webp", "/images/learning-editorial-office-3.webp", "/images/learning-editorial-data.webp"];
+const homeSlides = ["/images/learning-editorial-office-1.webp", "/images/learning-editorial-office-2.webp", "/images/learning-editorial-office-3.webp", "/images/learning-editorial-data.webp"];
 const motionQuery = "(prefers-reduced-motion: reduce)";
 
 function subscribeToMotion(onChange: () => void) {
@@ -19,7 +19,7 @@ function prefersReducedMotion() {
   return window.matchMedia(motionQuery).matches;
 }
 
-export function DashboardSpotlightArt({ locale }: { locale: Locale }) {
+export function DashboardSpotlightArt({ locale, slides = homeSlides }: { locale: Locale; slides?: readonly string[] }) {
   const copy = dashboardHomeCopy[locale];
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
@@ -33,7 +33,7 @@ export function DashboardSpotlightArt({ locale }: { locale: Locale }) {
       if (!document.hidden) setActive((index) => (index + 1) % slides.length);
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [ready, running]);
+  }, [ready, running, slides.length]);
 
   return (
     <div className={styles.spotlightVisual} role="group" aria-label={copy.artwork}>

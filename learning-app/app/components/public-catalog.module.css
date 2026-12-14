@@ -25,3 +25,36 @@
 @container (max-width: 520px) { :is(.homeFeed, .dashboard) .grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1000px) { .page:not(.dashboard) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .page { width: calc(100% - 36px); padding: 24px 0 48px; } .hero { padding: 20px 0 32px; } .hero > p:last-child { font-size: 16px; } .controls { padding: 16px; gap: 18px 12px; margin-bottom: 28px; } .controls select { font-size: 12px; padding: 0 6px; } .page:not(.dashboard) .grid { grid-template-columns: minmax(0, 1fr); } .resultsHeading { align-items: flex-start; flex-direction: column; gap: 8px; } .filterHeading { gap: 12px; } .filterHeading a { white-space: nowrap; font-size: 12px; } }
+
+.dashboard .hero {
+  --inset: clamp(20px, 4cqi, 48px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--inset) var(--inset) 0;
+}
+.catalogArt {
+  margin: 20px calc(-1 * var(--inset)) 0;
+  mask-image: linear-gradient(transparent, black 18%);
+}
+.catalogArt > div {
+  min-height: 0;
+  border-radius: 0;
+  aspect-ratio: 16 / 9;
+}
+@container (min-width: 820px) {
+  .dashboard .hero {
+    padding-bottom: var(--inset);
+    padding-right: 40%;
+  }
+  .dashboard .hero h1 { max-width: 16ch; }
+  .dashboard .topics { margin-right: -12%; }
+  .catalogArt {
+    position: absolute;
+    inset: 0 0 0 54%;
+    margin: 0;
+    z-index: -1;
+    mask-image: linear-gradient(to right, transparent 12%, black 43%);
+  }
+  .catalogArt > div { height: 100%; aspect-ratio: auto; }
+}
