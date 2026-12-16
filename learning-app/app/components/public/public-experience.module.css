@@ -149,7 +149,8 @@
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
-  contain:inline-size;
+  position:relative;
+  contain:inline-size layout paint;
   overscroll-behavior-x:contain;
   display:grid;
   grid-auto-flow:column;
