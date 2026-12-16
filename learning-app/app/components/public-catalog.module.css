@@ -58,3 +58,13 @@
   }
   .catalogArt > div { height: 100%; aspect-ratio: auto; }
 }
+
+.editorial { display:grid; grid-template-columns:1.2fr 1fr; gap:5%; align-items:center; padding:clamp(24px,4vw,64px); background:color-mix(in srgb,var(--purple) 7%,var(--surface)); margin-bottom:28px }
+.editorial h1 { margin:18px 0; font:normal clamp(42px,5.6vw,82px)/1.04 Georgia,serif; letter-spacing:-.05em; text-wrap:balance }
+.editorial em { color:var(--purple); font-style:normal }
+.editorial p:last-child { font-size:clamp(16px,1.4vw,21px); line-height:1.55; max-width:44ch; margin:0 }
+.editorial img { display:block; width:100%; height:clamp(285px,29vw,410px); object-fit:cover; border-radius:50% 50% 18px 18px }
+@media(max-width:740px){
+  .editorial { grid-template-columns:minmax(0,1fr); gap:24px }
+  .editorial img { height:auto; border-radius:16px }
+}

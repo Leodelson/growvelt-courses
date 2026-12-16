@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CircleCheck, Clock3, Code2, Megaphone, Palette, Play, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowUpRight, BookOpen, CircleCheck, Play, ShieldCheck } from "lucide-react";
 import { PublicHeader } from "@/app/components/public-header";
 import FooterWrapper from "@/app/components/FooterWrapper";
 import { PublishedCourseCard } from "@/app/components/published-course-card";
@@ -16,7 +16,7 @@ import { HomeMotionReel } from "./home-motion-reel";
 import { LearningGoogleOneTap } from "@/app/components/auth/learning-google-one-tap";
 import { LearningPathExplorer } from "@/app/components/learning-path-explorer";
 
-const subjectIcons = [BarChart3, Code2, Megaphone, BriefcaseBusiness, Palette, Clock3];
+import { courseCategories } from "@/app/lib/instructor/course-options";
 const videoIds = ["b_hmIZRnD1Q", "cFJt2gytwjY", "Xac1qNAcKHc"];
 
 export function PublicHome({ courses, popularCourses = false }: { courses: PublishedCourse[]; popularCourses?: boolean }) {
@@ -57,7 +57,15 @@ export function PublicHome({ courses, popularCourses = false }: { courses: Publi
 
       <section id="subjects" className={`${styles.wrap} ${styles.section}`} aria-labelledby="subjects-title">
         <header className={styles.sectionHeading}><div><p className={styles.eyebrow}>{home.subjectsEyebrow}</p><h2 id="subjects-title">{home.subjectsTitle}</h2><p>{home.subjectsCopy}</p></div><Link className={styles.quiet} href="/learn">{home.allCourses}<ArrowUpRight aria-hidden="true" size={18} /></Link></header>
-        <div className={styles.subjectGrid}>{copy.subjects.map((subject, index) => { const Icon = subjectIcons[index]; return <Link className={styles.subject} href={`/learn?category=${encodeURIComponent(subject.category)}`} key={subject.category}><span className={styles.subjectIcon}><Icon aria-hidden="true" size={24} /></span><div><h3>{subject.title}</h3><p>{subject.copy}</p></div><ArrowUpRight aria-hidden="true" size={19} /></Link>; })}</div>
+        <div className={styles.photoGrid}>
+          {courseCategories.map((category) => (
+            <Link key={category} className={styles.photoTile} href={`/learn?category=${encodeURIComponent(category)}`}>
+              <Image src={`/images/subjects/${category.toLowerCase().replaceAll(" ", "-")}.webp`} alt="" fill sizes="(max-width: 600px) 95vw, (max-width: 950px) 48vw, 430px" />
+              <ArrowUpRight aria-hidden="true" size={36} />
+              <h3>{copy.subjects.find((item) => item.category === category)?.title ?? category}</h3>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {courses.length > 0 && <section className={`${styles.wrap} ${styles.section} ${styles.courseShelf}`} aria-labelledby="home-courses-title">
