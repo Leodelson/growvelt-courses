@@ -14,9 +14,7 @@ import { useLanguage } from "@/app/components/language-provider";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import { publicExperienceCopy } from "@/app/lib/public-experience-copy";
 import styles from "./public-catalog.module.css";
-import { CourseShelf } from "./course-shelf";
 import { withCourseRatings } from "@/app/lib/catalog/course-ratings";
-import { coursePresentationCopy } from "@/app/lib/catalog/course-presentation-copy";
 import { LearningPathExplorer } from "./learning-path-explorer";
 
 const categories = ["Business", "Business Intelligence", "Creative Skills", "Cybersecurity", "Data Analytics", "Data Science", "Digital Marketing", "Digital Skills", "Productivity", "Programming", "Web Development"];
@@ -154,14 +152,6 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
     );
   }
   const hasActiveFilters = Boolean(query.query || query.category || query.level || query.access !== "all");
-  const showSubjectShelves = !dashboard && !hasActiveFilters && query.sort === "newest";
-  const groups = new Map<string, PublishedCourse[]>();
-  if (showSubjectShelves) {
-    for (const course of courses) { const topic = course.category || t("catalog.fallbackCategory"); groups.set(topic, [...(groups.get(topic) ?? []), course]); }
-  }
-  const shelves = [...groups].filter(([, items]) => items.length > 1);
-  const remaining = [...groups.values()].filter((items) => items.length === 1).flat();
-  if (remaining.length) shelves.push([coursePresentationCopy[locale].more, remaining]);
 
   return <section className={`${styles.page} ${dashboard ? styles.dashboard : ""}`}>
     {dashboard ? <header className={styles.hero}><h1>{copy.title}</h1><p>{copy.intro}</p><div className={styles.topics} aria-label="Browse by subject">{categories.slice(0, 6).map((category) => <Link key={category} href={publicCatalogHref({ ...query, page: 1 }, { category }, basePath)} aria-current={query.category === category ? "page" : undefined}>{category}<span aria-hidden="true"> ↗</span></Link>)}</div>
@@ -199,8 +189,8 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
     {!dashboard && query.query ? <p className={styles.query}>{copy.query} <strong>“{query.query}”</strong></p> : null}
 
     {catalog.total === 0 ? dashboard ? <section className="course-empty-state catalog-empty-state"><p className="eyebrow">{t("catalog.noMatches")}</p><h2>{hasActiveFilters ? t("catalog.tryDifferent") : t("catalog.noCourses")}</h2><p>{hasActiveFilters ? t("catalog.clearFiltersCopy") : t("catalog.emptyCopy")}</p>{hasActiveFilters ? <Link className="button button-secondary" href={basePath}>{t("catalog.clearFilters")}</Link> : null}</section> : <EmptyState titleId="catalog-empty-title" icon="explore" eyebrow={t("catalog.noMatches")} title={hasActiveFilters ? t("catalog.tryDifferent") : t("catalog.noCourses")} description={hasActiveFilters ? t("catalog.clearFiltersCopy") : t("catalog.emptyCopy")} /> : <section aria-labelledby="public-catalog-title">
-      <div className={styles.resultsHeading}><div><p className="eyebrow">{t("catalog.published")}</p><h2 id="public-catalog-title">{catalog.total} {catalog.total === 1 ? t("catalog.course") : t("catalog.courses")} {t("catalog.available")}</h2></div><p className="live-catalog-chip"><span aria-hidden="true" />{t("catalog.live")}</p></div>
-      {showSubjectShelves ? shelves.map(([topic, items]) => <CourseShelf key={topic} title={topic} courses={items} authenticated={authenticated} savedCourseIds={savedCourseIds} />) : <div className={styles.grid}>{courses.map((course, index) => <PublishedCourseCard course={course} highlightQuery={query.query} href={courseHref(course.slug)} index={index} key={course.id} authenticated={authenticated} isSaved={savedCourseIds.includes(course.id)} />)}</div>}
+      <div className={styles.resultsHeading}><div><h2 id="public-catalog-title">{catalog.total} {catalog.total === 1 ? t("catalog.course") : t("catalog.courses")} {t("catalog.available")}</h2></div><p className="live-catalog-chip"><span aria-hidden="true" />{t("catalog.live")}</p></div>
+      <div className={styles.grid}>{courses.map((course, index) => <PublishedCourseCard course={course} highlightQuery={query.query} href={courseHref(course.slug)} index={index} key={course.id} authenticated={authenticated} isSaved={savedCourseIds.includes(course.id)} />)}</div>
       {loadControl}
     </section>}
   </section>;
