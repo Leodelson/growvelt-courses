@@ -67,7 +67,7 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
   return <div className={styles.publicPage}>
     <PublicHeader />
     <LearningGoogleOneTap />
-    <main id="public-main">
+    <main id="public-main" className={styles.homeMain}>
       <HomeMotionReel />
 
       <section className={`${styles.wrap} ${styles.hero}`} aria-labelledby="home-title">

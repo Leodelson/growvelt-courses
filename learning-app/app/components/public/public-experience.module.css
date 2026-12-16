@@ -125,7 +125,32 @@
 @media(max-width:950px){ .photoGrid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media(max-width:600px){ .photoGrid { grid-template-columns:1fr } }
 
+.homeMain {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  container-type:inline-size;
+}
+.homeMain > section, .homeMain > div, .homeMain .wrap > * {
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+.homeMain .wrap { overflow-wrap:anywhere }
+.homeMain .photoTile { min-width:0; min-height:160px; box-sizing:border-box }
+.homeMain .photoTile h3 { max-width:100% }
+.courseShelf { container:courseShelf / inline-size }
+.courseShelf .sectionHeading { align-items:center; flex-wrap:wrap; gap:12px }
+.courseShelf .sectionHeading h2 { margin:0 }
+.courseShelf .railActions { min-width:0; max-width:100% }
+.railActions .quiet { white-space:normal; min-width:0; max-width:100% }
 .courseRail {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  contain:inline-size;
+  overscroll-behavior-x:contain;
   display:grid;
   grid-auto-flow:column;
   grid-auto-columns:calc((100% - 40px) / 3);
@@ -135,11 +160,11 @@
   padding:4px 0 16px;
   scrollbar-width:thin;
 }
-.courseRail > article { min-width:0; scroll-snap-align:start }
+.courseRail > article { min-width:0; max-width:100%; box-sizing:border-box; scroll-snap-align:start }
 .railActions { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
 .railActions button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--purple); cursor:pointer }
 .railActions button:disabled { opacity:.4; cursor:default }
 .railActions button:enabled:hover { background:var(--purple); color:white }
 @media(prefers-reduced-motion:no-preference){ .courseRail { scroll-behavior:smooth } }
-@media(max-width:980px){ .courseRail { grid-auto-columns:calc((100% - 20px) / 2) } }
-@media(max-width:640px){ .courseRail { grid-auto-columns:88% } .courseShelf .sectionHeading { align-items:start; flex-direction:column; gap:6px } }
+@container courseShelf (width < 910px){ .courseRail { grid-auto-columns:calc((100% - 20px) / 2) } }
+@container courseShelf (width < 600px){ .courseRail { grid-auto-columns:92% } .courseShelf .sectionHeading { align-items:start; flex-direction:column; gap:6px } }
