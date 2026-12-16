@@ -1824,6 +1824,8 @@ p { color: var(--muted); line-height: 1.65; }
 .auth-card .field-label > input, .auth-card .password-field { min-height: 52px; border-radius: 12px; background: color-mix(in srgb, var(--surface-muted) 72%, var(--surface)); }
 .auth-card .field-label > input { padding: 13px 15px; }
 .auth-checkbox { display: flex; align-items: center; gap: 10px; width: max-content; color: var(--ink); font-size: 14px; cursor: pointer; }
+.auth-card .auth-marketing { width: 100%; min-width: 0; align-items: flex-start; line-height: 1.5; }
+.auth-card .auth-marketing input { flex: 0 0 16px; width: 16px; height: 16px; margin-top: 3px; accent-color: var(--purple); }
 .auth-checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--purple); }
 .auth-story .learning-mark { display: inline-flex; width: 72px; height: auto; margin-top: 10px; padding: 0; overflow: hidden; border-radius: 0; background: transparent; mix-blend-mode: screen; }
 

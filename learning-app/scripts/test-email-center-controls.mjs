@@ -55,10 +55,23 @@ try {
     create table learning_email_preferences(user_id uuid primary key references auth.users,marketing_opt_in boolean not null default false,changed_at timestamptz not null default now(),unsubscribe_token uuid not null unique default gen_random_uuid());
     insert into auth.users(id,email,email_confirmed_at) values('${operator}','admin@growvelt.com',now()),('${learner}','learner@example.invalid',now()),('${teacher}','teacher@example.invalid',now()),('${other}','other@example.invalid',null);
     insert into profiles values('${operator}','admin'),('${learner}','learner'),('${teacher}','learner'),('${other}','learner');`);
-  for (const migration of ["20261107000000_add_learning_email_center_drafts.sql", "20261108000000_add_learning_email_consent_and_budget_controls.sql"]) {
+  for (const migration of ["20261107000000_add_learning_email_center_drafts.sql", "20261108000000_add_learning_email_consent_and_budget_controls.sql","20261216010000_learning_signup_email_consent.sql"]) {
     await db.exec(readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
   }
   const query = async (sql, args = []) => (await db.query(sql, args)).rows;
+  await query("begin");
+  const signup = "00000000-0000-4000-8888-111111111111";
+  await query("insert into auth.users(id,email,raw_user_meta_data) values($1,'signup@example.invalid',$2)",[signup,JSON.stringify({growvelt_learning_signup_opt_in:true})]);
+  assert.equal((await query("select * from learning_email_preferences where user_id=$1",[signup])).length,0);
+  await query("update auth.users set email_confirmed_at=now() where id=$1",[signup]);
+  assert.equal((await query("select source from learning_email_consent_events where user_id=$1",[signup]))[0].source,"signup");
+  assert.equal((await query("select opted_in from learning_email_consent_sync where user_id=$1",[signup]))[0].opted_in,true);
+  await query("select set_learning_email_preference($1,false,'unsubscribe')",[signup]);
+  await query("update auth.users set email_confirmed_at=now()",[]);
+  assert.equal((await query("select * from learning_email_preferences where marketing_opt_in")).length,0);
+  assert.equal((await query("select * from learning_email_consent_events where user_id=$1",[signup])).length,2);
+  await query("rollback");
+  console.log("PASS signup consent after confirmation, unchecked accounts and unsubscribe protection");
   const setPreference = (user, value) => query("select set_learning_email_preference($1,$2,'settings') as result", [user, value]);
   await setPreference(learner, true); await setPreference(learner, true);
   assert.equal((await query("select count(*)::int as n from learning_email_consent_events"))[0].n, 1, "same-state retry is idempotent");
