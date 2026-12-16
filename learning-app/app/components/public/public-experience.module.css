@@ -124,3 +124,22 @@
 }
 @media(max-width:950px){ .photoGrid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media(max-width:600px){ .photoGrid { grid-template-columns:1fr } }
+
+.courseRail {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:calc((100% - 40px) / 3);
+  gap:20px;
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  padding:4px 0 16px;
+  scrollbar-width:thin;
+}
+.courseRail > article { min-width:0; scroll-snap-align:start }
+.railActions { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.railActions button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--purple); cursor:pointer }
+.railActions button:disabled { opacity:.4; cursor:default }
+.railActions button:enabled:hover { background:var(--purple); color:white }
+@media(prefers-reduced-motion:no-preference){ .courseRail { scroll-behavior:smooth } }
+@media(max-width:980px){ .courseRail { grid-auto-columns:calc((100% - 20px) / 2) } }
+@media(max-width:640px){ .courseRail { grid-auto-columns:88% } .courseShelf .sectionHeading { align-items:start; flex-direction:column; gap:6px } }

@@ -14,7 +14,7 @@ export function LearningPathExplorer({ basePath = "/learn" }: { basePath?: strin
 
   return <section className={styles.section} aria-labelledby="learning-paths-title">
     <header className={styles.heading}>
-      <p className={styles.eyebrow}>{copy.eyebrow}</p>
+
       <h2 id="learning-paths-title">{copy.title}</h2>
       <p>{copy.intro}</p>
     </header>

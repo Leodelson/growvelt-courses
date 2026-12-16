@@ -24,7 +24,7 @@ export function DashboardOverview({ courses, certificates }: { courses: LearnerC
   const action = (item: LearnerCourse) => item.enrollmentStatus === "completed" ? text.review : item.resumeLessonId !== null ? courseProgress(item) > 0 ? text.resume : text.start : text.view;
 
   return <section className={styles.page} aria-labelledby="learner-overview-title">
-    <header className={styles.header}><div><p className="eyebrow">{text.eyebrow}</p><h1 id="learner-overview-title">{text.title}</h1><p>{text.intro}</p></div>{course && <Link className="button button-secondary" href="/dashboard/explore">{text.explore}<ArrowUpRight size={17} aria-hidden="true" /></Link>}</header>
+    <header className={styles.header}><div><h1 id="learner-overview-title">{text.title}</h1><p>{text.intro}</p></div>{course && <Link className="button button-secondary" href="/dashboard/explore">{text.explore}<ArrowUpRight size={17} aria-hidden="true" /></Link>}</header>
     <div className={styles.stats}>{[
       {icon:BookOpen,value:courses.length,label:text.enrolled}, {icon:Layers3,value:data.active,label:text.active}, {icon:CircleCheck,value:data.completed,label:text.completed}, {icon:Award,value:data.issued.length,label:text.certificates},
     ].map(({icon:Icon,value,label}) => <div className={styles.stat} key={label}><Icon size={22} aria-hidden="true"/><div><strong>{value}</strong><span>{label}</span></div></div>)}</div>

@@ -164,7 +164,7 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
   if (remaining.length) shelves.push([coursePresentationCopy[locale].more, remaining]);
 
   return <section className={`${styles.page} ${dashboard ? styles.dashboard : ""}`}>
-    {dashboard ? <header className={styles.hero}><p className="eyebrow">{copy.eyebrow}</p><h1>{copy.title}</h1><p>{copy.intro}</p><div className={styles.topics} aria-label="Browse by subject">{categories.slice(0, 6).map((category) => <Link key={category} href={publicCatalogHref({ ...query, page: 1 }, { category }, basePath)} aria-current={query.category === category ? "page" : undefined}>{category}<span aria-hidden="true"> ↗</span></Link>)}</div>
+    {dashboard ? <header className={styles.hero}><h1>{copy.title}</h1><p>{copy.intro}</p><div className={styles.topics} aria-label="Browse by subject">{categories.slice(0, 6).map((category) => <Link key={category} href={publicCatalogHref({ ...query, page: 1 }, { category }, basePath)} aria-current={query.category === category ? "page" : undefined}>{category}<span aria-hidden="true"> ↗</span></Link>)}</div>
       {dashboard && <div className={styles.catalogArt}>
         <DashboardSpotlightArt locale={locale} slides={[
           "/images/catalog-learner.webp",
@@ -175,7 +175,6 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
     </header> : (
       <header className={styles.editorial}>
         <div>
-          <p className="eyebrow">{locale === "fr" ? "Apprenez à votre rythme" : locale === "es" ? "Aprende a tu ritmo" : "Learning at your pace"}</p>
           <h1>{locale === "fr" ? <>Prenez le temps <em>d’apprendre.</em></> : locale === "es" ? <>Dedica tiempo a <em>aprender algo nuevo.</em></> : <>Make time for <em>a new skill.</em></>}</h1>
           <p>{copy.intro}</p>
         </div>

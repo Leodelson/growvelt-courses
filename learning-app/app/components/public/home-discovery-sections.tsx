@@ -4,7 +4,7 @@ import { careersAbsoluteUrl } from "@/app/lib/site-urls.mjs";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, BarChart3, BriefcaseBusiness, Check, Clock3, Code2, Handshake, Megaphone, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, BarChart3, BriefcaseBusiness, Check, Code2, Megaphone, Search, Sparkles } from "lucide-react";
 import { useLanguage } from "@/app/components/language-provider";
 import { homeDiscoveryCopy } from "@/app/lib/home-discovery-copy";
 import styles from "./home-discovery.module.css";
@@ -20,7 +20,7 @@ export function HomeSkillFinder() {
   const goal = copy.goals[selected];
   const Icon = goalIcons[selected];
   return <section className={`${styles.wrap} ${styles.finder}`} aria-labelledby="skill-finder-title">
-    <header className={styles.heading}><p className={styles.eyebrow}>{copy.eyebrow}</p><h2 id="skill-finder-title">{copy.title}</h2><p>{copy.intro}</p></header>
+    <header className={styles.heading}><h2 id="skill-finder-title">{copy.title}</h2><p>{copy.intro}</p></header>
     <div className={styles.finderLayout}>
       <div className={styles.goalList} role="group" aria-label={copy.label}>{copy.goals.map((item, index) => { const GoalIcon = goalIcons[index]; return <button key={item.label} type="button" aria-pressed={selected === index} aria-controls="skill-finder-results" onClick={() => setSelected(index)}><GoalIcon size={21} aria-hidden="true" /><span>{item.label}</span><ArrowUpRight size={18} aria-hidden="true" /></button>; })}</div>
       <div id="skill-finder-results" className={styles.goalResult} aria-live="polite" aria-atomic="true">
@@ -37,7 +37,7 @@ export function HomeStudyRoutine() {
   const copy = homeDiscoveryCopy[locale].routine;
   const [selected, setSelected] = useState(1);
   return <section className={styles.routineBand} aria-labelledby="study-routine-title"><div className={`${styles.wrap} ${styles.routine}`}>
-    <div className={styles.heading}><p className={styles.eyebrow}><Clock3 size={17} aria-hidden="true" />{copy.eyebrow}</p><h2 id="study-routine-title">{copy.title}</h2><p>{copy.intro}</p>
+    <div className={styles.heading}><h2 id="study-routine-title">{copy.title}</h2><p>{copy.intro}</p>
       <div className={styles.sessionPicker} role="group" aria-label={copy.label}>{sessionLengths.map((minutes, index) => <button key={minutes} type="button" aria-pressed={selected === index} aria-controls="study-routine-preview" onClick={() => setSelected(index)}>{minutes} <span>{copy.minutes}</span></button>)}</div>
       <ul className={styles.features}>{copy.features.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
     </div>
@@ -50,7 +50,7 @@ export function HomeHiring() {
   const copy = homeDiscoveryCopy[locale].hiring;
   return <section className={`${styles.wrap} ${styles.hiring}`} aria-labelledby="home-hiring-title">
     <div className={styles.editorialPhoto}><Image src="/images/home-hiring-corporate-woman.webp" alt="" width={1200} height={800} sizes="(max-width: 760px) calc(100vw - 40px), 550px" /></div>
-    <div className={styles.editorialCopy}><p className={styles.eyebrow}><BriefcaseBusiness size={17} aria-hidden="true" />{copy.eyebrow}</p><h2 id="home-hiring-title">{copy.title}</h2><p>{copy.intro}</p><a className={styles.action} href={careersAbsoluteUrl("/")} target="_blank" rel="noreferrer" aria-describedby="hiring-link-note">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></a><p id="hiring-link-note" className={styles.note}>{copy.note}</p></div>
+    <div className={styles.editorialCopy}><h2 id="home-hiring-title">{copy.title}</h2><p>{copy.intro}</p><a className={styles.action} href={careersAbsoluteUrl("/")} target="_blank" rel="noreferrer" aria-describedby="hiring-link-note">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></a><p id="hiring-link-note" className={styles.note}>{copy.note}</p></div>
   </section>;
 }
 
@@ -58,7 +58,7 @@ export function HomePartnership() {
   const { locale } = useLanguage();
   const copy = homeDiscoveryCopy[locale].partner;
   return <section className={styles.partnerBand} aria-labelledby="home-partner-title"><div className={`${styles.wrap} ${styles.partner}`}>
-    <div className={styles.editorialCopy}><p className={styles.eyebrow}><Handshake size={17} aria-hidden="true" />{copy.eyebrow}</p><h2 id="home-partner-title">{copy.title}</h2><p>{copy.intro}</p><ul className={styles.partnerTopics}>{copy.topics.map((topic) => <li key={topic}><Sparkles size={15} aria-hidden="true" />{topic}</li>)}</ul><Link className={styles.action} href="/partner-with-growvelt">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+    <div className={styles.editorialCopy}><h2 id="home-partner-title">{copy.title}</h2><p>{copy.intro}</p><ul className={styles.partnerTopics}>{copy.topics.map((topic) => <li key={topic}><Sparkles size={15} aria-hidden="true" />{topic}</li>)}</ul><Link className={styles.action} href="/partner-with-growvelt">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
     <div className={styles.editorialPhoto}><Image src="/images/home-partnership-collaboration.webp" alt="" width={1200} height={800} sizes="(max-width: 760px) calc(100vw - 40px), 550px" /></div>
   </div></section>;
 }

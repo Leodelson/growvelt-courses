@@ -27,7 +27,7 @@ export function DashboardHome({ campaign, catalog, query, savedCourseIds, locale
     <div className={styles.page}>
       <header className={styles.spotlight}>
         <div className={styles.spotlightContent}>
-          <p className="eyebrow">{campaign ? copy.featured : copy.eyebrow}</p>
+          {campaign && <p className="eyebrow">{copy.featured}</p>}
           <h1>{campaign?.title ?? copy.title}</h1>
           <p>{campaign?.message ?? copy.intro}</p>
           <Link className="button button-primary" href={featureHref}>

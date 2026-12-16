@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, BookOpen, CircleCheck, Play, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowDown, ArrowUpRight, BookOpen, CircleCheck, Play } from "lucide-react";
 import { PublicHeader } from "@/app/components/public-header";
 import FooterWrapper from "@/app/components/FooterWrapper";
 import { PublishedCourseCard } from "@/app/components/published-course-card";
@@ -19,10 +20,42 @@ import { LearningPathExplorer } from "@/app/components/learning-path-explorer";
 import { courseCategories } from "@/app/lib/instructor/course-options";
 const videoIds = ["b_hmIZRnD1Q", "cFJt2gytwjY", "Xac1qNAcKHc"];
 
-export function PublicHome({ courses, popularCourses = false }: { courses: PublishedCourse[]; popularCourses?: boolean }) {
+export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
   const { locale, t } = useLanguage();
   const copy = publicExperienceCopy[locale];
   const home = copy.home;
+  const rail = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ before: false, after: false });
+  const labels = {
+    en: ["Explore courses", "Previous courses", "Next courses"],
+    fr: ["Explorer les cours", "Cours précédents", "Cours suivants"],
+    es: ["Explorar cursos", "Cursos anteriores", "Cursos siguientes"],
+  }[locale];
+
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const update = () => setEdges({
+      before: el.scrollLeft > 1,
+      after: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+    });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener("scroll", update);
+    update();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, [courses]);
+
+  function slide(direction: number) {
+    const el = rail.current;
+    if (!el) return;
+    const step = (el.firstElementChild?.getBoundingClientRect().width ?? el.clientWidth) + parseFloat(getComputedStyle(el).columnGap);
+    el.scrollBy({ left: direction * step });
+  }
+
   const questions = [
     { title: t("home.faqOneQuestion"), copy: t("home.faqOneAnswer") },
     { title: t("home.faqTwoQuestion"), copy: t("home.faqTwoAnswer") },
@@ -39,7 +72,7 @@ export function PublicHome({ courses, popularCourses = false }: { courses: Publi
 
       <section className={`${styles.wrap} ${styles.hero}`} aria-labelledby="home-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}><span />{home.eyebrow}</p>
+
           <h1 id="home-title">{home.title}<span>{home.accent}</span></h1>
           <p className={styles.lede}>{home.intro}</p>
           <div className={styles.heroActions}><Link className={styles.primary} href="#subjects">{home.action}<ArrowUpRight aria-hidden="true" size={19} /></Link><Link className={styles.quiet} href="#how-it-works">{home.how}<ArrowDown aria-hidden="true" size={16} /></Link></div>
@@ -56,7 +89,7 @@ export function PublicHome({ courses, popularCourses = false }: { courses: Publi
       <div className={styles.wrap}><LearningPathExplorer /></div>
 
       <section id="subjects" className={`${styles.wrap} ${styles.section}`} aria-labelledby="subjects-title">
-        <header className={styles.sectionHeading}><div><p className={styles.eyebrow}>{home.subjectsEyebrow}</p><h2 id="subjects-title">{home.subjectsTitle}</h2><p>{home.subjectsCopy}</p></div><Link className={styles.quiet} href="/learn">{home.allCourses}<ArrowUpRight aria-hidden="true" size={18} /></Link></header>
+        <header className={styles.sectionHeading}><div><h2 id="subjects-title">{home.subjectsTitle}</h2></div></header>
         <div className={styles.photoGrid}>
           {courseCategories.map((category) => (
             <Link key={category} className={styles.photoTile} href={`/learn?category=${encodeURIComponent(category)}`}>
@@ -69,24 +102,33 @@ export function PublicHome({ courses, popularCourses = false }: { courses: Publi
       </section>
 
       {courses.length > 0 && <section className={`${styles.wrap} ${styles.section} ${styles.courseShelf}`} aria-labelledby="home-courses-title">
-        <header className={styles.sectionHeading}><div><p className={styles.eyebrow}>{popularCourses ? home.popularEyebrow : home.latestEyebrow}</p><h2 id="home-courses-title">{popularCourses ? home.popularTitle : home.latestTitle}</h2><p>{popularCourses ? home.popularCopy : home.latestCopy}</p></div></header>
-        <div className="course-grid public-published-course-grid">{courses.map((course, index) => <PublishedCourseCard course={course} index={index} key={course.id} />)}</div>
+        <header className={styles.sectionHeading}>
+          <h2 id="home-courses-title">{labels[0]}</h2>
+          <div className={styles.railActions}>
+            <Link href="/learn" className={styles.quiet}>{home.allCourses}<ArrowUpRight aria-hidden="true" size={18} /></Link>
+            {(edges.before || edges.after) && <>
+              <button type="button" aria-label={labels[1]} disabled={!edges.before} onClick={() => slide(-1)}><ChevronLeft /></button>
+              <button type="button" aria-label={labels[2]} disabled={!edges.after} onClick={() => slide(1)}><ChevronRight /></button>
+            </>}
+          </div>
+        </header>
+        <div ref={rail} className={styles.courseRail}>{courses.map((course, index) => <PublishedCourseCard course={course} index={index} key={course.id} />)}</div>
       </section>}
 
       <HomeSkillFinder />
 
       <section id="how-it-works" className={`${styles.wrap} ${styles.journey}`} aria-labelledby="journey-title">
-        <div><p className={styles.eyebrow}><ShieldCheck aria-hidden="true" size={17} />{home.journeyEyebrow}</p><h2 id="journey-title">{home.journeyTitle}</h2><p>{home.journeyCopy}</p></div>
+        <div><h2 id="journey-title">{home.journeyTitle}</h2><p>{home.journeyCopy}</p></div>
         <ol>{home.journey.map((step, index) => <li key={step.title}><span>0{index + 1}</span><div><h3>{step.title}</h3><p>{step.copy}</p></div></li>)}</ol>
       </section>
 
       <HomeStudyRoutine />
 
       <section className={`${styles.wrap} ${styles.section}`} aria-labelledby="paths-title">
-        <header className={styles.sectionHeading}><div><p className={styles.eyebrow}>{home.pathsEyebrow}</p><h2 id="paths-title">{home.pathsTitle}</h2></div></header>
+        <header className={styles.sectionHeading}><div><h2 id="paths-title">{home.pathsTitle}</h2></div></header>
         <div className={styles.pathGrid}>
-          <article className={styles.path}><div className={styles.pathPhoto}><Image src="/images/teaching-practical-expertise.jpg" alt="" fill sizes="(max-width: 700px) 100vw, 45vw" /></div><div className={styles.pathCopy}><p className={styles.eyebrow}>{copy.nav.teach}</p><h3>{home.teacherTitle}</h3><p>{home.teacherCopy}</p><Link className={styles.quiet} href="/teach">{home.teacherAction}<ArrowUpRight aria-hidden="true" size={18} /></Link></div></article>
-          <article className={styles.path}><div className={styles.pathPhoto}><Image src="/images/company%20learning.png" alt="A diverse team learning together in a bright office." fill sizes="(max-width: 700px) 100vw, 45vw" /></div><div className={styles.pathCopy}><p className={styles.eyebrow}>{copy.nav.teams}</p><h3>{home.teamsTitle}</h3><p>{home.teamsCopy}</p><Link className={styles.quiet} href="/company-learning">{home.teamsAction}<ArrowUpRight aria-hidden="true" size={18} /></Link></div></article>
+          <article className={styles.path}><div className={styles.pathPhoto}><Image src="/images/teaching-practical-expertise.jpg" alt="" fill sizes="(max-width: 700px) 100vw, 45vw" /></div><div className={styles.pathCopy}><h3>{home.teacherTitle}</h3><p>{home.teacherCopy}</p><Link className={styles.quiet} href="/teach">{home.teacherAction}<ArrowUpRight aria-hidden="true" size={18} /></Link></div></article>
+          <article className={styles.path}><div className={styles.pathPhoto}><Image src="/images/company%20learning.png" alt="A diverse team learning together in a bright office." fill sizes="(max-width: 700px) 100vw, 45vw" /></div><div className={styles.pathCopy}><h3>{home.teamsTitle}</h3><p>{home.teamsCopy}</p><Link className={styles.quiet} href="/company-learning">{home.teamsAction}<ArrowUpRight aria-hidden="true" size={18} /></Link></div></article>
         </div>
       </section>
 
@@ -95,7 +137,7 @@ export function PublicHome({ courses, popularCourses = false }: { courses: Publi
 
       <section className={`${styles.wrap} ${styles.guides}`} aria-labelledby="guides-title"><details><summary id="guides-title"><Play aria-hidden="true" size={20} />{home.guidesTitle}<span aria-hidden="true">+</span></summary><div className={styles.guideGrid}>{home.guides.map((title, index) => <a href={`https://www.youtube.com/watch?v=${videoIds[index]}`} key={title} target="_blank" rel="noreferrer"><Play aria-hidden="true" size={18} /><span>{title}</span><ArrowUpRight aria-hidden="true" size={16} /><span className="sr-only"> on YouTube in a new tab</span></a>)}</div></details></section>
 
-      <section className={`${styles.wrap} ${styles.section} ${styles.faq}`} aria-labelledby="home-faq-title"><header><p className={styles.eyebrow}>{home.faqEyebrow}</p><h2 id="home-faq-title">{home.faqTitle}</h2><Link className={styles.quiet} href="/frequently-asked-questions">{home.faqLink}<ArrowUpRight aria-hidden="true" size={17} /></Link></header><div>{questions.map((question) => <details key={question.title}><summary>{question.title}<span aria-hidden="true">+</span></summary><p>{question.copy}</p></details>)}</div></section>
+      <section className={`${styles.wrap} ${styles.section} ${styles.faq}`} aria-labelledby="home-faq-title"><header><h2 id="home-faq-title">{home.faqTitle}</h2><Link className={styles.quiet} href="/frequently-asked-questions">{home.faqLink}<ArrowUpRight aria-hidden="true" size={17} /></Link></header><div>{questions.map((question) => <details key={question.title}><summary>{question.title}<span aria-hidden="true">+</span></summary><p>{question.copy}</p></details>)}</div></section>
     </main>
     <FooterWrapper />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(growveltOrganizationJsonLd) }} />
