@@ -1,3 +1,4 @@
+import { renderRich, type EmailOp } from "./email-rich";
 // Shared validation/presentation only. No credentials or recipient database here.
 export const senderChoices = [
   { id: "learning", label: "Growvelt", description: "Course news and learning updates.", variable: "LEARNING_FROM_EMAIL" },
@@ -10,7 +11,7 @@ export const senderChoices = [
 export const audienceChoices = [
   { id: "all", label: "All Growvelt users", description: "Everyone with recorded Growvelt marketing consent." },
   { id: "learners", label: "Learners", description: "Opted-in learner accounts." },
-  { id: "instructors", label: "Approved instructors", description: "Opted-in instructors approved to teach." },
+  { id: "instructors", label: "Instructors", description: "Opted-in instructors approved to teach." },
   { id: "organizations", label: "Organizations", description: "Opted-in company owners and administrators." },
   { id: "specific", label: "Selected Growvelt accounts", description: "Match existing Growvelt account emails or IDs." },
 ] as const;
@@ -22,6 +23,7 @@ export type EmailDocument = {
   subject: string;
   headline: string;
   message: string;
+  rich?: EmailOp[];
   signOff?: string;
   personalized: boolean;
   buttonText: string;
@@ -58,5 +60,8 @@ export function parseEmailDocument(value: unknown): EmailDocument {
   const subject = text("subject",3,160);
   if (/[\r\n]/.test(subject)) throw new Error("The subject must be one line.");
   const signOff = text("signOff",0,240);
-  return {sender:input.sender as EmailDocument["sender"],mode:input.mode as EmailDocument["mode"],audience:input.audience as EmailDocument["audience"],recipients,subject,headline:text("headline",0,160),message:text("message",10,4000),...(signOff ? {signOff} : {}),personalized:input.personalized,buttonText,buttonUrl:buttonUrl ? safeEmailLink(buttonUrl)! : "",bell:input.bell};
+  const message=text("message",10,4000);
+  const rich=input.rich as EmailOp[] | undefined;
+  if (rich!==undefined && renderRich(rich).text!==message) throw Error("The formatted message changed. Review your draft.");
+  return {sender:input.sender as EmailDocument["sender"],mode:input.mode as EmailDocument["mode"],audience:input.audience as EmailDocument["audience"],recipients,subject,headline:text("headline",0,160),message,...(rich ? {rich} : {}),...(signOff ? {signOff} : {}),personalized:input.personalized,buttonText,buttonUrl:buttonUrl ? safeEmailLink(buttonUrl)! : "",bell:input.bell};
 }

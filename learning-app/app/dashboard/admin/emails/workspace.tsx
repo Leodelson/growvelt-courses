@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bold, Check, FileText, Italic, List, Mail, Send, Users } from "lucide-react";
+import { Check, FileText, Mail, Send } from "lucide-react";
 import { audienceChoices, emailUuid, emptyEmailDocument, senderChoices, type EmailDocument } from "@/app/lib/email/email-center";
+import { EmailEditor } from "./editor";
 import styles from "./workspace.module.css";
 
 type Draft = {id:string;document:EmailDocument;revision:number;status:string;updated_at:string};
@@ -17,7 +18,7 @@ type SendConfirmation = {
   targets: {email: string; userId: string}[];
 };
 type Confirmation = { kind: "send"; message: SendConfirmation } | { kind: "cancel"; operation: BroadcastOperation };
-export type EmailCenterState = {drafts:Draft[];legacy:Legacy[];senders:{id:string;configured:boolean}[];deliveryEnabled:boolean;recoveryEnabled?:boolean;deliveryNotice:string;operations?:BroadcastOperation[];attempts?:{draft_id:string;target_key:string;state:string}[]};
+export type EmailCenterState = {accountAvailable?:boolean; instructorOptIn?:boolean;drafts:Draft[];legacy:Legacy[];senders:{id:string;configured:boolean}[];deliveryEnabled:boolean;recoveryEnabled?:boolean;deliveryNotice:string;operations?:BroadcastOperation[];attempts?:{draft_id:string;target_key:string;state:string}[]};
 const api = "/api/learning/admin/emails";
 const broadcastStatuses: Record<string, string> = {
   draft: "Draft · no email sent",
@@ -73,8 +74,6 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
-  const [instructorSelection,setInstructorSelection] = useState<{text:string; error:boolean} | null>(null);
-  const [nextInstructorOffset,setNextInstructorOffset] = useState<number | null>(null);
   const [confirmation,setConfirmation] = useState<Confirmation|null>(null);
   const [sendLocked,setSendLocked] = useState(false);
   const storageKey = operatorId ? `growvelt-learning:email-composer:v1:${operatorId}` : null;
@@ -99,20 +98,22 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
     return ()=>{window.document.removeEventListener("keydown",keydown);if(previous?.isConnected)previous.focus();};
   },[confirmation]);
   const draftId = useRef<string|null>(null);
-  const messageRef = useRef<HTMLTextAreaElement>(null);
   const actionFocus = useRef<HTMLElement|null>(null);
   const fingerprint = JSON.stringify(document);
   const unchanged = saved === fingerprint;
   const composerReady = restoredKey === storageKey;
   useEffect(() => {
     if (!storageKey) return;
-    const snapshot = readComposer(storageKey);
-    draftId.current = snapshot?.id ?? null;
-    setDocument(snapshot?.document ?? { ...emptyEmailDocument });
-    setRevision(snapshot?.revision ?? 0);
-    setSaved(snapshot?.saved ?? "");
-    setSendLocked(snapshot?.sendLocked ?? false);
-    setRestoredKey(storageKey);
+    const timer=window.setTimeout(()=>{
+      const snapshot = readComposer(storageKey);
+      draftId.current = snapshot?.id ?? null;
+      setDocument(snapshot?.document ?? { ...emptyEmailDocument });
+      setRevision(snapshot?.revision ?? 0);
+      setSaved(snapshot?.saved ?? "");
+      setSendLocked(snapshot?.sendLocked ?? false);
+      setRestoredKey(storageKey);
+    },0);
+    return ()=>window.clearTimeout(timer);
   }, [storageKey]);
   useEffect(() => {
     if (!storageKey || !composerReady) return;
@@ -136,6 +137,7 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
   },[initialState]);
   function patch(update:Partial<EmailDocument>) {
     setDocument(current=>({...current,...update}));
+    setError("");
     setNotice("");
   }
   async function post(body:unknown) {
@@ -153,23 +155,6 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
     setNotice("");
     return true;
   }
-  async function selectApprovedInstructors(offset = 0) {
-    if (!beginAction()) return;
-    setInstructorSelection({text:"Finding approved instructors…",error:false});
-    try {
-      const {recipients,nextOffset} = await post({action:"select-approved-instructors",offset});
-      patch({mode:"transactional",audience:"specific",recipients});
-      setNextInstructorOffset(nextOffset);
-      setInstructorSelection({
-        text:`${recipients.length} approved instructor accounts selected. ${nextOffset === null ? "" : "More instructors are available in the next group. "}Review the email addresses before sending.`,
-        error:false,
-      });
-    } catch (cause) {
-      setInstructorSelection({text:cause instanceof Error ? cause.message : "Approved instructors could not be loaded.",error:true});
-    } finally {
-      finishAction();
-    }
-  }
   function finishAction() {
     running.current=false;
     setBusy(false);
@@ -182,8 +167,9 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
       // The send outcome is independent of whether history could be refreshed.
     }
   }
-  async function prepareSend() {
-    if (!composerReady || !data?.deliveryEnabled || sendLocked || !beginAction()) return;
+  async function prepareSend(saveOnly=false) {
+    if (document.message.trim().length<10 || document.message.trim().length>4000) {setError("Write a message between 10 and 4,000 characters.");return;}
+    if (!composerReady || (!saveOnly && (!data?.deliveryEnabled || availability)) || sendLocked || !beginAction()) return;
     try {
       draftId.current ??= crypto.randomUUID();
       const id=draftId.current;
@@ -195,6 +181,7 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
         setSaved(fingerprint);
         setData(current=>current ? {...current,drafts:[{id:payload.id,revision:payload.revision,document,status:"draft",updated_at:new Date().toISOString()},...current.drafts.filter(item=>item.id!==payload.id)].slice(0,30)} : current);
       }
+      if (saveOnly) {setNotice("Draft saved. No email was sent.");return;}
       await post({action:"review",id,revision:currentRevision});
       const release = await post({action:"release-review",id,revision:currentRevision});
       setConfirmation({kind:"send",message:{...release,id,revision:currentRevision}});
@@ -257,14 +244,11 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
     draftId.current=null;setRevision(0);setDocument({...emptyEmailDocument});
     setSaved("");setSendLocked(false);setError("");setNotice("");
   }
-  function format(prefix:string,suffix=prefix) {
-    const field=messageRef.current;
-    if (!field) return;
-    const start=field.selectionStart,end=field.selectionEnd;
-    patch({message:document.message.slice(0,start)+prefix+(document.message.slice(start,end)||"your text")+suffix+document.message.slice(end)});
-    field.focus();
-  }
   const configured = data?.senders.find(item=>item.id===document.sender)?.configured;
+  const availability = document.mode==="transactional" && data?.accountAvailable===false
+    ? "Account notices are paused. A sending quota must be approved before delivery."
+    : document.mode==="marketing" && document.audience==="instructors" && data?.instructorOptIn===false
+      ? "No approved instructors have opted in to announcements. You can still save this draft." : "";
   const canSend = data?.deliveryEnabled && configured && !sendLocked;
   const savedEmails = data?.drafts.filter(draft=>["draft","reviewed"].includes(draft.status)
     && !data.operations?.some(operation=>operation.draft_id===draft.id)
@@ -310,40 +294,35 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
         <section className={styles.section}>
           <h2>Email type</h2>
           <div className={styles.choices}>
-            <button type="button" className={styles.choice} aria-pressed={document.mode==="marketing"} onClick={()=>patch({mode:"marketing"})}><Mail size={19} aria-hidden="true"/><strong>Announcement</strong><span>Course news, newsletters, and promotions for users who opted in.</span></button>
+            <button type="button" className={styles.choice} aria-pressed={document.mode==="marketing"} onClick={()=>{if(document.mode!=="marketing") patch({mode:"marketing",audience:"specific",recipients:[]});}}><Mail size={19} aria-hidden="true"/><strong>Announcement</strong><span>Course news, newsletters, and promotions for users who opted in.</span></button>
             <button type="button" className={styles.choice} aria-pressed={document.mode==="transactional"} onClick={()=>{if (document.mode!=="transactional") patch({mode:"transactional",audience:"specific",recipients:[]});}}><Mail size={19} aria-hidden="true"/><strong>Account or support</strong><span>Individual account notices and support follow-ups for up to 10 selected users.</span></button>
           </div>
         </section>
         <section className={styles.section}>
           <h2>Recipients</h2>
-          <div className={styles.choices}>{audienceChoices.filter(audience=>document.mode==="marketing" || audience.id==="specific").map(audience=><button type="button" key={audience.id} aria-pressed={document.audience===audience.id} className={styles.choice} onClick={()=>{
-            if (document.audience!==audience.id) patch({audience:audience.id,recipients:[]});
-          }}><Users size={19} aria-hidden="true"/><strong>{audience.label}</strong><span>{audience.description}</span>{document.audience===audience.id && <Check className={styles.check} size={16} aria-hidden="true"/>}</button>)}</div>
+          {document.mode==="marketing" && <label>Send to
+            <select value={document.audience} onChange={event=>patch({audience:event.target.value as EmailDocument["audience"],recipients:[]})}>
+              {audienceChoices.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+            <small>{audienceChoices.find(item=>item.id===document.audience)?.description}</small>
+          </label>}
           {document.audience==="specific" && <label><span>Account emails or IDs, one per line <span className="required-mark" aria-hidden="true">*</span></span><textarea rows={4} required value={document.recipients.join("\n")} onChange={event=>patch({recipients:event.target.value.split("\n")})}/></label>}
-          {(document.mode==="transactional" || document.audience==="instructors") && <div>
-            <button type="button" className="button button-secondary" onClick={()=>void selectApprovedInstructors()}>Select approved instructors for an account notice</button>
-            {nextInstructorOffset !== null && <button type="button" className="button button-secondary" onClick={()=>void selectApprovedInstructors(nextInstructorOffset)}>Select next group</button>}
-            {instructorSelection && <p className={instructorSelection.error ? styles.error : styles.notice} role={instructorSelection.error ? "alert" : "status"}>{instructorSelection.text}</p>}
-            <p className={styles.hint}>Use this for teaching access updates, such as when instructors can start creating courses. Announcements require marketing opt-in.</p>
-          </div>}
+          {document.mode==="transactional" && <p>For launch news, choose Announcement and select Instructors.</p>}
+          {availability && <div><p className={styles.error} role="status">{availability}</p><button type="button" className="button button-secondary" onClick={()=>void refreshHistory()}>Check again</button></div>}
         </section>
         <section className={styles.section}>
-          <h2>Email</h2>
-          <label><span>Subject <span className="required-mark" aria-hidden="true">*</span></span><input value={document.subject} minLength={3} maxLength={160} required placeholder="Your email subject" onChange={event=>patch({subject:event.target.value})}/></label>
-          <label htmlFor="learning-email-body">Message <span className="required-mark" aria-hidden="true">*</span></label>
-          <div className={styles.editor}>
-            <div className={styles.toolbar} role="group" aria-label="Message formatting">
-              <button type="button" aria-label="Add bold text" onClick={()=>format("**")}><Bold size={17}/></button>
-              <button type="button" aria-label="Add italic text" onClick={()=>format("_")}><Italic size={17}/></button>
-              <button type="button" aria-label="Add list item" onClick={()=>format("\n- ","")}><List size={18}/></button>
-            </div>
-            <textarea id="learning-email-body" ref={messageRef} value={document.message} rows={8} minLength={10} maxLength={4000} required placeholder="Write your message…" onChange={event=>patch({message:event.target.value})}/>
+          <h2>Email content</h2>
+          <p>Write the message exactly how users should receive it.</p>
+          <div className={styles.fields}>
+            <label>Subject<input value={document.subject} minLength={3} maxLength={160} required placeholder="Your Growvelt account update" onChange={event=>patch({subject:event.target.value})}/></label>
+            <label>Email headline (optional)<input value={document.headline} maxLength={160} placeholder="We resolved your account issue" onChange={event=>patch({headline:event.target.value})}/></label>
           </div>
+          <strong>Message</strong>
+          {composerReady && <EmailEditor message={document.message} rich={document.rich} disabled={busy || sendLocked} change={(message,rich)=>patch({message,rich})}/>}
           <details className={styles.optional}>
             <summary>Optional email details</summary>
             <label>Sign-off<textarea rows={2} value={document.signOff ?? ""} maxLength={240} placeholder={"Warm regards,\nGrowvelt Team"} onChange={event=>patch({signOff:event.target.value})}/><small>The sign-off appears after the button. Add it here if it isn’t already in the message.</small></label>
-            <label>Headline<input value={document.headline} maxLength={160} onChange={event=>patch({headline:event.target.value})}/></label>
-            <label className={styles.checkbox}><input type="checkbox" checked={document.personalized} onChange={event=>patch({personalized:event.target.checked})}/><span>Greet recipients by first name</span></label>
+            {document.mode==="transactional" ? <label className={styles.checkbox}><input type="checkbox" checked={document.personalized} onChange={event=>patch({personalized:event.target.checked})}/><span>Greet recipients by first name</span></label> : <small>Announcements use “Hello there” for every recipient.</small>}
             <div className={styles.fields}><label>Button text<input value={document.buttonText} maxLength={60} placeholder="Explore courses" onChange={event=>patch({buttonText:event.target.value})}/></label><label>Button link<input type="url" value={document.buttonUrl} maxLength={1000} placeholder="https://www.growvelt.com/explore" onChange={event=>patch({buttonUrl:event.target.value})}/></label></div>
           </details>
         </section>
@@ -354,8 +333,9 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
         {!error && data && !data.deliveryEnabled && <p className={styles.hint}>Email sending is unavailable until provider setup is complete.</p>}
         {!error && data?.deliveryEnabled && !configured && <p className={styles.hint}>Choose a configured sender to continue.</p>}
         <div className={styles.actions}>
+          {!sendLocked && <button type="button" className="button button-secondary" disabled={busy} onClick={()=>void prepareSend(true)}>Save draft</button>}
           {sendLocked ? <button type="button" className="button button-secondary" disabled={busy} onClick={newDraft}>New email</button>
-            : <button type="submit" className="button button-primary" disabled={busy || !canSend}><Send size={17} aria-hidden="true"/>{busy ? "Working…" : "Send email"}</button>}
+            : <button type="submit" className="button button-primary" disabled={busy || !canSend || !!availability}><Send size={17} aria-hidden="true"/>{busy ? "Working…" : "Review email"}</button>}
         </div>
       </div>
     </form>

@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 const require=createRequire(import.meta.url),cache=new Map();
-function load(file){if(cache.has(file))return cache.get(file);const mod={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:mod.exports,URL,require:id=>id==='server-only'?{}:['./email-markdown','./email-dark-compatibility','./growvelt-email-template','./email-center-legacy'].includes(id)?load('app/lib/email/'+id.slice(2)+'.ts'):id.endsWith('site-urls.mjs')?{learningAbsoluteUrl:path=>'https://www.growvelt.com'+path}:require(id)});cache.set(file,mod.exports);return mod.exports;}
+function load(file){if(cache.has(file))return cache.get(file);const mod={exports:{}};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:mod.exports,URL,require:id=>id==='server-only'?{}:['./email-rich','./email-markdown','./email-dark-compatibility','./growvelt-email-template','./email-center-legacy'].includes(id)?load('app/lib/email/'+id.slice(2)+'.ts'):id.endsWith('site-urls.mjs')?{learningAbsoluteUrl:path=>'https://www.growvelt.com'+path}:require(id)});cache.set(file,mod.exports);return mod.exports;}
 const core=load('app/lib/email/email-center.ts'),authorization=load('app/lib/email/email-center-authorization.ts'),render=load('app/lib/email/email-center-render.ts').renderEmailCenterMessage;
 const base={...core.emptyEmailDocument,subject:'Learning news',message:'Hello **learners**.\n\n- A new course\n- Your next lesson'};
 for(const email of authorization.emailOperators)assert.equal(authorization.isEmailOperator({email,email_confirmed_at:'2026-10-22'}),true);
@@ -36,3 +36,19 @@ claimed=false;await deliverEmailCenterOperation(store,async()=>{throw new Error(
 claimed=false;await assert.rejects(deliverEmailCenterOperation({...store,checkpoint:async()=>{throw new Error('database unavailable');}},async()=>({id:'accepted-fixture'}),'learning-center-write',true),/database unavailable/);
 assert.equal(claimed,true,'persistence failure retains claim instead of retrying provider');
 console.log('PASS email-center validation, two confirmed operators, escaped branded formatting/preview, safe CTA, consent classification, disabled-by-default delivery, duplicate claims, budget denial, uncertain response and persistence failure. Provider/store fixtures only.');
+
+const styled = {...withButton,message:"Welcome instructors!\n\nBest regards,\nTeam",rich:[
+  {insert:"Welcome ",attributes:{bold:true,color:"#7733aa"}},
+  {insert:"instructors!",attributes:{underline:true}},
+  {insert:"\n\nBest regards,\nTeam\n"}
+]};
+const richHtml=render(core.parseEmailDocument(styled));
+assert.match(richHtml,/<strong>.*Welcome .*<\/strong><u>instructors!<\/u>/);
+assert.match(richHtml,/Create your first course[\s\S]*Best regards/);
+assert.throws(()=>core.parseEmailDocument({...styled, message:"Different body"}));
+for(const link of ["javascript:alert(1)","https://growvelt.com.invalid","data:text/html,test"]) {
+  assert.throws(()=>core.parseEmailDocument({...styled,rich:[{insert:styled.message,attributes:{link}}]}));
+}
+const unsafe="<script>bad()</script>";
+assert.doesNotMatch(render(core.parseEmailDocument({...base,message:unsafe,rich:[{insert:unsafe,attributes:{color:"red;display:none"}}]})),/<script>|red;display:none/);
+console.log("PASS rich formatting, sign-off placement, unsafe links, injection and plain-text consistency");

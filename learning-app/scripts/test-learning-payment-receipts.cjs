@@ -65,6 +65,7 @@ const origin = "https://www.growvelt.com";
 const template = load("../app/lib/email/growvelt-email-template.ts", {
   "server-only": {},
   "../site-urls.mjs": { learningAbsoluteUrl: (path) => origin + path },
+  "./email-rich": {},
   "./email-markdown": {},
   "./email-dark-compatibility": { prepareMobileDarkEmailHtml: (html) => html },
 });

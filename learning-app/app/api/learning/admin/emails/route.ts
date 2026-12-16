@@ -33,11 +33,12 @@ export async function GET(request: Request) {
     }
   }
   const admin = createAdminClient();
-  const [drafts,legacy,operations,attempts] = await Promise.all([
+  const [drafts,legacy,operations,attempts,availability] = await Promise.all([
     admin.from("learning_email_center_drafts").select("id,document,revision,status,created_at,updated_at,reviewed_at").order("updated_at",{ascending:false}).limit(30),
     admin.from("learning_email_campaigns").select("id,subject,status,sent_count,failed_count,created_at").order("created_at",{ascending:false}).limit(10),
     admin.from("learning_email_broadcast_operations").select("draft_id,revision,phase,provider_status,updated_at").order("updated_at",{ascending:false}).limit(30),
     admin.from("learning_email_center_attempts").select("draft_id,target_key,state,checked_at").order("claimed_at",{ascending:false}).limit(100),
+    admin.rpc("learning_email_availability"),
   ]);
   if (drafts.error) return json({error:"The Email Center upgrade needs its approved Growvelt database migration. Existing campaigns are preserved.",setupRequired:true},503);
   const release = emailCenterRelease();
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
     const updatedAt = Date.parse(operation.updated_at);
     return !Number.isFinite(updatedAt) || updatedAt > cutoff;
   });
-  return json({drafts:drafts.data ?? [],legacy:legacy.error ? [] : legacy.data ?? [],
+  return json({accountAvailable:availability.data?.accountAvailable,instructorOptIn:availability.data?.instructorOptIn,drafts:drafts.data ?? [],legacy:legacy.error ? [] : legacy.data ?? [],
     senders:senderChoices.map(sender=>({id:sender.id,configured:!!emailCenterSenderAddress(sender)})),
     operations:visibleOperations,attempts:attempts.error ? [] : attempts.data ?? [],
     recoveryEnabled:release.enabled || process.env.LEARNING_EMAIL_CENTER_RECOVERY === "enabled",
@@ -64,20 +65,6 @@ export async function POST(request: Request) {
   let input: Record<string,unknown>;
   try { input = await readBoundedJsonObject(request,32*1024); }
   catch (error) { return json({error:"Check the request fields."},error instanceof JsonBodyError ? error.status : 400); }
-  if (input.action === "select-approved-instructors") {
-    const offset = input.offset ?? 0;
-    if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) {
-      return json({error:"Choose a valid instructor group."},400);
-    }
-    const {data, error} = await createAdminClient().from("instructor_profiles")
-      .select("user_id").eq("approval_status", "approved").order("user_id").range(offset, offset + 10);
-    if (error) return json({error:"Approved instructors could not be loaded. Try again."},503);
-    if (!data.length) return json({error:"There are no approved instructors to select."},400);
-    return json({
-      recipients:data.slice(0, 10).map(instructor => instructor.user_id),
-      nextOffset:data.length > 10 ? offset + 10 : null,
-    });
-  }
   // No fallback to the old per-recipient marketing sender.
   if (["send","prepare-broadcast","dispatch-broadcast","reconcile-broadcast","cancel-broadcast","release-review","approve-release","sync-consent"].includes(String(input.action))) {
     const recoveryAction=["reconcile-broadcast","cancel-broadcast"].includes(String(input.action));
@@ -104,7 +91,7 @@ export async function POST(request: Request) {
           if (error) return json({error:"The account email quota could not be checked. No email was sent."},503);
           if (!policy?.approved_until || Date.parse(policy.approved_until) <= Date.now()
             || policy.daily_limit < review.targets.length || policy.monthly_limit < review.targets.length) {
-            return json({error:"There is no active account email quota for this recipient group. Your draft is saved. No email was sent."},409);
+            return json({error:"The account notice quota is inactive or too small. For launch news, choose Announcement and Instructors. Your draft is saved. No email was sent."},409);
           }
         }
       }
@@ -138,6 +125,15 @@ export async function POST(request: Request) {
   if (input.action === "review") {
     if (typeof input.id !== "string" || !emailUuid.test(input.id) || !Number.isSafeInteger(input.revision) || Number(input.revision)<1) return json({error:"Save a draft before reviewing."},400);
     const {data,error} = await createAdminClient().rpc("review_learning_email_center_draft",{p_actor:actor.id,p_id:input.id,p_revision:input.revision});
+    if (error?.code==="22023") {
+      const admin=createAdminClient();
+      const draft=await admin.from("learning_email_center_drafts").select("document").eq("id",input.id).maybeSingle();
+      const doc=draft.data?.document;
+      if (doc?.mode==="marketing" && doc.audience==="instructors") {
+        const status=await admin.rpc("learning_email_availability");
+        if (status.data?.instructorOptIn===false) return json({error:"No approved instructors with confirmed emails have opted in to announcements. Draft saved. No email was sent."},400);
+      }
+    }
     if (error) return json({error:["PT409","40001"].includes(error.code) ? "This draft changed. Reload and review again." : error.code === "22023" ? "No eligible recipients, unknown selected accounts, or recipient limit exceeded. Marketing requires explicit marketing opt-in." : "Recipients could not be checked. No messages were sent."},["PT409","40001"].includes(error.code) ? 409 : error.code === "22023" ? 400 : 503);
     return json(data);
   }

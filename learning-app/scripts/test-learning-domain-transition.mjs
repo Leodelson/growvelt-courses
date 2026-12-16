@@ -219,7 +219,7 @@ assert.equal((await welcomeHandler.POST(welcomeRequest(urls.futureLearningOrigin
 assert.deepEqual(welcomeDeliveries, [["fake-user", urls.futureLearningOrigin]], "forwarded Learning welcome email uses the public domain");
 
 // Render the actual app email template without server-only effects or sending email.
-const template = load("../app/lib/email/growvelt-email-template.ts", { "server-only": {}, "../site-urls.mjs": boundUrls, "./email-markdown": load("../app/lib/email/email-markdown.ts"), "./email-dark-compatibility": load("../app/lib/email/email-dark-compatibility.ts") });
+const template = load("../app/lib/email/growvelt-email-template.ts", { "server-only": {}, "../site-urls.mjs": boundUrls, "./email-rich": load("../app/lib/email/email-rich.ts"), "./email-markdown": load("../app/lib/email/email-markdown.ts"), "./email-dark-compatibility": load("../app/lib/email/email-dark-compatibility.ts") });
 const html = template.renderGrowveltEmail({ greeting: "Test <person>", title: "Account", paragraphs: ["Example"], reason: "Test only", baseUrl: "https://evil.invalid" });
 assert.ok(html.includes("https://www.growvelt.com/logo/growvelt-wordmark-purple-20261019.png"));
 assert.ok(html.includes("https://www.growvelt.com/privacy-policy"));
