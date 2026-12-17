@@ -45,7 +45,7 @@ export async function GET(request: Request, { params }: Context) {
   let { data, error } = await resourcesQuery;
   if (error && lessonId === null) {
     const legacyQuery = await access.admin!.from("learning_course_resources").select("id,file_name,file_size,created_at,storage_path").eq("course_id", courseId).order("created_at", { ascending: false });
-    data = legacyQuery.data;
+    data = legacyQuery.data?.map(resource => ({ ...resource, display_title: null, lesson_id: null })) ?? null;
     error = legacyQuery.error;
   }
   if (error) return NextResponse.json({ error: "Course materials are temporarily unavailable." }, { status: 503, headers: noStore });

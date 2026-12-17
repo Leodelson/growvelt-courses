@@ -33,7 +33,6 @@ const paths: Record<Exclude<IconName, "course-qa" | "subscriptions">, React.Reac
   camera: <><path d="M4 8h3l1.4-2h7.2L17 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="14" r="3.2" /></>,
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 12h18M10 12v2h4v-2" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
-  "course-qa": <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12" /><path d="M16 3h.01M20 5h.01M15 8h.01" /><path d="M14 3h7v7h-7z" /></>,
 };
 
 export function LearningIcon({ name, size = 20 }: { name: IconName; size?: number }) {
