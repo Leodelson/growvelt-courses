@@ -47,3 +47,19 @@ for (const scenario of ["accepted","rejected","timeout","schedule-error","missin
   assert.doesNotMatch(JSON.stringify(logs),/private@example|fixture-secret|192\.0\.2\.1|Example City|private fixture email|sensitive/);
 }
 console.log("PASS real login-email recovery: deferred delivery, recipient/idempotency scope, provider rejection/timeout and scheduling failure do not escape, missing configuration/email skips, and logs exclude fixture PII/secrets. Provider acceptance is not inbox delivery; no network used.");
+
+const workerText = readFileSync(new URL("../cloudflare-worker.mjs", import.meta.url), "utf8");
+const worker = vm.runInNewContext(workerText.replace(/^import .*$/gm, "").replace("export default", "const handler =") + "\nhandler", {
+  URL, Request, app: { fetch: request => request.headers },
+});
+const locations = {};
+vm.runInNewContext(compiled, { exports: locations, require: () => ({}), Intl });
+for (const path of ["/auth/learning/callback", "/auth/callback", "/api/auth/login-activity", "/api/learning/auth/login-activity/"]) {
+  const request = new Request("https://example.org" + path, {headers:{"x-vercel-ip-city":"Untrusted"}});
+  request.cf = {city:"Lagos",region:"Lagos",country:"NG"};
+  assert.equal(locations.loginLocation(await worker.fetch(request)), "Lagos, Nigeria");
+}
+assert.equal(locations.loginLocation(new Headers({"cf-ipcountry":"NG"})), "Nigeria");
+assert.equal(locations.loginLocation(new Headers({"cf-ipcountry":"XX"})), "");
+assert.equal(locations.loginLocation(new Headers()), "");
+console.log("PASS login area, aliases, country fallback and missing data");

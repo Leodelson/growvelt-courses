@@ -14,13 +14,13 @@ function cleanHeaderValue(value: string | null, maxLength = 120) {
   }
 }
 
-function loginLocation(headers: Headers) {
+export function loginLocation(headers: Headers) {
   const city = cleanHeaderValue(headers.get("x-vercel-ip-city"), 60);
   const region = cleanHeaderValue(headers.get("x-vercel-ip-country-region"), 60);
-  const countryCode = headers.get("x-vercel-ip-country")?.toUpperCase() ?? "";
+  const countryCode = (headers.get("x-vercel-ip-country") || headers.get("cf-ipcountry"))?.toUpperCase() ?? "";
   let country = "";
 
-  if (/^[A-Z]{2}$/.test(countryCode)) {
+  if (/^[A-Z]{2}$/.test(countryCode) && countryCode !== "XX" && countryCode !== "ZZ") {
     try {
       country = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode) ?? countryCode;
     } catch {
@@ -28,7 +28,7 @@ function loginLocation(headers: Headers) {
     }
   }
 
-  return [city, region, country].filter(Boolean).join(", ") || "Location unavailable";
+  return [...new Set([city, region, country].filter(Boolean))].join(", ");
 }
 
 function loginIpAddress(headers: Headers) {
@@ -42,6 +42,7 @@ function getGreeting(user: User) {
 }
 
 function makeLoginEmailHtml(user: User, headers: Headers, signInAt: string, browser: string, device: string) {
+  const area = loginLocation(headers);
   const time = new Date(signInAt);
   const timeFormatter = new Intl.DateTimeFormat("en-NG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" });
   const dateFormatter = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" });
@@ -52,7 +53,7 @@ function makeLoginEmailHtml(user: User, headers: Headers, signInAt: string, brow
     title: "New login to your Growvelt account",
     paragraphs: ["We noticed a new sign-in to your Growvelt account. Here are the details.", "If this was you, no action is needed. If you do not recognize this sign-in, reset your password and contact Growvelt Support."],
     details: [
-      { label: "Location", value: loginLocation(headers) },
+      ...(area ? [{ label: "Approximate location", value: area }] : []),
       { label: "Device", value: `${browser} on ${device}` },
       { label: "IP address", value: loginIpAddress(headers) },
       { label: "Time (WAT)", value: `${timeFormatter.format(time)} WAT` },

@@ -1,3 +1,4 @@
+import { CertificateDesigner } from "@/app/components/instructor/certificate-designer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseDraftForm } from "@/app/components/instructor/course-draft-form";
@@ -102,6 +103,7 @@ export default async function DashboardInstructorCourseEditorPage({ params, sear
         </>
       )}
 
+      {((draft && step === "cover") || course.status === "published") && <CertificateDesigner key={course.course_id} courseId={course.course_id} title={course.title} />}
       {step === "cover" && (
         <CourseVideoCoverUpload
           courseId={course.course_id}

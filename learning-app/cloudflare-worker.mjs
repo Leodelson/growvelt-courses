@@ -8,12 +8,12 @@ const heroPath = "/videos/growvelt-learning-reel-v1.mp4";
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/auth/login-activity" || pathname === "/auth/callback") {
+    if (["/api/auth/login-activity", "/api/learning/auth/login-activity", "/auth/callback", "/auth/learning/callback"].includes(pathname.replace(/\/$/, ""))) {
       const loginRequest = new Request(request);
-      const country = request.cf?.country;
+      const country = request.cf?.country ?? request.headers.get("cf-ipcountry");
       for (const [header, value] of [
         ["x-vercel-ip-city", request.cf?.city],
-        ["x-vercel-ip-country-region", request.cf?.region],
+        ["x-vercel-ip-country-region", request.cf?.region || request.cf?.regionCode],
         ["x-vercel-ip-country", /^[A-Z]{2}$/.test(country ?? "") && country !== "XX" ? country : null],
       ]) {
         loginRequest.headers.delete(header);

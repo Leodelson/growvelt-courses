@@ -2,7 +2,7 @@ import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getSafeSupabaseError } from "@/app/lib/supabase/logging";
-import { scheduleLearningLoginActivityEmail } from "@/app/lib/email/login-activity";
+import { loginLocation, scheduleLearningLoginActivityEmail } from "@/app/lib/email/login-activity";
 
 function deviceDetails(userAgent: string) {
   const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent) ? "Tablet" : /Mobile|iPhone|Android/i.test(userAgent) ? "Mobile" : "Desktop";
@@ -29,8 +29,9 @@ export async function recordLearningSignIn(user: User, headers: Headers, verifie
     throw error;
   }
   const details = deviceDetails(headers.get("user-agent") ?? "");
-  const rawCountry = headers.get("x-vercel-ip-country") ?? "";
-  const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null;
+  const rawCountry = headers.get("x-vercel-ip-country") || headers.get("cf-ipcountry") || "";
+  const area = loginLocation(headers);
+  const country = /^[A-Z]{2}$/.test(rawCountry) && !["XX", "ZZ"].includes(rawCountry) ? rawCountry : null;
   const { error, status } = await admin.from("learning_login_activity").insert({
     user_id: user.id, sign_in_at: signInAt, ...details, country,
   });
@@ -46,7 +47,7 @@ export async function recordLearningSignIn(user: User, headers: Headers, verifie
     user_id: user.id,
     kind: "login",
     title: "New sign-in to your Growvelt account",
-    body: `${details.browser} on ${details.device}${country ? ` · ${country}` : ""}. If this wasn't you, reset your password in Settings.`,
+    body: `${details.browser} on ${details.device}${area ? ` · Near ${area}` : ""}. If this wasn't you, reset your password in Settings.`,
     href: "/dashboard/settings",
     source_key: `login:${signInAt}`,
   });
