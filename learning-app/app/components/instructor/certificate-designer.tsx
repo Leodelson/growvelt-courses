@@ -119,6 +119,8 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
           {([custom ? "artwork" : "frame", "logo", "signature"] as Field[]).map(key => <div key={key}>
             <strong>{fields[key]}</strong>
             {key === "frame" && <small>Optional. Upload a landscape image with a pattern around the edges. Only the outer edge will appear.</small>}
+            {key === "logo" && <small>Optional. Upload your logo or your organization’s logo. It will appear at the top of the certificate.</small>}
+            {key === "signature" && <small>Optional. Upload an image of your signature. It will appear above your name at the bottom of the certificate.</small>}
             <input hidden ref={el => { inputs.current[key] = el; }} type="file" accept="image/png,image/jpeg,image/webp" aria-label={fields[key]} onChange={event => {
               const file = event.target.files?.[0];
               event.target.value = "";
