@@ -9,7 +9,10 @@ export async function ownTestUsdOrder(reference: string, learner: string) {
     .eq("learner_id", learner).eq("reference", reference).maybeSingle();
   if (error || !data) return null;
   const captures = data.learning_test_usd_captures;
-  return { course: data.course_id, cents: Number(data.usd_cents), receipt: Array.isArray(captures) ? captures[0] : captures };
+  const receipt = Array.isArray(captures) ? captures[0] : captures;
+  const reconciliation = receipt ? await createAdminClient().from("learning_test_usd_reconciliation")
+    .select("status").eq("reference", reference).maybeSingle() : null;
+  return { course: data.course_id, cents: Number(data.usd_cents), receipt, status: reconciliation?.data?.status };
 }
 
 // Only for the isolated sandbox. Never trust an amount or status from the browser.

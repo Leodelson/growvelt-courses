@@ -22,7 +22,9 @@ export default async function PaystackCallbackPage({ searchParams }: { searchPar
       <h1>{order.receipt ? "USD test receipt" : "Checking test payment"}</h1>
       <p>Course #{order.course} · USD {(order.cents / 100).toFixed(2)}</p>
       <p style={{ overflowWrap: "anywhere" }}>Reference {reference}</p>
-      {order.receipt ? <p>Test enrollment confirmed on {new Date(order.receipt.paid_at).toLocaleDateString("en-US")}.</p>
+      {order.status === "reversed" ? <p>This test payment was reversed.</p>
+        : order.status === "disputed" ? <p>This test payment is under dispute.</p>
+        : order.receipt ? <p>Test payment confirmed on {new Date(order.receipt.paid_at).toLocaleDateString("en-US")}.</p>
         : <LearnerPaymentReturnCheck key={reference} complete={false} reference={reference} />}
       <p>Sandbox only. No real charge or course access.</p>
       <Link href="/dashboard/my-learning">My Courses</Link>
