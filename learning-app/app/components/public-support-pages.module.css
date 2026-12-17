@@ -35,13 +35,6 @@
 .heroActions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-top: 28px; }
 .heroActions :global(.button) { display: inline-flex; justify-content: center; gap: 12px; max-width: 100%; min-height: 50px; padding: 14px 20px; white-space: normal; line-height: 1.5; text-align: center; }
 .heroActions .helpLink { margin: 0; }
-.pathway { position: relative; min-width: 0; padding: 34px; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-sm); }
-.pathway h2 { margin: 0 0 28px; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: -.035em; }
-.pathway ol { display: grid; margin: 0; padding: 0; list-style: none; }
-.pathway li { display: flex; align-items: center; gap: 15px; padding: 18px 0; border-top: 1px solid var(--line); }
-.pathway li > span { display: grid; flex: 0 0 auto; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 13px; color: var(--purple); background: var(--purple-soft); }
-.pathway strong { min-width: 0; font-size: 15px; line-height: 1.6; font-weight: 600; }
-.pathway small { margin-left: auto; color: var(--muted); font-size: 11px; }
 .partner :global(.partner-introduction), .partner :global(.partner-process) { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; border: 0; }
 .partner :global(.partner-introduction) h2, .partner :global(.partner-process) h2, .partner :global(.partner-section-heading) h2 { max-width: 650px; margin: 0; font-size: clamp(28px, 3vw, 38px); font-weight: 650; letter-spacing: -.04em; line-height: 1.2; }
 .partner :global(.partner-introduction) > p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.9; }
@@ -115,8 +108,6 @@
   .about :global(.about-split-reverse) > img { order: 0; }
   .about :global(.about-team-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about :global(.about-final) { padding: 28px !important; }
-  .pathway { padding: 28px; }
-  .pathway h2 { font-size: 25px; }
   .partner :global(.partner-type-grid) article { padding: 24px; }
 }
 @media (max-width: 480px) {
@@ -132,3 +123,5 @@
   .about :global(.about-hero-card) { padding: 26px; }
   .heroActions { gap: 12px; align-items: flex-start; flex-direction: column; }
 }
+
+.partnerPhoto { display:block; width:100%; height:auto; aspect-ratio: 3 / 2; object-fit:cover; border-radius:clamp(18px, 3vw, 36px); }

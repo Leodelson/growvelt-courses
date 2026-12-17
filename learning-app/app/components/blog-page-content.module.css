@@ -1,0 +1,25 @@
+.journal { width:min(1100px,calc(100% - 40px)); margin:clamp(32px,6vw,86px) auto; color:var(--ink); overflow-wrap:anywhere }
+.journal h1 { margin:0; padding-bottom:24px; border-bottom:3px solid currentColor; font:normal clamp(42px,8vw,100px)/1.08 Georgia,serif; letter-spacing:-.065em }
+.lead, .journal summary { display:grid; grid-template-columns:20% minmax(0,1fr) auto; gap:18px; align-items:baseline }
+.lead { padding:clamp(32px,5vw,70px) 0 }
+.journal span { font-weight:650; color:var(--purple) }
+.journal h2 { font-size:clamp(21px,2.25vw,31px); letter-spacing:-.04em; line-height:1.2; margin:0 }
+.lead h2 { font:normal clamp(34px,5vw,62px)/1.05 Georgia,serif; max-width:20ch; letter-spacing:-.04em }
+.journal p { font-size:clamp(16px,1.6vw,19px); max-width:64ch; line-height:1.75; margin:1em 0 0 }
+.lead p:first-of-type { font-size:clamp(19px,2vw,24px); line-height:1.5 }
+.journal details { border-top:1px solid var(--line) }
+.journal summary { list-style:none; cursor:pointer; padding:26px 0 }
+.journal summary::-webkit-details-marker { display:none }
+.journal summary:hover h2 { color:var(--purple) }
+.journal details[open] svg { transform:rotate(45deg) }
+.journal details > div { padding:0 0 35px calc(20% + 18px) }
+.journal details p:first-child { margin:0 }
+.journal nav { display:flex; flex-wrap:wrap; gap:24px; border-top:1px solid var(--line); padding-top:38px }
+.journal nav a { display:inline-flex; gap:8px; color:var(--purple); font-weight:650 }
+@media(max-width:700px){
+  .lead { display:block }
+  .lead h2 { margin-top:12px }
+  .journal summary { grid-template-columns:minmax(0,1fr) auto; gap:10px }
+  .journal summary span { grid-column:1/-1 }
+  .journal details > div { padding-left:0 }
+}

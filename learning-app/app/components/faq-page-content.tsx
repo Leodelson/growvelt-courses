@@ -89,9 +89,89 @@ const content = {
   es: { eyebrow: "Centro de ayuda de Growvelt", title: "¿Preguntas sobre aprendizaje, carreras o cómo trabajar con Growvelt?", intro: "Comienza aquí para obtener respuestas directas sobre Growvelt y Growvelt Careers. Si tu pregunta no aparece, el equipo está listo para ayudarte.", contact: "Contáctanos", explore: "Explorar cursos", label: "Preguntas frecuentes", groups: [["Aprendizaje y certificados", [["¿Cómo encuentro un curso?", "Usa el catálogo de cursos publicados para buscar cursos actuales por título, tema, categoría, nivel y detalles de acceso."], ["¿Qué se necesita para obtener un certificado?", "Los certificados se emiten a partir de un registro de curso elegible y completado. Las actividades de texto y video deben completarse y los cuestionarios requeridos deben aprobarse."], ["¿Puedo verificar un certificado de Growvelt?", "Sí. Cada certificado emitido tiene un código público de verificación único y una página de verificación."], ["¿Puedo enseñar en Growvelt?", "Puedes solicitar enseñar y luego crear un borrador de curso para revisión una vez que se apruebe tu acceso de instructor."]]], ["Empleos y carreras", [["¿Dónde solicito empleos?", "Growvelt Careers es la experiencia de empleos. Úsala para explorar oportunidades actuales y seguir la ruta de solicitud para el puesto."], ["¿Completar un curso garantiza un empleo?", "No. El aprendizaje y los certificados demuestran formación completada, pero ningún curso o certificado garantiza una entrevista, oferta, salario, visa o resultado laboral."], ["¿Puede un empleador trabajar con Growvelt?", "Sí. Los empleadores pueden visitar Growvelt Careers para herramientas de empleo y contratación, o contactarnos sobre una colaboración de empleador o fuerza laboral."]]], ["Soporte y colaboraciones", [["¿Cómo contacto a Growvelt?", "Usa la página de contacto para soporte de cursos, preguntas de cuenta, empleos, herramientas de carrera, consultas de enseñanza o un mensaje general."], ["¿Qué tipos de colaboraciones considera Growvelt?", "Growvelt considera iniciativas de aprendizaje práctico, desarrollo de fuerza laboral, empleos y acceso de empleadores, académicas, sin fines de lucro, comunitarias y de desarrollo profesional."], ["¿Dónde obtengo soporte por WhatsApp?", "La página de contacto y el pie de página incluyen el canal actual de soporte por WhatsApp de Growvelt."]]]], },
 } as const;
 
+const partnershipAnswers = [
+  [
+    "Teaching, hiring and partnerships",
+    [
+      [
+        "Can I apply again after my instructor application was declined?",
+        "Sign in with the account you used to apply. Open your application, choose Edit and reapply, update your answers and submit them for another review."
+      ],
+      [
+        "What should I do while my instructor application is under review?",
+        "Check the application status in your account. You can prepare an outline and sample lesson while you wait. You only need to submit once."
+      ],
+      [
+        "Where can I post a job for learners or graduates?",
+        "Open Growvelt Careers and choose Post a job from the employer options. Include the location, responsibilities and how to apply. Manage applications in Careers."
+      ],
+      [
+        "Does completing a course submit a job application?",
+        "No. Find a vacancy on Growvelt Careers, read the requirements and apply separately. You can include a relevant project or certificate with your application."
+      ],
+      [
+        "Can my organization propose a workshop?",
+        "Open Partner with Growvelt and describe the audience, skills, timing and support you need. For staff access to courses, explore Team Training."
+      ]
+    ]
+  ],
+  [
+    "Enseignement, recrutement et partenariats",
+    [
+      [
+        "Puis-je postuler à nouveau après un refus ?",
+        "Ouvrez votre candidature avec le même compte. Modifiez vos réponses et soumettez à nouveau la candidature."
+      ],
+      [
+        "Que faire pendant l’examen de ma candidature ?",
+        "Consultez son statut dans votre compte et préparez votre plan de cours. Un seul envoi suffit."
+      ],
+      [
+        "Où publier une offre d’emploi ?",
+        "Sur Growvelt Careers, choisissez la publication d’une offre dans les options employeur. Précisez le lieu et les missions."
+      ],
+      [
+        "Terminer un cours envoie-t-il une candidature ?",
+        "Non. Choisissez une offre sur Growvelt Careers et postulez séparément."
+      ],
+      [
+        "Comment proposer un atelier ?",
+        "Sur la page des partenariats, décrivez le public, les compétences et les dates souhaitées."
+      ]
+    ]
+  ],
+  [
+    "Enseñanza, contratación y alianzas",
+    [
+      [
+        "¿Puedo volver a solicitar ser instructor tras un rechazo?",
+        "Abre la solicitud con la misma cuenta, edita las respuestas y vuelve a enviarla para su revisión."
+      ],
+      [
+        "¿Qué hago mientras revisan mi solicitud?",
+        "Consulta el estado en tu cuenta y prepara el temario. Basta con enviarla una vez."
+      ],
+      [
+        "¿Dónde publico una vacante?",
+        "En Growvelt Careers elige publicar una oferta en las opciones para empresas. Indica la ubicación y las funciones."
+      ],
+      [
+        "¿Terminar un curso envía una solicitud de empleo?",
+        "No. Busca una vacante en Growvelt Careers y postúlate por separado."
+      ],
+      [
+        "¿Cómo propongo un taller?",
+        "En la página de alianzas indica el público, las competencias y las fechas previstas."
+      ]
+    ]
+  ]
+] as const;
+
 const localizedContent = {
   ...content,
-  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups] },
+  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0]] },
+  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1]] },
+  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2]] },
 };
 
 const discoveryCopy = {
