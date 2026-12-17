@@ -1,15 +1,36 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import styles from "./usd-coming-soon.module.css";
 
 type Currency = "NGN" | "USD";
 const storageKey = "growvelt.learning.currency";
 let unsaved: Currency | undefined;
+const currencyCookie = "growvelt_learning_currency";
+const InitialCurrency = createContext<Currency | null>(null);
+
+export function LearningCurrencyProvider({ initialCurrency, children }: {
+  initialCurrency: Currency | null; children: ReactNode;
+}) {
+  return <InitialCurrency.Provider value={initialCurrency}>{children}</InitialCurrency.Provider>;
+}
+
+function readCookie(): Currency | null {
+  const value = document.cookie.split("; ").find(item => item.startsWith(currencyCookie + "="))?.split("=")[1];
+  return value === "USD" || value === "NGN" ? value : null;
+}
+
+function rememberCookie(value: Currency) {
+  try {
+    document.cookie = currencyCookie + "=" + value + "; Path=/dashboard; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+  } catch { /* Local storage remains available when cookies are blocked. */ }
+}
 
 function readCurrency(): Currency {
   if (unsaved) return unsaved;
   try {
+    const remembered = readCookie();
+    if (remembered) return remembered;
     return window.localStorage.getItem(storageKey) === "USD" ? "USD" : "NGN";
   } catch {
     return "NGN";
@@ -26,6 +47,7 @@ function subscribeCurrency(update: () => void) {
 }
 
 function saveCurrency(value: Currency) {
+  rememberCookie(value);
   try {
     window.localStorage.setItem(storageKey, value);
     unsaved = undefined;
@@ -36,7 +58,11 @@ function saveCurrency(value: Currency) {
 }
 
 export function useLearningCurrency() {
-  const currency = useSyncExternalStore(subscribeCurrency, readCurrency, (): Currency | null => null);
+  const initialCurrency = useContext(InitialCurrency);
+  const currency = useSyncExternalStore(subscribeCurrency, readCurrency, () => initialCurrency);
+  useEffect(() => {
+    if (currency && !readCookie()) rememberCookie(currency);
+  }, [currency]);
   return [currency, saveCurrency] as const;
 }
 
