@@ -6,7 +6,10 @@
   font-weight: 750;
 }
 
+.couponField select,
 .couponField input {
+  min-width: 0;
+  box-sizing: border-box;
   width: 100%;
   min-height: 48px;
   padding: 10px 13px;
@@ -17,6 +20,7 @@
   font: inherit;
 }
 
+.couponField select:focus-visible,
 .couponField input:focus-visible {
   border-color: var(--purple);
   outline: 3px solid color-mix(in srgb, var(--purple) 24%, transparent);

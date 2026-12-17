@@ -1,3 +1,4 @@
+import { ownTestUsdOrder, reconcileTestUsdOrder } from "@/app/lib/payments/test-usd-reconciliation";
 import { NextResponse } from "next/server";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
@@ -21,6 +22,10 @@ export async function POST(request: Request) {
 
   try {
     const configuration = getPaystackConfig(false);
+    if (configuration.mode === "test" && await ownTestUsdOrder(reference, user.id)) {
+      await reconcileTestUsdOrder(reference);
+      return NextResponse.json({ outcome: "sandbox_verified", message: "USD test payment verified." });
+    }
     const verified = await verifyPaystackTransaction(reference, configuration.mode);
     if (verified.status !== "success") {
       return NextResponse.json({ code: "pending", message: "Paystack has not confirmed a successful payment yet. No payment was repeated." }, { status: 409 });

@@ -11,7 +11,7 @@ export type InstructorEarning = {
   gross_amount_minor: number;
   platform_commission_minor: number;
   instructor_gross_minor: number;
-  currency: "NGN";
+  currency: "NGN" | "USD";
   earning_status: "held" | "available" | "reserved" | "paid" | "reversed" | "recoverable";
   available_at: string;
   released_at: string | null;

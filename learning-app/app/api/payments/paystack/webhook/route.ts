@@ -1,3 +1,4 @@
+import { reconcileTestUsdOrder } from "@/app/lib/payments/test-usd-reconciliation";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { digestPaystackPayload, getPaystackConfig, isPaystackCompanyReversalEvent, parsePaystackChargeSuccess, parsePaystackCompanyChargeSuccess, parsePaystackCompanyReversalNotice, parsePaystackDisputeEvent, parsePaystackRefundEvent, parsePaystackTestTransferEvent, parsePaystackTransferEvent, verifyPaystackCompanyTransaction, verifyPaystackLiveSubscriptionTransaction, verifyPaystackSignature, verifyPaystackTestSubscriptionTransaction, verifyPaystackTransaction } from "@/app/lib/payments/paystack";
@@ -286,6 +287,20 @@ export async function POST(request: Request) {
     payload = JSON.parse(rawBody) as unknown;
   } catch {
     return NextResponse.json({ code: "invalid_payload" }, { status: 400 });
+  }
+  if (config.mode === "test" && process.env.PAYMENTS_TEST_USD_CHECKOUT === "true"
+    && process.env.PAYMENTS_TEST_USD_PREVIEW === "true") {
+    const event = payload as { event?: unknown; data?: { currency?: unknown; reference?: unknown } } | null;
+    const ref = event?.data?.reference;
+    if (event?.event === "charge.success" && event.data?.currency === "USD"
+      && typeof ref === "string" && /^GL-[A-F0-9]{32}$/.test(ref)) {
+      try {
+        await reconcileTestUsdOrder(ref);
+        return NextResponse.json({ received: true });
+      } catch {
+        return NextResponse.json({ code: "sandbox_verification_pending" }, { status: 503 });
+      }
+    }
   }
   if (config.mode === "test" && canProcessTestSubscriptionEvents()) {
     const subscriptionEvent = parsePaystackTestSubscriptionWebhook(payload);

@@ -1,3 +1,4 @@
+import { ownTestUsdOrder } from "@/app/lib/payments/test-usd-reconciliation";
 import Link from "next/link";
 import { CompanyPaymentReturnCheck } from "@/app/components/company/payment-return-check";
 import { LearnerPaymentReturnCheck } from "@/app/components/payments/learner-payment-return-check";
@@ -15,6 +16,18 @@ export default async function PaystackCallbackPage({ searchParams }: { searchPar
   const reference = resolvePaystackCallbackReference(await searchParams);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (user && reference?.startsWith("GL-") && process.env.PAYSTACK_MODE?.trim() === "test") {
+    const order = await ownTestUsdOrder(reference, user.id);
+    if (order) return <main className="payment-callback-page"><section className="auth-card payment-callback-card">
+      <h1>{order.receipt ? "USD test receipt" : "Checking test payment"}</h1>
+      <p>Course #{order.course} · USD {(order.cents / 100).toFixed(2)}</p>
+      <p style={{ overflowWrap: "anywhere" }}>Reference {reference}</p>
+      {order.receipt ? <p>Test enrollment confirmed on {new Date(order.receipt.paid_at).toLocaleDateString("en-US")}.</p>
+        : <LearnerPaymentReturnCheck key={reference} complete={false} reference={reference} />}
+      <p>Sandbox only. No real charge or course access.</p>
+      <Link href="/dashboard/my-learning">My Courses</Link>
+    </section></main>;
+  }
   if (reference?.startsWith("GS-")) {
     const statusFunction = process.env.PAYSTACK_MODE === "live"
       ? "get_own_learning_live_subscription_payment_status"

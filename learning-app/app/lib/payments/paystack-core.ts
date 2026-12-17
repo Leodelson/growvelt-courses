@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { CheckoutCurrency } from "./currency-quote";
 
 export function isTrustedPaystackAuthorizationUrl(value: string) {
   try {
@@ -76,7 +77,7 @@ export type PaystackVerifiedTransaction =
       amountMinor: number;
       requestedAmountMinor: number;
       feesMinor: number | null;
-      currency: "NGN";
+      currency: CheckoutCurrency;
     })
   | (PaystackVerifiedTransactionBase & {
       status: Exclude<PaystackVerifiedTransactionStatus, "success">;
@@ -101,7 +102,8 @@ export type PaystackVerifiedTransactionParseResult =
 
 /**
  * Validate the identity and domain of every verification result. A successful
- * payment additionally requires complete, fee-consistent NGN amounts. Failed
+ * payment additionally requires complete, fee-consistent amounts in the
+ * expected order currency. Failed
  * or abandoned attempts do not require charge amounts to be usable in order
  * to safely release a stale checkout after the cooldown.
  */
@@ -109,6 +111,7 @@ export function parsePaystackVerifiedTransaction(
   data: Record<string, unknown>,
   reference: string,
   expectedDomain: PaystackDomain,
+  expectedCurrency: CheckoutCurrency = "NGN",
 ): PaystackVerifiedTransactionParseResult {
   if (data.reference !== reference) return { ok: false, reason: "reference_mismatch" };
   if (data.domain !== expectedDomain) return { ok: false, reason: "domain_mismatch" };
@@ -131,7 +134,7 @@ export function parsePaystackVerifiedTransaction(
   const paidAt = typeof data.paid_at === "string" ? data.paid_at : null;
 
   if (status === "success") {
-    if (data.currency !== "NGN") return { ok: false, reason: "success_currency_mismatch" };
+    if (data.currency !== expectedCurrency) return { ok: false, reason: "success_currency_mismatch" };
     const amounts = parsePaystackVerifiedAmounts(data);
     if (!amounts) return { ok: false, reason: "success_amount_mismatch" };
     return {
@@ -140,7 +143,7 @@ export function parsePaystackVerifiedTransaction(
         reference,
         transactionId,
         ...amounts,
-        currency: "NGN",
+        currency: expectedCurrency,
         domain: expectedDomain,
         status,
         paidAt,

@@ -7,6 +7,7 @@ import { verifyCompanyLiveTransferEvidence } from "@/app/lib/payments/company-tr
 import type { CompanySettlementLookup } from "@/app/lib/payments/company-settlement-core";
 import type { CompanyLiveTransferLookup } from "@/app/lib/payments/company-transfer-core";
 import type { PaystackDomain } from "@/app/lib/payments/paystack-core";
+import type { CheckoutCurrency } from "@/app/lib/payments/currency-quote";
 
 export {
   classifyPaystackCheckoutRecovery,
@@ -60,11 +61,30 @@ export function requirePaystackLiveRefundsEnabled() {
   return config;
 }
 
-export async function initializePaystackTestTransaction(input: { email: string; amountMinor: number; reference: string; callbackUrl: string }) {
+type PaystackCourseCheckout = {
+  email: string;
+  amountMinor: number;
+  reference: string;
+  callbackUrl: string;
+  currency?: CheckoutCurrency;
+};
+
+function courseCheckoutCurrency(input: PaystackCourseCheckout, mode: PaystackDomain) {
+  const currency = input.currency ?? "NGN";
+  if (currency !== "NGN" && currency !== "USD") throw new Error("Unsupported checkout currency.");
+  if (currency === "USD") {
+    if (mode === "live") throw new Error("Live USD checkout is not enabled.");
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 200) throw new Error("Invalid USD checkout amount.");
+  }
+  return currency;
+}
+
+export async function initializePaystackTestTransaction(input: PaystackCourseCheckout) {
   const { secretKey } = getPaystackTestConfig(true);
+  const currency = courseCheckoutCurrency(input, "test");
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" }, cache: "no-store",
-    body: JSON.stringify({ email: input.email, amount: String(input.amountMinor), currency: "NGN", reference: input.reference, callback_url: input.callbackUrl, metadata: { product: "growvelt_learning", order_reference: input.reference, environment: "test" } }),
+    body: JSON.stringify({ email: input.email, amount: String(input.amountMinor), currency, reference: input.reference, callback_url: input.callbackUrl, metadata: { product: "growvelt_learning", order_reference: input.reference, environment: "test" } }),
     signal: AbortSignal.timeout(15000),
   });
   const result = await response.json().catch(() => null) as { status?: unknown; message?: unknown; data?: { authorization_url?: unknown; reference?: unknown } } | null;
@@ -73,11 +93,12 @@ export async function initializePaystackTestTransaction(input: { email: string; 
   return { authorizationUrl };
 }
 
-export async function initializePaystackLiveTransaction(input: { email: string; amountMinor: number; reference: string; callbackUrl: string }) {
+export async function initializePaystackLiveTransaction(input: PaystackCourseCheckout) {
   const { secretKey } = getPaystackLiveConfig(true);
+  const currency = courseCheckoutCurrency(input, "live");
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" }, cache: "no-store",
-    body: JSON.stringify({ email: input.email, amount: String(input.amountMinor), currency: "NGN", reference: input.reference, callback_url: input.callbackUrl, metadata: { product: "growvelt_learning", order_reference: input.reference, environment: "live" } }),
+    body: JSON.stringify({ email: input.email, amount: String(input.amountMinor), currency, reference: input.reference, callback_url: input.callbackUrl, metadata: { product: "growvelt_learning", order_reference: input.reference, environment: "live" } }),
     signal: AbortSignal.timeout(15000),
   });
   const result = await response.json().catch(() => null) as { status?: unknown; message?: unknown; data?: { authorization_url?: unknown; reference?: unknown } } | null;
@@ -275,7 +296,7 @@ export function verifyPaystackCompanyDispute(input: CompanyReversalLookup) {
   return fetchCompanyReversalRecord("dispute", input);
 }
 
-export async function verifyPaystackTransaction(reference: string, expectedDomain: PaystackDomain) {
+export async function verifyPaystackTransaction(reference: string, expectedDomain: PaystackDomain, expectedCurrency: CheckoutCurrency = "NGN") {
   if (!/^GL-[A-F0-9]{32}$/.test(reference)) throw new Error("Invalid Growvelt payment reference.");
   const config = getPaystackConfig(false);
   if (config.mode !== expectedDomain) throw new Error("Paystack environment does not match this payment.");
@@ -287,7 +308,7 @@ export async function verifyPaystackTransaction(reference: string, expectedDomai
   if (!response.ok || result?.status !== true || !data) {
     throw new Error("Paystack verification response was inconclusive.");
   }
-  const parsed = parsePaystackVerifiedTransaction(data, reference, expectedDomain);
+  const parsed = parsePaystackVerifiedTransaction(data, reference, expectedDomain, expectedCurrency);
   if (!parsed.ok) {
     // Keep only a stable reason code in logs; the provider message can be
     // misleading (for example, “Verification successful” on invalid data).

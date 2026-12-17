@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { quoteCoursePrice } from "@/app/lib/payments/currency-quote";
+import { getUsdReferenceRate } from "@/app/lib/payments/usd-reference-rate";
 import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
@@ -150,11 +152,22 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.id || !user.email) return NextResponse.json({ code: "not_signed_in", message: "Sign in before purchasing this course." }, { status: 401 });
-  let body: { courseId?: unknown; couponCode?: unknown; checkoutKey?: unknown };
+  let body: { courseId?: unknown; couponCode?: unknown; checkoutKey?: unknown; currency?: unknown; previewOnly?: unknown; usdCents?: unknown; expiresAt?: unknown };
   try { body = await readBoundedJsonObject(request, 4096); }
   catch (error) { return NextResponse.json({ code: "invalid_checkout", message: "Checkout details are invalid." }, { status: error instanceof JsonBodyError ? error.status : 400, headers: { "Cache-Control": "private, no-store" } }); }
   if (!Number.isSafeInteger(body?.courseId) || Number(body?.courseId) <= 0) return NextResponse.json({ code: "invalid_course", message: "Choose a valid course." }, { status: 400 });
   const courseId = Number(body?.courseId);
+  if (body.currency === "USD" && (process.env.NODE_ENV === "production" || configuration.mode !== "test"
+    || process.env.PAYMENTS_TEST_USD_PREVIEW !== "true" || (body.previewOnly !== true && process.env.PAYMENTS_TEST_USD_CHECKOUT !== "true"))) {
+    return NextResponse.json({ code: "currency_unavailable", message: "Coming soon" }, { status: 409 });
+  }
+  const previewUsd = body.previewOnly === true && body.currency === "USD"
+    && configuration.mode === "test" && process.env.PAYMENTS_TEST_USD_PREVIEW === "true";
+  const usdTest = body.currency === "USD" && body.previewOnly === undefined && configuration.mode === "test"
+    && process.env.PAYMENTS_TEST_USD_PREVIEW === "true" && process.env.PAYMENTS_TEST_USD_CHECKOUT === "true";
+  if (!previewUsd && !usdTest && (body.previewOnly !== undefined || (body.currency !== undefined && body.currency !== "NGN"))) {
+    return NextResponse.json({ code: "currency_unavailable", message: "This checkout currency is unavailable." }, { status: 400 });
+  }
   if (configuration.mode === "live" && !isLiveLearnerCheckoutInScope(process.env.PAYMENTS_LIVE_LEARNER_CHECKOUT_SCOPE, user.id, courseId)) {
     return NextResponse.json({ code: "checkout_disabled", message: "Paid checkout is not available." }, { status: 503 });
   }
@@ -179,6 +192,44 @@ export async function POST(request: Request) {
     }
   }
   const admin = createAdminClient();
+  if (usdTest) {
+    const rejected = () => NextResponse.json({ message: "Check your test order or refresh the USD quote." }, {status: 409});
+    if (couponCode || !Number.isSafeInteger(body.usdCents) || typeof body.expiresAt !== "string"
+      || !(Date.parse(body.expiresAt) > Date.now())) return rejected();
+    const { data: order, error } = await admin.rpc("reserve_learning_test_usd_order", {
+      p_learner: user.id, p_course: courseId, p_cents: body.usdCents, p_expiry: body.expiresAt,
+    }).single<{ reference: string; usd_cents: number; expires_at: string }>();
+    if (error || !order || Number(order.usd_cents) !== body.usdCents || Date.parse(order.expires_at) <= Date.now()) return rejected();
+    try {
+      const callback = new URL(configuration.callbackUrl);
+      callback.searchParams.set("reference", order.reference);
+      const initialized = await initializePaystackTestTransaction({
+        email: user.email, amountMinor: Number(order.usd_cents), currency: "USD",
+        reference: order.reference, callbackUrl: callback.href,
+      });
+      return NextResponse.json({ authorizationUrl: initialized.authorizationUrl, reference: order.reference });
+    } catch {
+      return NextResponse.json({message: "Check the original test payment before retrying."}, {status:502});
+    }
+  }
+  if (previewUsd) {
+    const unavailable = () => NextResponse.json({ code: "quote_unavailable", message: "A USD quote is unavailable for this course." }, { status: 409 });
+    if (couponCode) return unavailable();
+    const { data: course, error: courseError } = await supabase.from("learning_courses")
+      .select("price_amount").eq("id", courseId).eq("status", "published")
+      .eq("price_currency", "NGN").eq("is_free", false).eq("is_limited_time_free", false).maybeSingle();
+    if (courseError || !course) return unavailable();
+    const rate = await getUsdReferenceRate();
+    const quote = quoteCoursePrice(Math.round(Number(course.price_amount) * 100), "USD", rate);
+    if (!quote?.rate) return unavailable();
+    const { error: quoteError } = await admin.from("learning_test_usd_quotes").upsert({
+      learner_id: user.id, course_id: courseId, ngn_kobo: quote.sourceAmountMinor,
+      usd_cents: quote.amountMinor, ngn_per_usd: quote.rate.ngnPerUsd,
+      observed_at: quote.rate.observedAt, expires_at: quote.rate.expiresAt,
+    }, { onConflict: "learner_id,course_id" });
+    if (quoteError) return unavailable();
+    return NextResponse.json({ previewOnly: true, quote, testCheckout: process.env.PAYMENTS_TEST_USD_CHECKOUT === "true" }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const initializeFunction = couponCode
     ? "initialize_paystack_test_learning_order_with_coupon"
     : configuration.mode === "live"
@@ -213,7 +264,8 @@ export async function POST(request: Request) {
   try {
     const callback = new URL(configuration.callbackUrl); callback.searchParams.set("reference", order.order_reference);
     const initialize = configuration.mode === "live" ? initializePaystackLiveTransaction : initializePaystackTestTransaction;
-    const initialized = await initialize({ email: user.email, amountMinor: order.amount_minor, reference: order.order_reference, callbackUrl: callback.href });
+    if (order.currency !== "NGN") throw new Error("Unsupported saved order currency.");
+    const initialized = await initialize({ email: user.email, amountMinor: order.amount_minor, currency: order.currency, reference: order.order_reference, callbackUrl: callback.href });
     const pendingFunction = configuration.mode === "live"
       ? "mark_paystack_live_learning_attempt_pending"
       : "mark_paystack_test_learning_attempt_pending";

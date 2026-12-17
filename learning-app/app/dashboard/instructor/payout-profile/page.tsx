@@ -1,3 +1,4 @@
+import { UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
 import { CourseBack } from "@/app/components/learning/course-back";
 import { redirect } from "next/navigation";
 import { isApprovedInstructor } from "@/app/lib/instructor/authorization";
@@ -20,6 +21,7 @@ export default async function InstructorPayoutProfilePage() {
   return <section className={`instructor-earnings-page section-shell ${styles.page}`}>
     <CourseBack href="/dashboard/instructor">Back to instructor workspace</CourseBack>
     <header className="instructor-earnings-hero"><p className="eyebrow">Payout profile</p><h1>Manage your payout destination.</h1><p>Add or review your verified bank destination here. To request a withdrawal, go to Earnings. Saving a destination does not release earnings or send a transfer.</p></header>
+    <UsdComingSoon area="payout" />
     {production && !liveProfileSetupEnabled && <section className={styles.guide} aria-labelledby="payout-live-status"><p className="eyebrow">Live payouts</p><h2 id="payout-live-status">Live bank setup is unavailable</h2><p>The previous account check used Paystack Test Mode, which cannot validate a real bank account. That attempt did not create a withdrawal.</p><p>Your Earnings balance is an accounting record; it does not mean money has been sent to your bank. You cannot submit a withdrawal request until Live bank setup is enabled.</p></section>}
     {activeTest && <section className="payout-profile-summary"><p className="eyebrow">Test recipient</p><h2>{activeTest.account_name}</h2><p>{activeTest.bank_name} · account ending in {activeTest.account_last4}</p><span>Development only · no transfer created</span></section>}
     {activeLive && <section className="payout-profile-summary"><p className="eyebrow">Saved Live destination</p><h2>{activeLive.account_name}</h2><p>{activeLive.bank_name} · account ending in {activeLive.account_last4}</p><span>Live Mode · no transfer created</span></section>}

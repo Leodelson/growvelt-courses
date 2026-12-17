@@ -1,3 +1,4 @@
+import { UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
 import Link from "next/link";
 import { CourseBack } from "@/app/components/learning/course-back";
 import { ReviewCollection } from "@/app/components/admin/review-collection";
@@ -19,7 +20,13 @@ const statusCopy = {
 } as const;
 
 export function EarningsOverview({earnings,events,payoutRequestState,payoutRequests,payoutRequestsEnabled}:{earnings:InstructorEarning[];events:InstructorEarningEvent[];payoutRequestState:InstructorPayoutRequestState|null;payoutRequests:InstructorPayoutRequest[];payoutRequestsEnabled:boolean}) {
-  const totals = earnings.reduce<Record<keyof typeof statusCopy, number>>((result, earning) => ({ ...result, [earning.earning_status]: result[earning.earning_status] + earning.instructor_gross_minor }), { held: 0, available: 0, reserved: 0, paid: 0, reversed: 0, recoverable: 0 });
+  const emptyTotals = () => ({ held: 0, available: 0, reserved: 0, paid: 0, reversed: 0, recoverable: 0 });
+  const totalsByCurrency = new Map<string, ReturnType<typeof emptyTotals>>([["NGN", emptyTotals()]]);
+  for (const earning of earnings) {
+    const totals = totalsByCurrency.get(earning.currency) ?? emptyTotals();
+    totals[earning.earning_status] += earning.instructor_gross_minor;
+    totalsByCurrency.set(earning.currency, totals);
+  }
   const eventsByEarning = new Map(earnings.map((earning) => [earning.earning_id, events.filter((event) => event.earning_id === earning.earning_id)]));
 
   return <section className={`instructor-earnings-page section-shell ${styles.page}`}>
@@ -28,10 +35,18 @@ export function EarningsOverview({earnings,events,payoutRequestState,payoutReque
       <p className="eyebrow">Instructor commercial earnings</p><h1>Understand your course earnings.</h1>
       <p>Your earnings are calculated from verified course sales. “Available” means the hold has ended; eligibility checks and administrator review are still required before any transfer.</p>
     </header>
+    <UsdComingSoon area="earnings" />
     <nav className={styles.navigation} aria-label="Earnings sections"><a href="#earnings-summary">Allocation summary</a><a href="#earnings-history">Earnings history</a><a href="#earnings-guide">Status guide</a><Link href="/dashboard/instructor/payout-profile">Payout profile</Link></nav>
-    <section id="earnings-summary" className="instructor-earnings-summary" aria-label="Instructor earnings summary">
-      {(Object.keys(statusCopy) as (keyof typeof statusCopy)[]).map((status) => <article key={status}><span>{status[0].toUpperCase() + status.slice(1)}</span><strong>{money(totals[status])}</strong><small>{statusCopy[status]}</small></article>)}
-    </section>
+    <div id="earnings-summary" className={styles.currencySummaries}>
+      {[...totalsByCurrency].map(([currency, totals]) => (
+        <section key={currency} aria-label={`${currency} instructor earnings summary`}>
+          {totalsByCurrency.size > 1 && <h2>{currency === "USD" ? "US dollar earnings" : currency === "NGN" ? "Naira earnings" : currency + " earnings"}</h2>}
+          <div className="instructor-earnings-summary">
+            {(Object.keys(statusCopy) as (keyof typeof statusCopy)[]).map((status) => <article key={status}><span>{status[0].toUpperCase() + status.slice(1)}</span><strong>{money(totals[status], currency)}</strong><small>{statusCopy[status]}</small></article>)}
+          </div>
+        </section>
+      ))}
+    </div>
     <PayoutRequestPanel state={payoutRequestState} requests={payoutRequests} enabled={payoutRequestsEnabled} />
     <p className={styles.scope}>Amounts group the loaded instructor allocations by recorded state. “Eligible now” above uses stricter Live-payment and financial-protection checks. The recoverable total is the allocation amount, not the outstanding recovery amount shown on each entry.</p>
     <details id="earnings-guide" className={styles.guide}><summary>How to read your earnings</summary><div><p>Verified paid sales create commercial allocations. Held earnings remain in the protection period; an eligible release can move them to available. A withdrawal request still needs Live payout eligibility checks and administrator review.</p><p>Reserved, paid, reversed and recoverable describe separate financial states. Review the order reference, terms and recorded events below when investigating an entry. A refund or financial reversal can affect an allocation after the original sale.</p><p>The payout-profile page manages recipient details separately. The withdrawal request section above does not send money: approved requests go through a separate Live transfer process.</p></div></details>

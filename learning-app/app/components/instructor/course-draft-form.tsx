@@ -1,5 +1,6 @@
 "use client";
 
+import { UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/app/components/ui/action-button";
@@ -332,6 +333,7 @@ export function CourseDraftForm({ mode, userId, courseId, initialValues = defaul
               <span>{text.priceHelp}</span>
             </label>
           )}
+          {!isFree && <UsdComingSoon area="pricing" locale={locale} />}
           {!creating && !isFree && (
             <label className={`course-choice ${styles.companyAccess}`}>
               <input type="checkbox" checked={companyTestModeOnly} onChange={(event) => recovery.update({ companyTestModeOnly: event.target.checked })} />

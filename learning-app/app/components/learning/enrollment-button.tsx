@@ -1,5 +1,6 @@
 "use client";
 
+import { UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,8 +16,36 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [currency, setCurrency] = useState("NGN");
+  const [usd, setUsd] = useState<{ usdCents: number; expiresAt: string } | null>(null);
+  async function previewUsd() {
+    setUsd(null);
+    setPreviewing(true);
+    setError(null);
+    setCheckoutMessage(null);
+    try {
+      const response = await fetch("/api/payments/paystack/initialize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId, currency: "USD", previewOnly: true }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.previewOnly !== true || result.quote?.currency !== "USD") {
+        throw new Error("Quote unavailable");
+      }
+      const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(result.quote.amountMinor / 100);
+      if (result.testCheckout === true) setUsd({ usdCents: result.quote.amountMinor, expiresAt: result.quote.rate.expiresAt });
+      const expiry = new Date(result.quote.rate.expiresAt).toLocaleString();
+      setCheckoutMessage(`USD preview · ${amount} at ₦${result.quote.rate.ngnPerUsd} per dollar (Frankfurter, ${result.quote.rate.observedAt.slice(0, 10)}). Expires ${expiry}. ${result.testCheckout ? "Test only. No real charge or course access." : "Checkout uses NGN."}`);
+    } catch {
+      setError("A USD preview is unavailable for this course.");
+    } finally {
+      setPreviewing(false);
+    }
+  }
   if (isEnrolled) return <div className="enrollment-actions"><Link className="button button-primary" href={`/dashboard/my-learning/${encodeURIComponent(slug)}`}>Continue course</Link><Link className="text-link" href="/dashboard/my-learning">View in My Courses</Link></div>;
-  if (!isFree && !paidCheckoutEnabled) return <p className="enrollment-unavailable">Paid enrollment is not available yet.</p>;
+  if (!isFree && !paidCheckoutEnabled) return <><p className="enrollment-unavailable">Paid enrollment is not available yet.</p><UsdComingSoon area="checkout" /></>;
   async function enroll() {
     if (pending) return;
     setPending(true);
@@ -30,7 +59,11 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
     router.refresh();
   }
   async function purchase() {
-    if (pending) return;
+    if (pending || previewing) return;
+    if (currency === "USD" && (!usd || !(Date.parse(usd.expiresAt) > Date.now()))) {
+      setError("Refresh the USD price before starting test checkout.");
+      return;
+    }
     setPending(true); setError(null); setCheckoutMessage(null);
     const normalizedCoupon = couponCode.trim();
     const requestKey = normalizedCoupon ? checkoutKey ?? crypto.randomUUID() : null;
@@ -40,6 +73,7 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         courseId,
+        ...(currency === "USD" ? { currency, ...usd } : {}),
         ...(normalizedCoupon && requestKey ? { couponCode: normalizedCoupon, checkoutKey: requestKey } : {}),
       }),
     }).catch(() => null);
@@ -60,20 +94,44 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
     window.location.assign(result.authorizationUrl);
   }
   if (!isFree) return <div className="enrollment-actions">
+    {process.env.NODE_ENV === "production" || checkoutMode !== "test" || process.env.NEXT_PUBLIC_TEST_USD_PREVIEW !== "true" ? <UsdComingSoon area="checkout" /> : (
+      <label className={styles.couponField}>
+        <span>Course currency</span>
+        <select value={currency} disabled={pending || previewing} onChange={(event) => {
+          setCurrency(event.target.value);
+          setError(null);
+          setCheckoutMessage(null);
+          if (event.target.value === "USD") void previewUsd();
+        }}>
+          <option value="NGN">NGN — Nigerian naira</option>
+          <option value="USD" disabled={!!couponCode.trim()}>USD — US dollar (test)</option>
+        </select>
+        {couponCode.trim() && <small>Remove the coupon to preview USD.</small>}
+      </label>
+    )}
+    {currency === "USD" ? <><button type="button" className="button" disabled={previewing || pending} onClick={previewUsd}>
+      {previewing ? "Calculating…" : "Refresh USD preview"}
+    </button>
+    {usd && <ActionButton className="button button-primary" type="button" onClick={purchase}
+      disabled={pending || previewing} isPending={pending} pendingLabel="Opening test checkout…">
+      Test checkout · USD {(usd.usdCents / 100).toFixed(2)}
+    </ActionButton>}
+    </> : <>
     {checkoutMode === "test" && testCouponCheckoutEnabled && <label className={styles.couponField}>
       <span>Coupon code (optional)</span>
       <input
         autoComplete="off"
         maxLength={24}
         name="couponCode"
-        onChange={(event) => { setCouponCode(event.target.value); setCheckoutKey(null); }}
+        onChange={(event) => { setCouponCode(event.target.value); setCheckoutKey(null); setCheckoutMessage(null); }}
         placeholder="Enter coupon code"
         value={couponCode}
       />
       <small>Any valid discount will be applied before you pay.</small>
     </label>}
-    <ActionButton className="button button-primary" type="button" onClick={purchase} disabled={pending} isPending={pending} pendingLabel="Opening secure checkout…">Buy Course</ActionButton>
+    <ActionButton className="button button-primary" type="button" onClick={purchase} disabled={pending || previewing} isPending={pending} pendingLabel="Opening secure checkout…">Buy Course</ActionButton>
     <p className={`enrollment-unavailable ${styles.legalCopy}`}>By continuing, you agree to the <Link href="/terms-of-service">Terms</Link> and <Link href="/refund-policy">Refund Policy</Link>.</p>
+    </>}
     {error && <InlineFeedback variant="error">{error}</InlineFeedback>}
     {checkoutMessage && <InlineFeedback>{checkoutMessage}</InlineFeedback>}
   </div>;
