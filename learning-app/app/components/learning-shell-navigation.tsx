@@ -233,6 +233,7 @@ function useUpdatesLink(accountId?: string) {
   const { locale } = useLanguage();
   const label = locale === "fr" ? "Nouveautés" : locale === "es" ? "Novedades" : "What's New";
   const unreadLabel = locale === "fr" ? "Annonce non lue" : locale === "es" ? "Anuncio sin leer" : "Unread announcement";
+  const newLabel = locale === "fr" ? "Nouveau" : locale === "es" ? "Nuevo" : "New";
   const newTab = locale === "fr" ? "Nouvel onglet" : locale === "es" ? "Nueva pestaña" : "Opens in a new tab";
   const key = accountId && "growvelt.learning.updates.seen." + accountId;
   const markOpened = useRef<() => void>(() => {});
@@ -312,7 +313,8 @@ function useUpdatesLink(accountId?: string) {
         <Megaphone size={20} />
         {unread && <i />}
       </span>
-      <span>{label}</span>
+      <span className={styles.updatesLabel}>{label}</span>
+      {unread && <span className={styles.updatesBadge} aria-hidden="true">{newLabel}</span>}
     </a>
   );
 };

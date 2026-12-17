@@ -29,13 +29,41 @@
 .shell :global(.dashboard-account-popover) > :global(.profile-sign-out) { display: flex; align-items: center; justify-content: flex-start; gap: 7px; padding-inline: 11px; }
 
 .shell .updatesIcon { position: relative; display: inline-flex; flex: 0 0 20px; align-items: center; justify-content: center; }
-.updatesIcon > i { position: absolute; top: -3px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #a855f7; box-shadow: 0 0 0 2px var(--surface); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .updatesIcon > i { animation: announcement-bounce 1.5s ease-in-out infinite; }
+.updatesIcon > i { position: absolute; top: -3px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ffb000; box-shadow: 0 0 0 2px var(--surface); }
+.shell .updatesLabel { width: auto; min-width: 0; text-align: start; overflow-wrap: anywhere; }
+.shell .updatesBadge {
+  width: auto;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 3px 8px;
+  border: 1px solid #facc6b;
+  border-radius: 999px;
+  background: #fff4ce;
+  color: #974a06;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+:global(:root[data-theme="dark"]) .shell .updatesBadge {
+  background: #472c12;
+  color: #ffda83;
+  border-color: #94621e;
+}
+.shell:global(.is-sidebar-collapsed) :global(.learning-sidebar) .updatesBadge { display: none; }
+.updatesIcon > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
 }
 
-@keyframes announcement-bounce {
-  0%, 70%, 100% { transform: translateY(0); }
-  45% { transform: translateY(-3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .updatesIcon > i::after { animation: announcement-ping 1.5s ease-in-out infinite; }
+}
+
+@keyframes announcement-ping {
+  0% { transform: scale(1); opacity: .7; }
+  75%, 100% { transform: scale(2); opacity: 0; }
 }
