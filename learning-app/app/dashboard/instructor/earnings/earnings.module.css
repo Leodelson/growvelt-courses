@@ -55,3 +55,7 @@
   color: var(--earnings-amount);
   font-variant-numeric: tabular-nums;
 }
+
+.page .payoutBalance strong { color: var(--earnings-amount); }
+.page .withdrawalDebit { color: #b42318; font-weight: 700; font-variant-numeric: tabular-nums; }
+:global(:root[data-theme="dark"]) .page .withdrawalDebit { color: #ff8989; }

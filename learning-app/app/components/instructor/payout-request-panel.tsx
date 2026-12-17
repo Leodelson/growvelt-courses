@@ -136,8 +136,14 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       <ul>{requests.map(request => <li key={request.request_id}>
         <span><strong>{request.request_reference}</strong><small>{date(request.requested_at)} · {request.bank_name} · ending {request.account_last4}</small></span>
         <span className={styles.payoutHistoryStatus}><strong>{statusLabels[request.status ?? "pending"]}</strong>
-          <small>{request.batch_reference ? `${request.batch_reference} · ${money(Number(request.batch_amount_minor ?? 0))}` : money(Number(request.requested_amount_minor))}</small></span>
+          <small>{request.batch_reference && request.batch_reference + " · "}<WithdrawalAmount request={request} /></small></span>
       </li>)}</ul>
     </div>}
   </section>;
+}
+
+function WithdrawalAmount({ request }: { request: InstructorPayoutRequest }) {
+  const amount = Number(request.batch_amount_minor ?? request.requested_amount_minor);
+  if (request.status !== "paid" || !amount) return money(amount);
+  return <span className={styles.withdrawalDebit}>{money(-Math.abs(amount))}</span>;
 }
