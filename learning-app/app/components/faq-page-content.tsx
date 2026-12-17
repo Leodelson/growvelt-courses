@@ -167,11 +167,101 @@ const partnershipAnswers = [
   ]
 ] as const;
 
+const certificateDesignAnswers = [
+  [
+    "Certificate design",
+    [
+      [
+        "Where do I design a certificate for my course?",
+        "In your Instructor Workspace, open My Courses and edit a course. For a draft, go to Cover and find Certificate design. You can also edit the design on a published course. The standard template works without any uploads."
+      ],
+      [
+        "What does Upload frame image do?",
+        "It adds a decorative border to the standard template. For example, upload a landscape image with a gold pattern around the edges. Growvelt keeps only the outer edge and clears the centre. Skip this step to keep the built-in frame."
+      ],
+      [
+        "How do I use my own certificate design?",
+        "Select Use my own design and upload a blank A4 landscape image. Keep your heading near the top and leave the centre and bottom clear for learner details and verification. Check the sample preview for overlaps, then select Save certificate design."
+      ],
+      [
+        "Which files can I upload for the design, logo or signature?",
+        "Use PNG, JPEG or WebP images up to 4 MB each. If your design is a PDF, export it as a PNG first. If the combined design is too large, simplify or compress the images. You can choose an accent color and add a logo or signature. Anyone with a copy of the certificate can see the signature."
+      ],
+      [
+        "Who fills in the learner’s name, and when?",
+        "Growvelt uses the name on the learner’s profile once they complete an eligible course and meet its assessment requirements. Growvelt adds the course title, dates and verification code. Learners can open Certificates in their dashboard. The sample preview does not issue a certificate."
+      ],
+      [
+        "Will changing the design update certificates already issued?",
+        "No. Each certificate keeps the design it had when issued. A saved change applies only to future certificates for that course. Use the editor preview to check a new design."
+      ]
+    ]
+  ],
+  [
+    "Création de certificats",
+    [
+      [
+        "Où personnaliser le certificat de mon cours ?",
+        "Dans l’espace formateur, ouvrez Mes cours et modifiez le cours. Pour un brouillon, allez à l’étape de couverture et cherchez la section du certificat. Le modèle standard fonctionne sans image."
+      ],
+      [
+        "À quoi sert l’image du cadre ?",
+        "Elle décore le bord du modèle standard. Importez une image au format paysage avec un motif sur le pourtour. Seul le bord est conservé. Sans image, le cadre par défaut reste en place."
+      ],
+      [
+        "Comment utiliser ma propre création ?",
+        "Choisissez votre propre modèle et importez une image A4 vierge au format paysage. Placez le titre en haut et laissez le centre et le bas libres. Vérifiez l’aperçu et enregistrez le modèle."
+      ],
+      [
+        "Quels fichiers utiliser pour le modèle, le logo ou la signature ?",
+        "Utilisez des images PNG, JPEG ou WebP de 4 Mo maximum chacune. Exportez un PDF en PNG. Si l’ensemble est trop volumineux, compressez les images. La couleur est personnalisable. Le logo et la signature sont facultatifs. Toute personne ayant une copie verra la signature."
+      ],
+      [
+        "Qui renseigne le nom de l’apprenant et quand ?",
+        "Une fois le cours éligible terminé et les évaluations requises réussies, Growvelt ajoute le nom du profil, le titre du cours, les dates et le code de vérification. Consultez Certificats dans le tableau de bord. L’aperçu ne délivre aucun certificat."
+      ],
+      [
+        "Les certificats déjà délivrés changent-ils ?",
+        "Non. Le nouveau modèle s’applique uniquement aux futurs certificats de ce cours. Consultez l’aperçu pour vérifier vos modifications."
+      ]
+    ]
+  ],
+  [
+    "Diseño de certificados",
+    [
+      [
+        "¿Dónde personalizo el certificado de mi curso?",
+        "En el espacio del instructor, abre Mis cursos y edita el curso. Si es un borrador, ve a Portada y busca Diseño de certificados. La plantilla estándar funciona sin subir imágenes."
+      ],
+      [
+        "¿Para qué sirve subir una imagen de marco?",
+        "Añade un borde decorativo a la plantilla estándar. Sube una imagen horizontal con un diseño en los bordes. Solo se conserva el borde exterior. Puedes omitir este paso para mantener el marco predeterminado."
+      ],
+      [
+        "¿Cómo uso mi propio diseño?",
+        "Elige usar tu propio diseño y sube una plantilla A4 horizontal en blanco. Coloca el título arriba y deja libres el centro y la parte inferior. Revisa la vista previa y guarda el diseño."
+      ],
+      [
+        "¿Qué archivos puedo subir para el diseño, el logotipo o la firma?",
+        "Usa imágenes PNG, JPEG o WebP de hasta 4 MB cada una. Exporta los PDF a PNG. Si el conjunto es demasiado grande, comprime las imágenes. Puedes elegir un color y añadir un logotipo o una firma. Cualquier persona con una copia podrá ver la firma."
+      ],
+      [
+        "¿Quién completa el nombre del estudiante y cuándo?",
+        "Al completar un curso apto y aprobar las evaluaciones requeridas, Growvelt añade el nombre del perfil, el título del curso, las fechas y el código de verificación. Abre Certificados en tu panel. La vista previa no emite certificados."
+      ],
+      [
+        "¿Cambian los certificados ya emitidos?",
+        "No. Los cambios solo se aplican a futuros certificados de ese curso. Usa la vista previa para revisar el diseño nuevo."
+      ]
+    ]
+  ]
+] as const;
+
 const localizedContent = {
   ...content,
-  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0]] },
-  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1]] },
-  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2]] },
+  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0]] },
+  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1]] },
+  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2]] },
 };
 
 const discoveryCopy = {

@@ -45,8 +45,8 @@ const search = (tree) => flatten(tree).find((node) => node.type === "input");
 for (locale of ["en", "fr", "es"]) {
   values = ["", null];
   const tree = render();
-  assert.equal(details(tree).length, locale === "en" ? 75 : 15, `${locale}: all published answers are initially available`);
-  assert.equal(topics(tree).length, locale === "en" ? 12 : 5, `${locale}: all topics and published groups`);
+  assert.equal(details(tree).length, locale === "en" ? 81 : 21, `${locale}: all published answers are initially available`);
+  assert.equal(topics(tree).length, locale === "en" ? 13 : 6, `${locale}: all topics and published groups`);
   assert.equal(flatten(tree).filter((node) => node.props?.href === "/contact").length, 1, "One contact action");
   assert.equal(search(tree).props.type, "search");
   assert.match(renderToStaticMarkup(tree), /id="faq-answer-search"/);
@@ -63,7 +63,7 @@ tree = render();
 assert.equal(details(tree).length, 1, "Search includes answer text and ignores case");
 assert.match(renderToStaticMarkup(tree), /no course or certificate guarantees an interview/);
 flatten(tree).find((node) => node.type === "button" && node.props["aria-pressed"] === undefined).props.onClick();
-assert.equal(details(render()).length, 75, "Reset clears both filters");
+assert.equal(details(render()).length, 81, "Reset clears both filters");
 values = ["", 6];
 tree = render();
 assert.equal(details(tree).length, 11, "Instructor earnings topic includes eleven answers");
@@ -73,6 +73,12 @@ assert.ok(details(tree).length > 0, "New instructor answers are searchable withi
 assert.match(renderToStaticMarkup(tree), /How do I request an instructor withdrawal/);
 values = ["edit and reapply", null];
 assert.ok(details(render()).length > 0, "Reapplication guidance is searchable");
+for (const [language, query] of [["en", "upload frame image"], ["fr", "image du cadre"], ["es", "imagen de marco"]]) {
+  locale = language;
+  values = [query, null];
+  assert.equal(details(render()).length, 1, language + " frame instructions are searchable");
+}
+locale = "en";
 values = ["not-a-real-question", null];
 tree = render();
 assert.equal(details(tree).length, 0);
