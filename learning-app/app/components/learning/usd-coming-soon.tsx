@@ -1,7 +1,44 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import styles from "./usd-coming-soon.module.css";
+
+type Currency = "NGN" | "USD";
+const storageKey = "growvelt.learning.currency";
+let unsaved: Currency | undefined;
+
+function readCurrency(): Currency {
+  if (unsaved) return unsaved;
+  try {
+    return window.localStorage.getItem(storageKey) === "USD" ? "USD" : "NGN";
+  } catch {
+    return "NGN";
+  }
+}
+
+function subscribeCurrency(update: () => void) {
+  window.addEventListener(storageKey, update);
+  window.addEventListener("storage", update);
+  return () => {
+    window.removeEventListener(storageKey, update);
+    window.removeEventListener("storage", update);
+  };
+}
+
+function saveCurrency(value: Currency) {
+  try {
+    window.localStorage.setItem(storageKey, value);
+    unsaved = undefined;
+  } catch {
+    unsaved = value;
+  }
+  window.dispatchEvent(new Event(storageKey));
+}
+
+export function useLearningCurrency() {
+  const currency = useSyncExternalStore(subscribeCurrency, readCurrency, (): Currency => "NGN");
+  return [currency, saveCurrency] as const;
+}
 
 const messages = {
   checkout: "Dollar payments are coming soon. Switch to NGN to pay in naira.",
@@ -27,7 +64,7 @@ export function CurrencyToggle({ value, change, disabled, usdDisabled, label = "
 export function UsdComingSoon({ area, locale = "en", children }: {
   area: keyof typeof messages; locale?: string; children?: ReactNode;
 }) {
-  const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
+  const [currency, setCurrency] = useLearningCurrency();
   const fr = locale === "fr";
   const es = locale === "es";
   return <>

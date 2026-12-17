@@ -1,6 +1,6 @@
 "use client";
 
-import { CurrencyToggle, UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
+import { CurrencyToggle, UsdComingSoon, useLearningCurrency } from "@/app/components/learning/usd-coming-soon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,7 +17,7 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
   const [couponCode, setCouponCode] = useState("");
   const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const [currency, setCurrency] = useState("NGN");
+  const [currency, setCurrency] = useLearningCurrency();
   const [usd, setUsd] = useState<{ usdCents: number; expiresAt: string } | null>(null);
   async function previewUsd() {
     setUsd(null);
