@@ -14,7 +14,7 @@ Existing NGN course prices remain the source prices for automatic USD conversion
 | 2 | Automatic USD pricing, trusted rate source, rate freshness, currency selection and consistent prices across catalog, course detail and checkout | The local test preview uses daily Frankfurter rates and stores quotes. Test learners can switch between NGN checkout and a USD preview. Catalog integration remains pending. |
 | 3 | Paystack USD course checkout, currency-aware orders and verified payments, idempotent enrollment and receipts | Test-mode initialization and expected-currency verification prepared locally. USD verification and NGN regression checks passed. Isolated test order snapshots and replay-safe captures passed local database tests. Browser checkout, signed webhook and learner reconciliation, sandbox enrollment and an on-screen receipt are wired locally. A provider round trip is pending. |
 | 4 | Currency-specific commissions, fees, protected earnings, refunds, disputes and settlement reconciliation | Sandbox captures preserve the split. Local tests cover settlement differences, fees, full refunds, disputes and chargebacks. Verified provider event ingestion, partial refunds and production accounting remain pending. Preserve the existing commercial terms and 14-day protection period. |
-| 5 | Verified instructor payout methods by country and currency, withdrawal eligibility, approval, transfers and reconciliation | Pending. Confirm actual USD recipient support and choose any additional payout provider where required. |
+| 5 | Verified instructor payout methods by country and currency, withdrawal eligibility, approval, transfers and reconciliation | Synthetic USD destinations, whole-earning reservations, approvals, simulated transfers, retries and post-payment reversal review tested locally. Country support, provider verification, live transfer integration and approval UI pending. |
 | 6 | Database migration tests, end-to-end checkout and refund tests, payout verification, desktop/mobile checks, production rollout | Pending. Validate merchant USD settlement and instructor payout readiness before public activation. |
 
 ## Merchant settlement setup
@@ -39,11 +39,15 @@ Existing NGN course prices remain the source prices for automatic USD conversion
 - [Paystack transaction splits](https://support.paystack.com/en/articles/2132802)
 - [Paystack transfer recipient currencies](https://paystack.com/docs/transfers/creating-transfer-recipients/)
 
+## Sandbox withdrawals
+
+Apply 20261217060000_test_usd_withdrawals.sql after reconciliation in the isolated database. Only synthetic destinations are used. The test harness sets a simulated route and verification status. No real destination, country or transfer provider is enabled. Run `node scripts/test-usd-preview-split.mjs` to check eligibility, reservation, approval, settlement and recovery after chargeback.
+
 ## Local USD preview
 
 Apply the test quote migration in an isolated test database. Set NEXT_PUBLIC_TEST_USD_PREVIEW and PAYMENTS_TEST_USD_PREVIEW to true in a Paystack test build. Use an eligible test learner and published paid course. Selecting USD stores one replaceable test quote and hides payment controls. Switch back to NGN to purchase or apply a coupon. Run `node scripts/test-usd-preview-split.mjs` for the isolated database check.
 
-Production shows USD Coming soon. For isolated development checkout also apply 20261217040000_test_usd_orders.sql and 20261217050000_test_usd_reconciliation.sql and set PAYMENTS_TEST_USD_CHECKOUT=true with test credentials. Use the allowlisted learner and course. Check the payment return and signed webhook in both orders. Expect one sandbox enrollment, one capture and an owner-only receipt. No email, actual course entitlement or withdrawable balance is created.
+Production uses a right-aligned NGN/USD switch. Selecting USD shows Coming soon. Switching back restores NGN controls. For isolated development checkout also apply 20261217040000_test_usd_orders.sql and 20261217050000_test_usd_reconciliation.sql and set PAYMENTS_TEST_USD_CHECKOUT=true with test credentials. Use the allowlisted learner and course. Check the payment return and signed webhook in both orders. Expect one sandbox enrollment, one capture and an owner-only receipt. No email, actual course entitlement or withdrawable balance is created.
 
 The sandbox compares gross cents with the original net settlement plus fees. Full reversals zero both allocations and preserve the original capture. Simulated events do not move funds. A settlement difference requires review. Provider fee responsibility and refund settlement adjustments remain open.
 

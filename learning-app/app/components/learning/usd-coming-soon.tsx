@@ -1,18 +1,42 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
 import styles from "./usd-coming-soon.module.css";
 
 const messages = {
-  checkout: "Dollar payments are coming soon. Course prices are currently in Nigerian naira (NGN).",
+  checkout: "Dollar payments are coming soon. Switch to NGN to pay in naira.",
   pricing: "Set your course price in naira for now. Dollar pricing is coming soon.",
-  earnings: "Dollar earnings and withdrawals are coming soon. Your naira balance stays separate.",
-  payout: "Dollar payouts are coming soon. Please leave USD bank details out of the naira account form.",
+  earnings: "Dollar earnings and withdrawals are coming soon. Switch to NGN to see your naira balance.",
+  payout: "Dollar payouts are coming soon. Switch to NGN to manage your naira account.",
 };
 
-export function UsdComingSoon({ area, locale = "en" }: { area: keyof typeof messages; locale?: string }) {
+export function CurrencyToggle({ value, change, disabled, usdDisabled, label = "Currency" }: {
+  value: string; change: (value: "NGN" | "USD") => void; disabled?: boolean; usdDisabled?: boolean; label?: string;
+}) {
+  return <div className={styles.row}>
+    <div role="group" aria-label={label} className={styles.toggle} data-currency={value}>
+      {(["NGN", "USD"] as const).map(code => <button type="button" key={code}
+        disabled={disabled || (code === "USD" && usdDisabled)} aria-pressed={value === code}
+        onClick={() => { if (code !== value) change(code); }}>
+        {code === "NGN" ? "₦ NGN" : "$ USD"}
+      </button>)}
+    </div>
+  </div>;
+}
+
+export function UsdComingSoon({ area, locale = "en", children }: {
+  area: keyof typeof messages; locale?: string; children?: ReactNode;
+}) {
+  const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
   const fr = locale === "fr";
   const es = locale === "es";
-  return <details className={styles.notice}>
-    <summary>USD <span>{fr ? "Bientôt" : es ? "Próximamente" : "Coming soon"}</span></summary>
-    <p>{fr ? "Pour le moment, fixez le prix du cours en nairas (NGN)." :
-      es ? "Por ahora, fija el precio del curso en nairas (NGN)." : messages[area]}</p>
-  </details>;
+  return <>
+    <CurrencyToggle value={currency} change={setCurrency} label={fr ? "Devise" : es ? "Moneda" : "Currency"} />
+    {currency === "USD" && <div className={styles.notice} role="status">
+      <strong>{fr ? "Bientôt" : es ? "Próximamente" : "Coming soon"}</strong>
+      <p>{fr ? "Pour le moment, fixez le prix du cours en nairas (NGN)." :
+        es ? "Por ahora, fija el precio del curso en nairas (NGN)." : messages[area]}</p>
+    </div>}
+    {children && <div className={styles.content} hidden={currency === "USD"}>{children}</div>}
+  </>;
 }

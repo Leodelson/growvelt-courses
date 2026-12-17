@@ -70,6 +70,48 @@ assert.equal((await balance()).status,"reversed");
 assert.equal((await balance()).platform_cents,0);
 assert.equal((await balance()).instructor_cents,0);
 await db.exec("rollback");
+await db.exec(migration("20261217060000_test_usd_withdrawals"));
+const { id:destination, instructor_id:owner } = (await db.query(`
+  insert into learning_test_usd_destinations(instructor_id,country,currency)
+  select instructor_id,'US','USD' from learning_test_usd_orders returning *`)).rows[0];
+const id = crypto.randomUUID(), key = crypto.randomUUID();
+const step = async (status, transfer=null, request=id, currency="USD", amount=861, instructor=owner) =>
+  (await db.query("select step_learning_test_usd_withdrawal($1,$2,$3,$4,$5,$6,$7,$8) as ok",
+    [request,ref,instructor,destination,currency,amount,status,transfer])).rows[0].ok;
+await assert.rejects(step("reserved"),/Unavailable destination/);
+await db.exec("update learning_test_usd_destinations set verified=true,route_enabled=true");
+await assert.rejects(step("reserved"),/Ineligible earnings/);
+await db.exec("update learning_test_usd_captures set held_until=now()-interval '1 minute'");
+await assert.rejects(step("reserved",null,id,"NGN"),/Invalid test payout/);
+await assert.rejects(step("reserved",null,id,"USD",862),/Ineligible earnings/);
+await assert.rejects(step("reserved",null,id,"USD",861,crypto.randomUUID()),/Unavailable destination/);
+assert.equal(await step("reserved"),true);
+assert.equal(await step("reserved"),false);
+await assert.rejects(step("reserved",null,crypto.randomUUID()),/unique constraint/);
+await assert.rejects(step("paid",key),/transition/);
+await db.exec("update learning_test_usd_destinations set route_enabled=false");
+await assert.rejects(step("approved"),/Unavailable destination/);
+await db.exec("update learning_test_usd_destinations set route_enabled=true");
+await step("approved");
+await db.exec("begin");
+await event("blocked","dispute_open");
+await assert.rejects(step("processing",key),/Ineligible earnings/);
+await db.exec("rollback");
+await db.exec("begin");
+await step("cancelled");
+await step("reserved",null,crypto.randomUUID());
+await db.exec("rollback");
+await step("processing",key);
+await assert.rejects(step("paid",crypto.randomUUID()),/Conflicting/);
+await db.exec("begin");
+await step("failed",key);
+await step("reserved",null,crypto.randomUUID());
+await db.exec("rollback");
+assert.equal(await step("paid",key),true);
+assert.equal(await step("paid",key),false);
+await assert.rejects(step("reserved",null,crypto.randomUUID()),/unique constraint/);
+console.log("PASS sandbox withdrawal eligibility, approval, dispute, cancellation, failed retry and paid replay");
+await db.exec("update learning_test_usd_captures set held_until=paid_at+interval '14 days'");
 await event("d","dispute_open");
 assert.equal((await balance()).status,"disputed");
 await assert.rejects(event("r","refund"), /transition/);
@@ -78,6 +120,8 @@ await event("w","dispute_won");
 assert.equal((await balance()).status,"held");
 await db.exec("rollback");
 await event("c","chargeback");
+assert.deepEqual((await db.query("select recoverable_cents::int,requires_review from learning_test_usd_withdrawal_review")).rows,
+  [{recoverable_cents:861,requires_review:true}]);
 assert.equal((await balance()).status,"reversed");
 await assert.rejects(event("r","refund"), /transition/);
 console.log("PASS USD settlement fees, discrepancies, full refund, dispute and chargeback");

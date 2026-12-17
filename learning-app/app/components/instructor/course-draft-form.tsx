@@ -317,6 +317,7 @@ export function CourseDraftForm({ mode, userId, courseId, initialValues = defaul
               <span>{text.paidHelp}</span>
             </label>
           </div>
+          {!isFree && <UsdComingSoon area="pricing" locale={locale} />}
           {!isFree && (
             <label className="course-field course-price-field">
               <RequiredLabel label={text.price} />
@@ -333,7 +334,6 @@ export function CourseDraftForm({ mode, userId, courseId, initialValues = defaul
               <span>{text.priceHelp}</span>
             </label>
           )}
-          {!isFree && <UsdComingSoon area="pricing" locale={locale} />}
           {!creating && !isFree && (
             <label className={`course-choice ${styles.companyAccess}`}>
               <input type="checkbox" checked={companyTestModeOnly} onChange={(event) => recovery.update({ companyTestModeOnly: event.target.checked })} />

@@ -35,7 +35,7 @@ export function EarningsOverview({earnings,events,payoutRequestState,payoutReque
       <p className="eyebrow">Instructor commercial earnings</p><h1>Understand your course earnings.</h1>
       <p>Your earnings are calculated from verified course sales. “Available” means the hold has ended; eligibility checks and administrator review are still required before any transfer.</p>
     </header>
-    <UsdComingSoon area="earnings" />
+    <UsdComingSoon area="earnings">
     <nav className={styles.navigation} aria-label="Earnings sections"><a href="#earnings-summary">Allocation summary</a><a href="#earnings-history">Earnings history</a><a href="#earnings-guide">Status guide</a><Link href="/dashboard/instructor/payout-profile">Payout profile</Link></nav>
     <div id="earnings-summary" className={styles.currencySummaries}>
       {[...totalsByCurrency].map(([currency, totals]) => (
@@ -60,5 +60,6 @@ export function EarningsOverview({earnings,events,payoutRequestState,payoutReque
         {eventsByEarning.get(earning.earning_id)?.length ? <details className={styles.timeline}><summary>Recorded events ({eventsByEarning.get(earning.earning_id)!.length})</summary><ol className="instructor-earning-events">{eventsByEarning.get(earning.earning_id)!.map((event) => <li key={event.event_id}><strong>{event.event_type}</strong><span>{event.from_status ?? ", "} → {event.to_status ?? ", "}</span><time dateTime={event.occurred_at}>{date(event.occurred_at)}</time></li>)}</ol></details> : <p className={styles.scope}>No events were returned for this allocation.</p>}
       </article>}))} /></div> : <div className="instructor-earnings-empty"><p className="eyebrow">No earnings yet</p><h2>Verified paid sales will appear here.</h2><p>When a paid course sale is commercially allocated, this page will show its 14-day hold and future availability status.</p></div>}
     </section>
+    </UsdComingSoon>
   </section>;
 }

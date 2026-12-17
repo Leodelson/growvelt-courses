@@ -1,6 +1,6 @@
 "use client";
 
-import { UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
+import { CurrencyToggle, UsdComingSoon } from "@/app/components/learning/usd-coming-soon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -93,23 +93,18 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
     if (!response?.ok || typeof result?.authorizationUrl !== "string") { if (response) setCheckoutKey(null); setPending(false); setError(typeof result?.message === "string" ? result.message : "Checkout could not be started. Please try again."); return; }
     window.location.assign(result.authorizationUrl);
   }
+  const sandbox = process.env.NODE_ENV !== "production" && checkoutMode === "test" && process.env.NEXT_PUBLIC_TEST_USD_PREVIEW === "true";
   if (!isFree) return <div className="enrollment-actions">
-    {process.env.NODE_ENV === "production" || checkoutMode !== "test" || process.env.NEXT_PUBLIC_TEST_USD_PREVIEW !== "true" ? <UsdComingSoon area="checkout" /> : (
-      <label className={styles.couponField}>
-        <span>Course currency</span>
-        <select value={currency} disabled={pending || previewing} onChange={(event) => {
-          setCurrency(event.target.value);
-          setError(null);
-          setCheckoutMessage(null);
-          if (event.target.value === "USD") void previewUsd();
-        }}>
-          <option value="NGN">NGN — Nigerian naira</option>
-          <option value="USD" disabled={!!couponCode.trim()}>USD — US dollar (test)</option>
-        </select>
-        {couponCode.trim() && <small>Remove the coupon to preview USD.</small>}
-      </label>
-    )}
-    {currency === "USD" ? <><button type="button" className="button" disabled={previewing || pending} onClick={previewUsd}>
+    <CurrencyToggle value={currency} disabled={pending || previewing} usdDisabled={sandbox && !!couponCode.trim()}
+      change={next => {
+        setCurrency(next);
+        setError(null);
+        setCheckoutMessage(null);
+        if (sandbox && next === "USD") void previewUsd();
+      }} />
+    {sandbox && couponCode.trim() && <small>Remove the coupon to preview USD.</small>}
+    {currency === "USD" && !sandbox ? <p role="status">Coming soon. Switch to NGN to pay in naira.</p>
+      : currency === "USD" ? <><button type="button" className="button" disabled={previewing || pending} onClick={previewUsd}>
       {previewing ? "Calculating…" : "Refresh USD preview"}
     </button>
     {usd && <ActionButton className="button button-primary" type="button" onClick={purchase}
