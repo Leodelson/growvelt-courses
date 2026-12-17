@@ -30,3 +30,12 @@
 
 .shell .updatesIcon { position: relative; display: inline-flex; flex: 0 0 20px; align-items: center; justify-content: center; }
 .updatesIcon > i { position: absolute; top: -3px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #a855f7; box-shadow: 0 0 0 2px var(--surface); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .updatesIcon > i { animation: announcement-bounce 1.5s ease-in-out infinite; }
+}
+
+@keyframes announcement-bounce {
+  0%, 70%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-3px); }
+}
