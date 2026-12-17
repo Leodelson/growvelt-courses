@@ -72,6 +72,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   return NextResponse.json({
     course: { id: course.id, title: course.title, slug: course.slug },
     is_instructor: isInstructor,
+    viewer_id: user.id,
     questions: (questions ?? []).map((question) => ({
       id: question.id, learner_id: question.learner_id, mine: question.learner_id === user.id,
       author_name: names.get(question.learner_id) ?? (question.learner_id === user.id ? "You" : "Learner"),

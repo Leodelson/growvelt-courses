@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { LayoutGrid, List, CheckCheck } from "lucide-react";
 import styles from "./course-question-board.module.css";
 
 type Locale = "en" | "fr" | "es";
 type Reply = { mine: boolean; id: string; author_id: string; author_name: string; body: string; created_at: string };
 type Question = { mine: boolean; id: string; learner_id: string; author_name: string; title: string; body: string; created_at: string; replies: Reply[] };
-type BoardData = { course: { id: number; title: string; slug: string }; is_instructor: boolean; questions: Question[] };
+type BoardData = { viewer_id: string; course: { id: number; title: string; slug: string }; is_instructor: boolean; questions: Question[] };
 
 const copy = {
   en: {
@@ -38,7 +39,7 @@ const copy = {
   },
 } as const;
 
-export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { courseId: number; courseTitle: string; locale: Locale; role: "learner" | "instructor" }) {
+export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embedded = false }: { courseId: number; courseTitle: string; locale: Locale; role: "learner" | "instructor"; embedded?: boolean }) {
   const text = copy[locale];
   const endpoint = `/api/learning/courses/${courseId}/questions`;
   const [data, setData] = useState<BoardData | null>(null);
@@ -49,6 +50,30 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusy, setReplyBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState("list");
+  const [insights, setInsights] = useState(false);
+  const [seen, setSeen] = useState<Record<string, string>>({});
+  const labels = {
+    en: {all:"All",unread:"Unread",read:"Read",none:"No replies",unanswered:"No instructor reply",insights:"Insights",search:"Search questions",newest:"Newest first",oldest:"Oldest first",mark:"Mark as read",unmark:"Mark as unread",empty:"No matching questions",answered:"Answered",list:"List view",grid:"Grid view",questions:"Questions"},
+    fr: {all:"Toutes",unread:"Non lues",read:"Lues",none:"Sans réponse",unanswered:"Sans réponse du formateur",insights:"Statistiques",search:"Rechercher",newest:"Plus récentes",oldest:"Plus anciennes",mark:"Marquer comme lue",unmark:"Marquer comme non lue",empty:"Aucune question correspondante",answered:"Avec réponse",list:"Liste",grid:"Grille",questions:"Questions"},
+    es: {all:"Todas",unread:"Sin leer",read:"Leídas",none:"Sin respuestas",unanswered:"Sin respuesta del instructor",insights:"Estadísticas",search:"Buscar preguntas",newest:"Más recientes",oldest:"Más antiguas",mark:"Marcar como leída",unmark:"Marcar como no leída",empty:"No hay preguntas coincidentes",answered:"Respondidas",list:"Lista",grid:"Cuadrícula",questions:"Preguntas"},
+  }[locale];
+  const questions = data?.questions ?? [];
+  const latestIncoming = (q: Question) => [!q.mine ? q.id : "", ...q.replies.filter(r => !r.mine).map(r => r.id)].filter(Boolean).at(-1) ?? "";
+  const isUnread = (q: Question) => !!latestIncoming(q) && seen[q.id] !== latestIncoming(q);
+  const noInstructor = (q: Question) => !q.replies.some(r => r.author_id !== q.learner_id);
+  const counts = {all: questions.length, unread: questions.filter(isUnread).length, read: questions.filter(q => !isUnread(q)).length, none: questions.filter(q => !q.replies.length).length, unanswered: questions.filter(noInstructor).length};
+  const filters = ["all", "unread", "read", "none", "unanswered"] as const;
+  const visible = questions.filter(q => (filter === "all" || (filter === "unread" && isUnread(q)) || (filter === "read" && !isUnread(q)) || (filter === "none" && !q.replies.length) || (filter === "unanswered" && noInstructor(q))) && (q.title + " " + q.body + " " + q.author_name).toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)))
+    .sort((a,b) => (Date.parse(b.created_at) - Date.parse(a.created_at)) * (sort === "newest" ? 1 : -1));
+  function toggleRead(question: Question) {
+    const next = { ...seen, [question.id]: isUnread(question) ? latestIncoming(question) : "" };
+    setSeen(next);
+    try { localStorage.setItem("growvelt.learning.qa.read." + data?.viewer_id + "." + courseId, JSON.stringify(next)); } catch { /* Browser storage may be unavailable. */ }
+  }
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -57,11 +82,14 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
       const result = await response.json() as BoardData;
       if (signal?.aborted) return;
       setLoadError(false);
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem("growvelt.learning.qa.read." + result.viewer_id + "." + courseId) ?? "{}") ?? {}; } catch { /* Use an empty read history. */ }
+      setSeen(saved);
       setData(result);
     } catch {
       if (!signal?.aborted) setLoadError(true);
     }
-  }, [endpoint]);
+  }, [endpoint, courseId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -130,10 +158,10 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
 
   return (
     <div className={styles.board}>
-      <header className={styles.header}>
+      {!embedded && <header className={styles.header}>
         <div><h1>{isInstructor && locale === "en" ? "Student Questions" : text.title}</h1><p>{guidance[isInstructor ? 1 : 0]}</p></div>
         <span className={styles.courseTag}>{courseTitle}</span>
-      </header>
+      </header>}
 
       {!isInstructor && <details className={styles.composer} key={data?.questions.length ? "active" : "empty"} open={!data?.questions.length}><summary>{text.askTitle}</summary><form className={styles.askCard} onSubmit={submitQuestion}>
         <label>{text.questionTitle}<input required minLength={5} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={text.titlePlaceholder} /></label>
@@ -143,12 +171,20 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
 
       {notice && <p className={styles.notice} role="status" aria-live="polite">{notice}</p>}
       <section className={styles.questionSection} aria-label={text.title}>
-        <div className={styles.sectionHeading}><div><p className="eyebrow">{text.feed}</p><h2>{loadError ? text.title : data ? `${data.questions.length} ${data.questions.length === 1 ? text.question : text.questions}` : text.loading}</h2></div></div>
-        {loadError ? <div className={styles.empty}><p>{text.failed}</p><button className="button button-secondary" onClick={() => void refresh()}>{text.retry}</button></div>
+        <div className={styles.sectionHeading}><div><h2>{loadError ? text.title : data ? `${data.questions.length} ${data.questions.length === 1 ? text.question : text.questions}` : text.loading}</h2></div></div>
+        {data && !loadError && <div className={styles.toolbar}>
+          <div className={styles.tabs}><button type="button" aria-pressed={!insights} onClick={() => setInsights(false)}>{labels.questions}</button><button type="button" aria-pressed={insights} onClick={() => setInsights(true)}>{labels.insights}</button></div>
+          {insights ? <div className={styles.insights}>{[[labels.questions,counts.all],[labels.unread,counts.unread],[labels.answered,counts.all-counts.unanswered],[labels.unanswered,counts.unanswered]].map(([label,count])=><article key={label}><span>{label}</span><strong>{count}</strong></article>)}</div> : <>
+            <div className={styles.filters}>{filters.map(key => <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{labels[key]} ({counts[key]})</button>)}</div>
+            <div className={styles.tools}><input aria-label={labels.search} placeholder={labels.search} value={query} onChange={e=>setQuery(e.target.value)} /><select aria-label={locale === "en" ? "Sort questions" : labels.questions} value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">{labels.newest}</option><option value="oldest">{labels.oldest}</option></select><div className={styles.views}><button type="button" aria-label={labels.list} aria-pressed={view === "list"} onClick={()=>setView("list")}><List size={20}/></button><button type="button" aria-label={labels.grid} aria-pressed={view === "grid"} onClick={()=>setView("grid")}><LayoutGrid size={20}/></button></div></div>
+          </>}
+        </div>}
+        {!insights && (loadError ? <div className={styles.empty}><p>{text.failed}</p><button className="button button-secondary" onClick={() => void refresh()}>{text.retry}</button></div>
           : !data ? <p className={styles.loading} role="status">{text.loading}</p>
-            : data.questions.length ? <div className={styles.questionList}>{data.questions.map((question) => <article className={styles.questionCard} id={question.id} key={question.id}>
+            : visible.length ? <div className={styles.questionList} data-view={view}>{visible.map((question) => <article className={styles.questionCard} id={question.id} key={question.id}>
               <div className={styles.topic}>
                 <h3>{question.title}</h3>
+                {latestIncoming(question) && <button type="button" className={styles.readButton} onClick={() => toggleRead(question)}><CheckCheck size={16} aria-hidden="true"/>{isUnread(question) ? labels.mark : labels.unmark}</button>}
                 <span>{question.replies.length ? `${question.replies.length} ${question.replies.length === 1 ? text.reply : text.replies}` : isInstructor ? text.needsReply : text.awaiting}</span>
               </div>
               {message(question.mine, question.author_name, text.learner, question.created_at, question.body)}
@@ -160,7 +196,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role }: { c
                 <button className="button button-secondary" disabled={replyBusy !== null || (replyDrafts[question.id] ?? "").trim().length < 2}>{replyBusy === question.id ? text.sending : text.sendAnswer}</button>
               </form>}
             </article>)}</div>
-            : <div className={styles.empty}><h3>{text.empty}</h3><p>{isInstructor ? guidance[2] : text.emptyDetail}</p></div>}
+            : <div className={styles.empty}><h3>{questions.length ? labels.empty : text.empty}</h3>{!questions.length && <p>{isInstructor ? guidance[2] : text.emptyDetail}</p>}</div>)}
       </section>
     </div>
   );

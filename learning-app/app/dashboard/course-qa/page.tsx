@@ -1,3 +1,4 @@
+import { CourseQuestionsInbox } from "@/app/components/learning/course-questions-inbox";
 import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -54,6 +55,6 @@ export default async function CourseQAPage() {
   return <main className={`section-shell ${styles.page}`}>
     <header className={styles.hero}><div className={styles.heroCopy}><h1>{text.title}</h1><p>{text.intro}</p></div><Link className="button button-secondary" href="/dashboard/my-learning">{text.back}</Link></header>
     {hasError ? <p className={styles.error} role="status">{text.error}</p> :
-    <section className={styles.section}><div className={styles.sectionHeading}><h2>{text.learner}</h2><span>{enrolledCourses.length}</span></div>{enrolledCourses.length ? <div className={styles.list}>{enrolledCourses.map(courseCard)}</div> : <div className={styles.empty}><h3>{text.emptyLearner}</h3><p>{text.emptyLearnerText}</p><Link className="button button-primary" href="/dashboard/explore">{text.explore}</Link></div>}</section>}
+    <section className={styles.section}>{enrolledCourses.length > 0 && <CourseQuestionsInbox courses={enrolledCourses} locale={locale} role="learner" />}<div className={styles.sectionHeading}><h2>{text.learner}</h2><span>{enrolledCourses.length}</span></div>{enrolledCourses.length ? <div className={styles.list}>{enrolledCourses.map(courseCard)}</div> : <div className={styles.empty}><h3>{text.emptyLearner}</h3><p>{text.emptyLearnerText}</p><Link className="button button-primary" href="/dashboard/explore">{text.explore}</Link></div>}</section>}
   </main>;
 }

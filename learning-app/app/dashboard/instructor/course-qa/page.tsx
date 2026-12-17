@@ -1,3 +1,4 @@
+import { CourseQuestionsInbox } from "@/app/components/learning/course-questions-inbox";
 import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,9 +40,10 @@ export default async function InstructorCourseQAPage() {
   const hasError = Boolean(courseError || questionError);
 
   return <main className={`section-shell ${styles.page}`}>
-    <header className={styles.hero}><div><p className="eyebrow">INSTRUCTOR WORKSPACE</p><h1>{text.title}</h1><p>{text.intro}</p></div><Link className="button button-secondary" href="/dashboard/instructor/courses">{text.manage}</Link></header>
+    <header className={styles.hero}><div><h1>{text.title}</h1><p>{text.intro}</p></div><Link className="button button-secondary" href="/dashboard/instructor/courses">{text.manage}</Link></header>
     {hasError ? <p className={styles.error} role="status">{text.error}</p> :
     <section className={styles.section} aria-labelledby="instructor-qa-courses">
+      {!!courses?.length && <CourseQuestionsInbox courses={courses} locale={locale} role="instructor" />}
       <div className={styles.sectionHeading}><h2 id="instructor-qa-courses">{text.courses}</h2><span>{courses?.length ?? 0}</span></div>
       {courses?.length ? <div className={styles.list}>{courses.map((course: CourseRow) => {
         const questions = byCourse.get(course.id) ?? [];
