@@ -69,3 +69,25 @@
 .insights article { border:1px solid var(--line); border-radius:16px; background:var(--surface); padding:22px; display:grid; gap:8px; }
 .insights strong { font-size:2rem; color:var(--ink); }
 .insights span { color:var(--muted); }
+
+.views button {
+  position: relative;
+  cursor: pointer;
+}
+.views button:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 5;
+  bottom: 100%;
+  inset-inline-end: 0;
+  width: max-content;
+  max-width: 12rem;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: var(--shadow-xs);
+}
