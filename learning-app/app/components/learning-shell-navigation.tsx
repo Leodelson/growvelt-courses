@@ -2,7 +2,7 @@
 import { careersAbsoluteUrl, internalLearningPath } from "@/app/lib/site-urls.mjs";
 
 import Link from "@/app/components/learning-link";
-import { Flag } from "lucide-react";
+import { Flag, Megaphone } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/app/components/auth/sign-out-button";
@@ -57,10 +57,10 @@ function WorkspaceLinks({ isInstructor, isAdmin, isCompany, showSubscriptionPlan
   </nav>;
 }
 
-function MobileWorkspaceLinks({ isAdmin, isInstructor, isCompany, showSubscriptionPlans, pathname, onNavigate }: WorkspaceAccess & { pathname: string; onNavigate: () => void }) {
+function MobileWorkspaceLinks({ updates, isAdmin, isInstructor, isCompany, showSubscriptionPlans, pathname, onNavigate }: WorkspaceAccess & { updates: React.ReactNode; pathname: string; onNavigate: () => void }) {
   const { t } = useLanguage();
   return <div className="mobile-dashboard-workspaces">
-    <section><p className="eyebrow">Growvelt</p>{navigation.filter((item) => item.href !== "/dashboard" && item.href !== "/dashboard/my-learning" && item.href !== "/dashboard/explore" && (item.href !== "/dashboard/company" || isCompany)).map((item) => item.external ? <a onClick={onNavigate} href={item.href} target="_blank" rel="noreferrer" key={item.href}><LearningIcon name={item.icon} />{t(item.labelKey)}<span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link aria-current={isDashboardNavigationCurrent(pathname, item.href) ? "page" : undefined} onClick={onNavigate} href={item.href} key={item.href}><LearningIcon name={item.icon} />{t(item.labelKey)}</Link>)}</section>
+    <section><p className="eyebrow">Growvelt</p>{navigation.filter((item) => item.href !== "/dashboard" && item.href !== "/dashboard/my-learning" && item.href !== "/dashboard/explore" && (item.href !== "/dashboard/company" || isCompany)).map((item) => item.external ? <a onClick={onNavigate} href={item.href} target="_blank" rel="noreferrer" key={item.href}><LearningIcon name={item.icon} />{t(item.labelKey)}<span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link aria-current={isDashboardNavigationCurrent(pathname, item.href) ? "page" : undefined} onClick={onNavigate} href={item.href} key={item.href}><LearningIcon name={item.icon} />{t(item.labelKey)}</Link>)}{updates}</section>
     {isInstructor && <section><p className="eyebrow">Instructor workspace</p><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/instructor") ? "page" : undefined} onClick={onNavigate} href="/dashboard/instructor"><LearningIcon name="instructor-review" />{t("nav.instructor")}</Link>{[{href:"/dashboard/instructor/courses/new",label:t("nav.createCourse"),icon:"add-course" as const},{href:"/dashboard/instructor/courses",label:t("nav.courses"),icon:"courses" as const},{href:"/dashboard/instructor/earnings",label:"Earnings",icon:"earnings" as const}].map(item=><Link onClick={onNavigate} aria-current={isDashboardNavigationCurrent(pathname,item.href)?"page":undefined} href={item.href} key={item.href}><LearningIcon name={item.icon}/>{item.label}</Link>)}<Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/instructor/course-qa") ? "page" : undefined} onClick={onNavigate} href="/dashboard/instructor/course-qa"><LearningIcon name="course-qa" />{t("nav.instructorQA")}</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/instructor/organizations") ? "page" : undefined} onClick={onNavigate} href="/dashboard/instructor/organizations"><LearningIcon name="organization" />Organizations</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/instructor/payout-profile") ? "page" : undefined} onClick={onNavigate} href="/dashboard/instructor/payout-profile"><LearningIcon name="payout" />Payout profile</Link>{showSubscriptionPlans && <Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/instructor/subscriptions") ? "page" : undefined} onClick={onNavigate} href="/dashboard/instructor/subscriptions"><LearningIcon name="subscriptions" />Subscriptions</Link>}</section>}
     {isAdmin && <section><p className="eyebrow">Admin Reviews</p><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/instructors") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/instructors"><LearningIcon name="instructor-review" />Instructor reviews</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/courses") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/courses"><LearningIcon name="course-review" />Course reviews</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/feedback") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/feedback"><Flag className="learning-icon" size={20} aria-hidden="true" />Course Feedback &amp; Reports</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/providers") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/providers"><LearningIcon name="provider-verification" />Provider verification</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/payments") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/payments"><LearningIcon name="payment-operations" />Payment operations</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/commercial") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/commercial"><LearningIcon name="earnings" />Commercial earnings</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/company-commercial") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/company-commercial"><LearningIcon name="company" />Company seller evidence</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/promotions") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/promotions"><LearningIcon name="tag" />Promotions and coupons</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/enterprise-contracts") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/enterprise-contracts"><LearningIcon name="company" />Enterprise contracts</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/support") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/support"><LearningIcon name="mail" />Support inbox</Link><Link aria-current={isDashboardNavigationCurrent(pathname, "/dashboard/admin/emails") ? "page" : undefined} onClick={onNavigate} href="/dashboard/admin/emails"><LearningIcon name="mail" />Email Center</Link></section>}
   </div>;
@@ -85,9 +85,10 @@ function AccountMenu({ userEmail, displayName, avatarUrl, open, onToggle, onNavi
   </div>;
 }
 
-export function LearningShellNavigation({ children, initialSidebarCollapsed, isInstructor, isAdmin, isCompany, showSubscriptionPlans, userEmail, displayName, avatarUrl }: { children: React.ReactNode; initialSidebarCollapsed: boolean; userEmail: string; displayName: string | null; avatarUrl: string | null } & WorkspaceAccess) {
+export function LearningShellNavigation({ children, accountId, initialSidebarCollapsed, isInstructor, isAdmin, isCompany, showSubscriptionPlans, userEmail, displayName, avatarUrl }: { children: React.ReactNode; accountId?: string; initialSidebarCollapsed: boolean; userEmail: string; displayName: string | null; avatarUrl: string | null } & WorkspaceAccess) {
   const { locale, setLocale, t } = useLanguage();
   const pathname = internalLearningPath(usePathname());
+  const updatesLink = useUpdatesLink(accountId);
   const [collapsed, setCollapsed] = useState(initialSidebarCollapsed);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [notificationItems, setNotificationItems] = useState<Notice[]>([]);
@@ -198,7 +199,7 @@ export function LearningShellNavigation({ children, initialSidebarCollapsed, isI
     <aside className="learning-sidebar">
       <SidebarBrandControls collapsed={collapsed} onToggle={() => setCollapsed((current) => { const next = !current; document.cookie = `${sidebarPreferenceKey}=${next}; path=/; max-age=31536000; samesite=lax`; return next; })} />
       <LanguageMenu open={openPanel === "language"} onToggle={() => togglePanel("language")} onSelect={closeDrawer} menuRef={languageRef} />
-      <nav aria-label="Growvelt navigation">{navigation.map((item) => { const active = !item.external && isActive(item.href); const label = t(item.labelKey); return item.external ? <a data-tooltip={label} href={item.href} target="_blank" rel="noreferrer" key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span><span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link className={active ? "active" : ""} data-tooltip={label} aria-current={active ? "page" : undefined} href={item.href} key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span></Link>; })}</nav>
+      <nav aria-label="Growvelt navigation">{navigation.map((item) => { const active = !item.external && isActive(item.href); const label = t(item.labelKey); return item.external ? <a data-tooltip={label} href={item.href} target="_blank" rel="noreferrer" key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span><span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link className={active ? "active" : ""} data-tooltip={label} aria-current={active ? "page" : undefined} href={item.href} key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span></Link>; })}{updatesLink()}</nav>
       <WorkspaceLinks isInstructor={isInstructor} isAdmin={isAdmin} isCompany={isCompany} showSubscriptionPlans={showSubscriptionPlans} pathname={pathname} />
       <div className="sidebar-bottom"><p className="eyebrow">Growvelt</p><p>Learn, teach, and grow from one account.</p><Link href="/teach/apply">{t("nav.teach")}</Link></div>
     </aside>
@@ -212,7 +213,7 @@ export function LearningShellNavigation({ children, initialSidebarCollapsed, isI
             <div className={styles.drawerBody}><div className="mobile-dashboard-identity"><span className="dashboard-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" /> : (displayName || userEmail).trim().charAt(0).toUpperCase() || "G"}</span><div><small>Signed in as</small><strong>{userEmail}</strong></div></div>
             <div className="mobile-dashboard-language"><label htmlFor="mobile-dashboard-language-select">{t("language.label")}</label><select id="mobile-dashboard-language-select" value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)}>{languageOptions.map((language) => <option value={language.code} key={language.code}>{language.label}</option>)}</select><small>{t("language.browserRegion")}</small></div>
             <nav aria-label="Mobile dashboard links"><Link onClick={() => setOpenPanel(null)} href="/dashboard/profile"><LearningIcon name="profile" />{t("nav.profile")}</Link><Link onClick={() => setOpenPanel(null)} href="/dashboard/settings"><LearningIcon name="settings" />{t("nav.settings")}</Link><Link onClick={() => setOpenPanel(null)} href="/dashboard/support"><LearningIcon name="mail" />Growvelt support</Link></nav>
-            <MobileWorkspaceLinks isAdmin={isAdmin} isInstructor={isInstructor} isCompany={isCompany} showSubscriptionPlans={showSubscriptionPlans} pathname={pathname} onNavigate={closeDrawer} />
+            <MobileWorkspaceLinks updates={updatesLink(closeDrawer)} isAdmin={isAdmin} isInstructor={isInstructor} isCompany={isCompany} showSubscriptionPlans={showSubscriptionPlans} pathname={pathname} onNavigate={closeDrawer} />
             <ThemeControl /></div><footer className={styles.drawerFooter}><SignOutButton /></footer>
           </aside></>}
         </div>
@@ -226,4 +227,82 @@ export function LearningShellNavigation({ children, initialSidebarCollapsed, isI
     </div>
     <nav className="mobile-nav" hidden={openPanel === "mobile"} aria-label="Growvelt navigation">{bottomNavigation.map((item) => { const active = !("external" in item && item.external) && isBottomActive(item.href); const label = "mobileLabel" in item ? item.mobileLabel : "label" in item ? item.label : t(("mobileLabelKey" in item ? item.mobileLabelKey : item.labelKey) ?? item.labelKey); return "external" in item && item.external ? <a href={item.href} target="_blank" rel="noreferrer" key={item.href}><LearningIcon name={item.icon} size={18} /><small>{label}</small><span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link className={active ? "active" : ""} aria-current={active ? "page" : undefined} href={item.href} key={item.href}><LearningIcon name={item.icon} size={18} /><small>{label}</small></Link>; })}</nav>
   </div>;
+}
+
+function useUpdatesLink(accountId?: string) {
+  const { locale } = useLanguage();
+  const label = locale === "fr" ? "Nouveautés" : locale === "es" ? "Novedades" : "What's New";
+  const unreadLabel = locale === "fr" ? "Annonce non lue" : locale === "es" ? "Anuncio sin leer" : "Unread announcement";
+  const newTab = locale === "fr" ? "Nouvel onglet" : locale === "es" ? "Nueva pestaña" : "Opens in a new tab";
+  const key = accountId && "growvelt.learning.updates.seen." + accountId;
+  const markOpened = useRef<() => void>(() => {});
+  const [unread, setUnread] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    let latest: string | null = null;
+    let seen: string | null = null;
+    let pending = false;
+    let opened = false;
+    try { seen = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const response = await fetch(careersAbsoluteUrl("/api/public/latest-update"), {
+          credentials: "omit", signal: controller.signal, referrerPolicy: "no-referrer",
+        });
+        if (!response.ok) return;
+        const { id } = await response.json();
+        if (controller.signal.aborted) return;
+        latest = typeof id === "string" ? id : null;
+        if (opened && latest) markSeen();
+        opened = false;
+        setUnread(latest !== seen ? latest : null);
+      } catch { /* Keep navigation available while offline. */ }
+      finally { pending = false; }
+    }
+    function markSeen() {
+      opened = pending && !latest;
+      if (!latest || !key) return;
+      seen = latest;
+      setUnread(null);
+      try { localStorage.setItem(key, latest); } catch { /* Session only. */ }
+    }
+    function sync(event: StorageEvent) {
+      if (event.key !== key) return;
+      seen = event.newValue;
+      setUnread(latest !== seen ? latest : null);
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 300000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("storage", sync);
+    markOpened.current = markSeen;
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("storage", sync);
+      markOpened.current = () => {};
+    };
+  }, [key]);
+
+  return function renderUpdatesLink(onNavigate?: () => void) { return (
+    <a href={careersAbsoluteUrl("/updates")} target="_blank" rel="noopener noreferrer"
+      data-tooltip={label} aria-label={[label, unread && unreadLabel, newTab].filter(Boolean).join(", ")}
+      onClick={() => {
+        markOpened.current();
+        onNavigate?.();
+      }}>
+      <span className={"learning-icon " + styles.updatesIcon} aria-hidden="true">
+        <Megaphone size={20} />
+        {unread && <i />}
+      </span>
+      <span>{label}</span>
+    </a>
+  );
+};
 }

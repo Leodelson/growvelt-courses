@@ -27,3 +27,6 @@
 .shell :global(.profile-sign-out) { border-color: color-mix(in srgb, var(--danger) 28%, var(--line)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); color: var(--danger); font-size: 14px; font-weight: 750; }
 .shell :global(.profile-sign-out):hover { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .shell :global(.dashboard-account-popover) > :global(.profile-sign-out) { display: flex; align-items: center; justify-content: flex-start; gap: 7px; padding-inline: 11px; }
+
+.shell .updatesIcon { position: relative; display: inline-flex; flex: 0 0 20px; align-items: center; justify-content: center; }
+.updatesIcon > i { position: absolute; top: -3px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #a855f7; box-shadow: 0 0 0 2px var(--surface); }

@@ -16,5 +16,5 @@ export async function LearningShell({ children }: { children: React.ReactNode })
   const displayName = profile?.fullName ?? (typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null);
   const initialSidebarCollapsed = cookieStore.get("growvelt-learning-sidebar-collapsed")?.value === "true";
   const isCompany = companyWorkspaces.some((workspace) => workspace.membership_status === "active" && workspace.workspace_status === "active");
-  return <><WelcomeEmailTrigger /><LearningShellNavigation initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
+  return <><WelcomeEmailTrigger /><LearningShellNavigation accountId={user?.id} initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
 }
