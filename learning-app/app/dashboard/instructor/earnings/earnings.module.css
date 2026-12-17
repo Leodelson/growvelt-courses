@@ -45,3 +45,13 @@
 @media(max-width:600px) { .payoutRequests > header,.payoutRequestAction,.payoutOpenRequest { flex-direction: column; }.payoutBalance { align-self: stretch; }.payoutRequestHistory li { flex-direction: column; }.payoutHistoryStatus { text-align: left; } }
 @media(max-width:1000px) { .page :global(.instructor-earnings-summary) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .page :global(.instructor-earnings-summary),.page :global(.instructor-earnings-list) dl { grid-template-columns: 1fr; }.page :global(.instructor-earnings-list) article { padding: 20px; }.page :global(.instructor-earnings-heading) { flex-direction: column; }.page :global(.instructor-earnings-heading) > div { flex-basis: auto; } }
+
+.page { --earnings-amount: #24272c; }
+:global(:root[data-theme="dark"]) .page { --earnings-amount: #f5f6f8; }
+
+.page :global(.instructor-earnings-summary) strong,
+.page :global(.instructor-earnings-heading) > strong,
+.page :global(.instructor-earnings-list) dd {
+  color: var(--earnings-amount);
+  font-variant-numeric: tabular-nums;
+}
