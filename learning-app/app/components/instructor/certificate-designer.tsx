@@ -1,6 +1,6 @@
 "use client";
 
-import { Upload, Check, Trash2 } from "lucide-react";
+import { Upload, Check, Trash2, Award, ImagePlus } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/app/lib/supabase/browser";
 import type { CertificateDesign } from "@/app/lib/learning/certificates";
@@ -95,10 +95,26 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
       <fieldset disabled={busy} className="design-options">
         <legend>Choose a layout</legend>
         <div className="layout-options">
-          {["Standard template", "Use my own design"].map((label, i) =>
-            <button key={label} type="button" aria-pressed={custom === Boolean(i)} onClick={() => {
-              setCustom(Boolean(i)); modify();
-            }}>{label}{custom === Boolean(i) && <Check size={18} aria-hidden="true" />}</button>)}
+          <button type="button" aria-pressed={!custom} onClick={() => {
+            setCustom(false); modify();
+          }}>
+            <span className="layout-option-icon"><Award size={24} aria-hidden="true" /></span>
+            <span className="layout-option-copy">
+              <strong>Standard template</strong>
+              <small>Customize a ready-made certificate with your colors, logo and signature.</small>
+            </span>
+            <span className="layout-option-indicator" aria-hidden="true">{!custom && <Check size={15} />}</span>
+          </button>
+          <button type="button" aria-pressed={custom} onClick={() => {
+            setCustom(true); modify();
+          }}>
+            <span className="layout-option-icon"><ImagePlus size={24} aria-hidden="true" /></span>
+            <span className="layout-option-copy">
+              <strong>Use my own design</strong>
+              <small>Upload your own blank certificate artwork and preview the personalized result.</small>
+            </span>
+            <span className="layout-option-indicator" aria-hidden="true">{custom && <Check size={15} />}</span>
+          </button>
         </div>
         <p>{custom ? "Upload a blank A4 landscape design. Keep the centre and bottom clear for personalized details and verification. Check the preview for overlaps." : "The standard certificate is ready to use. Skip these uploads to keep the built-in frame."}</p>
       </fieldset>

@@ -1972,6 +1972,52 @@ p { color: var(--muted); line-height: 1.65; }
 .design-options button:is(:hover,[aria-pressed=true]) { border-color:var(--purple); background:var(--purple-soft); color:var(--purple) }
 .design-options button:focus-visible { outline:3px solid var(--purple); outline-offset:3px }
 .design-options svg { flex-shrink:0 }
+.layout-options {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
+  gap:16px;
+}
+.design-options .layout-options button {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:start;
+  justify-content:initial;
+  text-align:start;
+  gap:14px;
+  padding:20px;
+  border-radius:16px;
+  min-width:0;
+  width:100%;
+}
+.layout-option-icon {
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:46px;
+  border-radius:12px;
+  background:var(--purple-soft);
+  color:var(--purple);
+}
+.layout-option-copy { display:grid; gap:6px; min-width:0; }
+.layout-option-copy strong { color:var(--ink); font-size:16px; line-height:1.35; }
+.layout-option-copy small { color:var(--muted); font-size:14px; font-weight:400; line-height:1.55; overflow-wrap:anywhere; }
+.layout-option-indicator {
+  display:grid;
+  place-items:center;
+  width:21px;
+  height:21px;
+  border:1px solid var(--muted);
+  border-radius:50%;
+}
+.layout-options button[aria-pressed=true] .layout-option-indicator {
+  background:var(--purple);
+  border-color:var(--purple);
+  color:white;
+}
+@container designer (width < 580px) {
+  .design-options .layout-options button { gap:11px; padding:16px; }
+  .layout-option-icon { width:40px; height:40px; }
+}
 .design-colors button { text-transform:capitalize; font-size:14px }
 .design-colors span { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--cert-color,#58258b); color:white }
 [data-accent=violet] { --cert-color:#58258b }
