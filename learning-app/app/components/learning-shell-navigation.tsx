@@ -244,6 +244,7 @@ function useUpdatesLink(accountId?: string) {
     let latest: string | null = null;
     let seen: string | null = null;
     let pending = false;
+    const interval = 30_000;
     let opened = false;
     try { seen = localStorage.getItem(key); } catch { /* Storage is optional. */ }
 
@@ -251,7 +252,11 @@ function useUpdatesLink(accountId?: string) {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const response = await fetch(careersAbsoluteUrl("/api/public/latest-update"), {
+        // Share one cache key across dashboards per interval, without reusing an older announcement.
+        const url = new URL(careersAbsoluteUrl("/api/public/latest-update"));
+        url.searchParams.set("window", String(Math.floor(Date.now() / interval)));
+        const response = await fetch(url, {
+          cache: "no-store",
           credentials: "omit", signal: controller.signal, referrerPolicy: "no-referrer",
         });
         if (!response.ok) return;
@@ -277,15 +282,21 @@ function useUpdatesLink(accountId?: string) {
       setUnread(latest !== seen ? latest : null);
     }
     void refresh();
-    const timer = window.setInterval(refresh, 300000);
+    const timer = window.setInterval(refresh, interval);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("storage", sync);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("online", refresh);
     markOpened.current = markSeen;
     return () => {
       controller.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("online", refresh);
       markOpened.current = () => {};
     };
   }, [key]);
