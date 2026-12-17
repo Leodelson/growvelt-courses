@@ -6,7 +6,7 @@ import { createClient } from "@/app/lib/supabase/browser";
 import type { CertificateDesign } from "@/app/lib/learning/certificates";
 import { CertificateRenderer } from "../learning/certificate-renderer";
 
-const fields = { artwork: "Full design", frame: "Border", logo: "Logo", signature: "Signature" };
+const fields = { artwork: "Full design", frame: "Decorative frame", logo: "Logo", signature: "Signature" };
 type Field = keyof typeof fields;
 
 async function prepare(file: File, field: Field) {
@@ -100,7 +100,7 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
               setCustom(Boolean(i)); modify();
             }}>{label}{custom === Boolean(i) && <Check size={18} aria-hidden="true" />}</button>)}
         </div>
-        <p>{custom ? "Upload a blank A4 landscape design. Keep the centre and bottom clear for personalized details and verification. Check the preview for overlaps." : "The standard certificate is ready to use. You can add a border, logo or signature. Only the outer edge of a border image is kept."}</p>
+        <p>{custom ? "Upload a blank A4 landscape design. Keep the centre and bottom clear for personalized details and verification. Check the preview for overlaps." : "The standard certificate is ready to use. Skip these uploads to keep the built-in frame."}</p>
       </fieldset>
       <fieldset disabled={busy} className="design-options">
         <legend>Accent color</legend>
@@ -118,12 +118,13 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
         <div className="design-uploads">
           {([custom ? "artwork" : "frame", "logo", "signature"] as Field[]).map(key => <div key={key}>
             <strong>{fields[key]}</strong>
+            {key === "frame" && <small>Optional. Upload a landscape image with a pattern around the edges. Only the outer edge will appear.</small>}
             <input hidden ref={el => { inputs.current[key] = el; }} type="file" accept="image/png,image/jpeg,image/webp" aria-label={fields[key]} onChange={event => {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (file) void change(key, file);
             }} />
-            <button type="button" onClick={() => inputs.current[key]?.click()}><Upload size={18} aria-hidden="true" />{design[key] ? "Replace" : "Upload"} {fields[key].toLowerCase()}</button>
+            <button type="button" onClick={() => inputs.current[key]?.click()}><Upload size={18} aria-hidden="true" />{design[key] ? "Replace" : "Upload"} {key === "frame" ? "frame image" : fields[key].toLowerCase()}</button>
             {design[key] && <button type="button" aria-label={"Remove " + fields[key]} onClick={() => void change(key)}><Trash2 size={16} aria-hidden="true" />Remove</button>}
           </div>)}
         </div>
