@@ -51,22 +51,23 @@ export function CertificateRenderer({ certificate, preview = false }: Certificat
 
   return (
     <div className="certificate-renderer">
-      <article className={`issued-certificate ${design ? "certificate-edition" : ""} ${isRevoked ? "is-revoked" : ""}`} aria-labelledby="certificate-title">
+      <article data-accent={design?.accent} className={`issued-certificate ${design?.artwork ? "custom-artwork" : ""} ${design ? "certificate-edition" : ""} ${isRevoked ? "is-revoked" : ""}`} aria-labelledby="certificate-title">
+        {design?.artwork && <img className="edition-frame" src={design.artwork} alt="" />}
         {design?.frame && <img className="edition-frame" alt="" src={design.frame} />}
         <div className="certificate-corner certificate-corner-top" aria-hidden="true" />
 
         <header className="certificate-brand">
           {design ? <>
             {design.logo && <img className="edition-logo" src={design.logo} alt="" />}
-            <p>{issuer}</p>
+            {!design.artwork && <p>{issuer}</p>}
           </> : <>
           <img src="/logo/growvelt-wordmark-purple-20261019.png" alt="Growvelt" width={720} height={208} />
           <p>GROWVELT &amp; CAREER DEVELOPMENT SERVICES</p></>}
         </header>
 
         <div className="certificate-main">
-          <p className="certificate-kicker">Certificate of Completion</p>
-          <p className="certificate-intro">This certificate is proudly presented to</p>
+          <p className={design?.artwork ? "sr-only" : "certificate-kicker"}>Certificate of Completion</p>
+          {!design?.artwork && <p className="certificate-intro">This certificate is proudly presented to</p>}
           <h1 id="certificate-title">{certificate.learnerName}</h1>
           <div className="certificate-rule" aria-hidden="true" />
           <p className="certificate-intro">For successfully completing the course</p>

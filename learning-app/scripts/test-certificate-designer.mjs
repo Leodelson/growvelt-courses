@@ -31,3 +31,10 @@ const revoked = render({design,status:"revoked"});
 assert.match(revoked,/Revoked certificate/);
 assert.doesNotMatch(revoked,/Download/);
 console.log("PASS legacy, standard, branded, preview and revoked certificates");
+
+const custom = render({design:{artwork:"template.png",accent:"navy"}});
+assert.match(custom,/data-accent="navy"/);
+assert.match(custom,/template.png/);
+assert.doesNotMatch(custom,/proudly presented/);
+for (const value of ["Sample learner","Photography","TEST123","Verify with Growvelt"]) assert.ok(custom.includes(value));
+console.log("PASS custom artwork retains personalized fields");

@@ -15,6 +15,9 @@ begin
  perform set_config('request.jwt.claim.sub',c.instructor_id::text,true);
  result:=public.course_certificate_design(c.id,'{}'::jsonb);
  if result is distinct from '{}'::jsonb then raise exception 'default failed'; end if;
+ perform public.course_certificate_design(c.id,'{"accent":"forest"}');
+ perform public.course_certificate_design(c.id,'{"accent":"forest"}');
+ if (select count(*) from private.learning_certificate_artwork where course_id=c.id and design='{"accent":"forest"}'::jsonb)<>1 then raise exception 'Duplicate artwork'; end if;
  begin
    perform public.course_certificate_design(c.id,'{"logo":"https://example.org"}'::jsonb);
    raise exception 'remote file accepted';

@@ -1,7 +1,7 @@
 import { createClient } from "@/app/lib/supabase/server";
 import { logSupabaseError } from "@/app/lib/supabase/logging";
 
-export type CertificateDesign = Partial<Record<"frame" | "logo" | "signature", string>>;
+export type CertificateDesign = Partial<Record<"frame" | "artwork" | "logo" | "signature" | "accent", string>>;
 export type Certificate = { design?: CertificateDesign | null; code: string; courseTitle: string; learnerName: string; instructorName?: string | null; providerName?: string | null; providerSlug?: string | null; providerVerified?: boolean; completedAt: string; issuedAt: string; status: "issued" | "revoked" };
 type CertificateRow = { certificate_code: string; course_title: string; learner_name: string; instructor_name?: string | null; provider_name?: string | null; provider_slug?: string | null; provider_verified?: boolean; completed_at: string; issued_at: string; certificate_status: "issued" | "revoked" };
 

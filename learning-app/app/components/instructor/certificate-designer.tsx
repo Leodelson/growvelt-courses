@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Upload, Check, Trash2 } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/app/lib/supabase/browser";
 import type { CertificateDesign } from "@/app/lib/learning/certificates";
 import { CertificateRenderer } from "../learning/certificate-renderer";
 
-const fields = { frame: "Template background", logo: "Logo", signature: "Signature" };
+const fields = { artwork: "Full design", frame: "Border", logo: "Logo", signature: "Signature" };
 type Field = keyof typeof fields;
 
 async function prepare(file: File, field: Field) {
@@ -14,7 +15,8 @@ async function prepare(file: File, field: Field) {
   const image = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
-    const frame = field === "frame";
+    const frame = field === "frame" || field === "artwork";
+    if (frame && image.width <= image.height) throw Error("Choose a landscape image for your certificate.");
     canvas.width = frame ? 1500 : 480;
     canvas.height = frame ? 1062 : 180;
     const ctx = canvas.getContext("2d");
@@ -22,12 +24,14 @@ async function prepare(file: File, field: Field) {
     const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
     const w = image.width * scale, h = image.height * scale;
     ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-    if (frame) ctx.clearRect(80, 60, 1340, 942);
+    if (field === "frame") ctx.clearRect(80, 60, 1340, 942);
     return canvas.toDataURL("image/png");
   } finally { image.close(); }
 }
 
 export function CertificateDesigner({ courseId, title }: { courseId: number; title: string }) {
+  const [custom, setCustom] = useState(false);
+  const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const [design, setDesign] = useState<CertificateDesign | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +43,7 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
     createClient().rpc("course_certificate_design", { p_course_id: courseId }).then(({ data, error }) => {
       if (!active) return;
       if (error) setError("Could not load your design. Refresh to try again.");
-      else setDesign(data);
+      else { setDesign(data); setCustom(Boolean(data.artwork)); }
     });
     return () => { active = false; };
   }, [courseId]);
@@ -52,7 +56,7 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
       const next = { ...design };
       if (file) next[key] = await prepare(file, key);
       else delete next[key];
-      if (JSON.stringify(next).length > 840000) throw Error("Choose simpler artwork. The combined design is too large.");
+      if (JSON.stringify({ ...next, [custom ? "frame" : "artwork"]: undefined }).length > 840000) throw Error("Choose simpler artwork. The combined design is too large.");
       setDesign(next);
       setChanged(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to prepare this file."); }
@@ -63,7 +67,7 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
     setBusy(true);
     setError("");
     try {
-      const { error } = await createClient().rpc("course_certificate_design", { p_course_id: courseId, p_design: design });
+      const { error } = await createClient().rpc("course_certificate_design", { p_course_id: courseId, p_design: activeDesign });
       if (error) throw error;
       setChanged(false);
       setSaved(true);
@@ -71,27 +75,68 @@ export function CertificateDesigner({ courseId, title }: { courseId: number; tit
     finally { setBusy(false); }
   }
 
-  return <details className="certificate-designer">
-    <summary>Certificate design (optional)</summary>
-    <p>Upload a landscape A4 border. Only the outer edge is used. Growvelt fills the centre with completion details. Leave all fields empty for the standard design.</p>
-    <p>Use artwork you own. Your logo and signature will be visible to learners and anyone they share a download with. Changes only affect future certificates.</p>
+  const activeDesign = { ...design };
+  delete activeDesign[custom ? "frame" : "artwork"];
+  const accent = design?.accent ?? "violet";
+  const missing = custom && !design?.artwork;
+  function modify() {
+    setChanged(true);
+    setSaved(false);
+    setError("");
+  }
+
+  return <section className="certificate-designer" aria-labelledby="design-title">
+    <div>
+      <h2 id="design-title">Certificate design <small>Optional</small></h2>
+      <p>After learners finish the course and meet its requirements, Growvelt adds their profile name, course title, dates and verification code automatically.</p>
+    </div>
+    {!design && !error && <p role="status">Loading design…</p>}
     {design && <>
-      <fieldset disabled={busy}>
-        {(Object.keys(fields) as Field[]).map(key => <div key={key}>
-          <label>{fields[key]}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void change(key, file);
-          }} /></label>
-          {design[key] && <button type="button" onClick={() => void change(key)}>Remove {fields[key].toLowerCase()}</button>}
-        </div>)}
+      <fieldset disabled={busy} className="design-options">
+        <legend>Choose a layout</legend>
+        <div className="layout-options">
+          {["Standard template", "Use my own design"].map((label, i) =>
+            <button key={label} type="button" aria-pressed={custom === Boolean(i)} onClick={() => {
+              setCustom(Boolean(i)); modify();
+            }}>{label}{custom === Boolean(i) && <Check size={18} aria-hidden="true" />}</button>)}
+        </div>
+        <p>{custom ? "Upload a blank A4 landscape design. Keep the centre and bottom clear for personalized details and verification. Check the preview for overlaps." : "The standard certificate is ready to use. You can add a border, logo or signature. Only the outer edge of a border image is kept."}</p>
       </fieldset>
-      <p>Preview · Sample details</p>
-      <CertificateRenderer preview certificate={{ design, code: "PREVIEW", learnerName: "Learner name", instructorName: "Instructor name", courseTitle: title, completedAt: "2026-01-01", issuedAt: "2026-01-01", status: "issued" }} />
-      <button type="button" className="button button-primary" disabled={!changed || busy} onClick={save}>Save certificate design</button>
-      {changed && <p role="status">Save your changes before leaving this step.</p>}
-      {saved && <p role="status">Certificate design saved.</p>}
+      <fieldset disabled={busy} className="design-options">
+        <legend>Accent color</legend>
+        <div className="design-colors">
+          {["violet","navy","forest","wine","charcoal"].map(color =>
+            <button type="button" key={color} data-accent={color} aria-pressed={accent === color}
+              onClick={() => { setDesign({ ...design, accent: color }); modify(); }}>
+              <span>{accent === color && <Check size={16} aria-hidden="true" />}</span>{color}
+            </button>)}
+        </div>
+      </fieldset>
+      <fieldset disabled={busy} className="design-options">
+        <legend>Artwork</legend>
+        <p>PNG, JPEG or WebP · Up to 4 MB per image. Use artwork you own. Anyone with a downloaded certificate can see the signature.</p>
+        <div className="design-uploads">
+          {([custom ? "artwork" : "frame", "logo", "signature"] as Field[]).map(key => <div key={key}>
+            <strong>{fields[key]}</strong>
+            <input hidden ref={el => { inputs.current[key] = el; }} type="file" accept="image/png,image/jpeg,image/webp" aria-label={fields[key]} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void change(key, file);
+            }} />
+            <button type="button" onClick={() => inputs.current[key]?.click()}><Upload size={18} aria-hidden="true" />{design[key] ? "Replace" : "Upload"} {fields[key].toLowerCase()}</button>
+            {design[key] && <button type="button" aria-label={"Remove " + fields[key]} onClick={() => void change(key)}><Trash2 size={16} aria-hidden="true" />Remove</button>}
+          </div>)}
+        </div>
+      </fieldset>
+      {missing ? <p role="status">Upload your blank design to preview it.</p> : <div className="design-preview">
+        <h3>Preview with sample details</h3>
+        <CertificateRenderer preview certificate={{ design: activeDesign, code: "PREVIEW", learnerName: "Learner name", instructorName: "Instructor name", courseTitle: title, completedAt: "2026-01-01", issuedAt: "2026-01-01", status: "issued" }} />
+      </div>}
+      <div className="design-save">
+        <p role="status">{busy ? "Processing…" : saved ? "Design saved." : changed ? "Save before leaving this step." : "Changes apply to future certificates only."}</p>
+        <button type="button" className="button button-primary" disabled={!changed || busy || missing} onClick={save}>Save certificate design</button>
+      </div>
     </>}
     {error && <p role="alert">{error}</p>}
-  </details>;
+  </section>;
 }
