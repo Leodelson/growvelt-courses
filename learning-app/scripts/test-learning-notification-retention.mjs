@@ -8,11 +8,11 @@ import {
 
 const now = Date.parse("2026-10-20T12:00:00.000Z");
 const readAt = new Date(now - 23 * 60 * 60 * 1000).toISOString();
-assert.equal(LOGIN_NOTIFICATION_RETENTION_MS, 24 * 60 * 60 * 1000);
-assert.equal(isLearningNotificationVisible({ kind: "login", read_at: readAt }, now), true, "a read sign-in alert remains visible for its first 24 hours");
-assert.equal(isLearningNotificationVisible({ kind: "login", read_at: new Date(now - LOGIN_NOTIFICATION_RETENTION_MS).toISOString() }, now), false, "a read sign-in alert expires at 24 hours");
+assert.equal(LOGIN_NOTIFICATION_RETENTION_MS, 0);
+assert.equal(isLearningNotificationVisible({ kind: "login", read_at: readAt }, now), false, "previously read sign-in alerts stay hidden");
+assert.equal(isLearningNotificationVisible({ kind: "login", read_at: new Date(now - LOGIN_NOTIFICATION_RETENTION_MS).toISOString() }, now), false, "a read sign-in alert expires immediately");
 assert.equal(isLearningNotificationVisible({ kind: "login", read_at: null }, now), true, "unread sign-in alerts do not expire");
-assert.equal(isLearningNotificationVisible({ kind: "course", read_at: new Date(now - 7 * LOGIN_NOTIFICATION_RETENTION_MS).toISOString() }, now), true, "other notification types are unaffected");
+assert.equal(isLearningNotificationVisible({ kind: "course", read_at: new Date(now - 7 * 86400000).toISOString() }, now), true, "other notification types are unaffected");
 assert.equal(isLearningNotificationVisible({ kind: "login", read_at: "not-a-date" }, now), true, "invalid timestamps fail safe and remain visible");
 assert.equal(loginNotificationExpiresAt(null), null);
 
@@ -28,4 +28,4 @@ assert.match(provider, /useState<Theme>\("light"\)/, "a new visitor starts with 
 assert.match(provider, /: "light";/, "missing saved preferences fall back to light");
 assert.match(bootstrap, /: "light";/, "the pre-hydration theme bootstrap also falls back to light");
 
-console.log("PASS light first-visit theme and 24-hour read sign-in notification retention");
+console.log("PASS light first-visit theme and immediate sign-in dismissal");

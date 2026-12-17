@@ -189,7 +189,7 @@ export function LearningShellNavigation({ children, initialSidebarCollapsed, isI
     notificationRequestRef.current?.abort();
     notificationRequestRef.current = null;
     const wasUnread = notificationItems.some((item) => item.id === id && !item.read_at);
-    setNotificationItems((current) => current.map((item) => item.id === id ? { ...item, read_at: new Date().toISOString() } : item));
+    setNotificationItems((current) => current.map((item) => item.id === id ? { ...item, read_at: new Date().toISOString() } : item).filter((item) => isLearningNotificationVisible(item)));
     if (wasUnread) setUnreadNotificationCount((current) => Math.max(0, current - 1));
   };
 

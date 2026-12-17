@@ -1,5 +1,5 @@
 export const LOGIN_NOTIFICATION_KIND = "login";
-export const LOGIN_NOTIFICATION_RETENTION_MS = 24 * 60 * 60 * 1000;
+export const LOGIN_NOTIFICATION_RETENTION_MS = 0;
 
 export type LearningNotificationReadState = {
   kind: string;
