@@ -20,7 +20,7 @@ const additionalLearningGroups = [
   ["Courses, prices and payments", [
     ["How much does a course cost?", "Some courses are free and others are paid. The course page shows the current price and access details; review the final amount shown at checkout before you confirm a purchase."],
     ["How much does Growvelt charge per course?", "The standard commercial terms allocate 25% of a verified gross course sale to Growvelt and 75% gross to the instructor. A course- or instructor-specific agreement may set different terms. Refunds, reversals, discounts, and applicable processing adjustments can affect the final accounting."],
-    ["What currency will I pay in?", "Follow the currency and total displayed on the course page and checkout. Growvelt course payments currently use Nigerian naira (NGN) where that checkout is enabled."],
+    ["What currency will I pay in?", "Growvelt currently accepts Nigerian naira (NGN) where paid checkout is enabled. US dollar (USD) payments are planned and currently display Coming soon. Confirm the currency and final total at checkout before paying."],
     ["How do I pay for a course?", "Complete payment only through the checkout opened by Growvelt. Paystack processes supported course payments. Never send card details or a transfer to a personal account in response to an unofficial message."],
     ["When will a paid course appear in My Courses?", "Access is granted after Growvelt verifies the payment with the payment provider. A return from the payment page or a bank alert alone is not final confirmation."],
     ["I was charged but cannot open the course. What should I do?", "Do not pay again. Check My Courses and the order status after a short wait, then contact support@growvelt.com with your order reference so the team can verify the payment."],
@@ -257,11 +257,32 @@ const certificateDesignAnswers = [
   ]
 ] as const;
 
+const currencyAnswers = [
+  ["Currencies and international payments", [
+    ["When can I pay in US dollars?", "USD checkout is coming soon. Growvelt will enable it after payment provider approval and completion of the checkout, refund and settlement checks. NGN checkout remains available where enabled."],
+    ["How will dollar course prices be calculated?", "The planned USD price uses a current exchange rate to convert the course’s Naira price. Before paying, you will see the exact currency and amount of your order. The selected currency is remembered in your browser or installed app."],
+    ["Can instructors earn and withdraw in US dollars?", "Growvelt plans to record USD and NGN earnings separately using the commercial terms for each verified sale, including the standard earnings protection period. USD withdrawals are coming soon and will depend on verified payout methods and country eligibility."],
+    ["Can I convert or combine my balances?", "Currency selection changes the payment or earnings view. It does not convert existing earnings or combine USD and NGN balances. Supported withdrawal destinations and currencies will be confirmed before USD payouts launch."],
+  ]],
+  ["Devises et paiements internationaux", [
+    ["Quand pourrai-je payer en dollars américains ?", "Les paiements en USD seront disponibles après l’approbation du prestataire et les vérifications du paiement, des remboursements et des versements. Le paiement en NGN reste disponible lorsqu’il est activé."],
+    ["Comment le prix en dollars sera-t-il calculé ?", "Le prix en USD sera calculé à partir du prix en nairas et d’un taux de change actualisé. La devise et le montant final seront affichés avant le paiement. Votre préférence est mémorisée dans votre navigateur ou application installée."],
+    ["Les formateurs pourront-ils gagner et retirer des dollars ?", "Les gains en USD et NGN seront comptabilisés séparément selon les conditions de chaque vente vérifiée, avec la période de protection habituelle. Les retraits en USD seront disponibles selon les moyens de versement vérifiés et les pays pris en charge."],
+    ["Puis-je convertir ou combiner mes soldes ?", "Le sélecteur change l’affichage de la devise. Il ne convertit pas les gains existants et ne combine pas les soldes en USD et NGN."],
+  ]],
+  ["Monedas y pagos internacionales", [
+    ["¿Cuándo podré pagar en dólares estadounidenses?", "Los pagos en USD estarán disponibles tras la aprobación del proveedor y las comprobaciones de pagos, reembolsos y liquidaciones. El pago en NGN sigue disponible donde está habilitado."],
+    ["¿Cómo se calculará el precio en dólares?", "El precio en USD se calculará a partir del precio en nairas con un tipo de cambio actualizado. Verás la moneda y el importe final antes de pagar. Tu preferencia se guarda en tu navegador o aplicación instalada."],
+    ["¿Podrán los instructores ganar y retirar dólares?", "Los ingresos en USD y NGN se contabilizarán por separado según las condiciones de cada venta verificada, incluido el período habitual de protección. Los retiros en USD dependerán de métodos verificados y de los países admitidos."],
+    ["¿Puedo convertir o combinar mis saldos?", "El selector cambia la vista de moneda. No convierte ingresos existentes ni combina los saldos en USD y NGN."],
+  ]],
+] as const;
+
 const localizedContent = {
   ...content,
-  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0]] },
-  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1]] },
-  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2]] },
+  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0], currencyAnswers[0]] },
+  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1], currencyAnswers[1]] },
+  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2], currencyAnswers[2]] },
 };
 
 const discoveryCopy = {

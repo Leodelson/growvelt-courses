@@ -59,7 +59,7 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
     router.refresh();
   }
   async function purchase() {
-    if (pending || previewing) return;
+    if (currency === null || pending || previewing) return;
     if (currency === "USD" && (!usd || !(Date.parse(usd.expiresAt) > Date.now()))) {
       setError("Refresh the USD price before starting test checkout.");
       return;
@@ -103,7 +103,7 @@ export function EnrollmentButton({ courseId, slug, isFree, isEnrolled, paidCheck
         if (sandbox && next === "USD") void previewUsd();
       }} />
     {sandbox && couponCode.trim() && <small>Remove the coupon to preview USD.</small>}
-    {currency === "USD" && !sandbox ? <p role="status">Coming soon. Switch to NGN to pay in naira.</p>
+    {currency === null ? null : currency === "USD" && !sandbox ? <p role="status">Coming soon. Switch to NGN to pay in naira.</p>
       : currency === "USD" ? <><button type="button" className="button" disabled={previewing || pending} onClick={previewUsd}>
       {previewing ? "Calculating…" : "Refresh USD preview"}
     </button>

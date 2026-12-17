@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import styles from "./usd-coming-soon.module.css";
 
 type Currency = "NGN" | "USD";
@@ -36,7 +36,7 @@ function saveCurrency(value: Currency) {
 }
 
 export function useLearningCurrency() {
-  const currency = useSyncExternalStore(subscribeCurrency, readCurrency, (): Currency => "NGN");
+  const currency = useSyncExternalStore(subscribeCurrency, readCurrency, (): Currency | null => null);
   return [currency, saveCurrency] as const;
 }
 
@@ -48,13 +48,14 @@ const messages = {
 };
 
 export function CurrencyToggle({ value, change, disabled, usdDisabled, label = "Currency" }: {
-  value: string; change: (value: "NGN" | "USD") => void; disabled?: boolean; usdDisabled?: boolean; label?: string;
+  value: Currency | null; change: (value: "NGN" | "USD") => void; disabled?: boolean; usdDisabled?: boolean; label?: string;
 }) {
+  const [animate, setAnimate] = useState(false);
   return <div className={styles.row}>
-    <div role="group" aria-label={label} className={styles.toggle} data-currency={value}>
+    <div role="group" aria-label={label} className={styles.toggle} data-currency={value ?? "loading"} data-animate={animate}>
       {(["NGN", "USD"] as const).map(code => <button type="button" key={code}
-        disabled={disabled || (code === "USD" && usdDisabled)} aria-pressed={value === code}
-        onClick={() => { if (code !== value) change(code); }}>
+        disabled={value === null || disabled || (code === "USD" && usdDisabled)} aria-pressed={value === code}
+        onClick={() => { if (code !== value) { setAnimate(true); change(code); } }}>
         {code === "NGN" ? "₦ NGN" : "$ USD"}
       </button>)}
     </div>
@@ -74,6 +75,6 @@ export function UsdComingSoon({ area, locale = "en", children }: {
       <p>{fr ? "Pour le moment, fixez le prix du cours en nairas (NGN)." :
         es ? "Por ahora, fija el precio del curso en nairas (NGN)." : messages[area]}</p>
     </div>}
-    {children && <div className={styles.content} hidden={currency === "USD"}>{children}</div>}
+    {children && <div className={styles.content} hidden={currency !== "NGN"}>{children}</div>}
   </>;
 }
