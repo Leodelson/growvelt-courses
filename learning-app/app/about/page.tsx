@@ -86,7 +86,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="about-final section-shell" aria-labelledby="about-cta-title"><p className="eyebrow">Build what comes next</p><h2 id="about-cta-title">Learn practical skills. Apply them with confidence.</h2><Link href="/learn" className="button button-primary">Explore Growvelt Learning</Link></section>
+        <section className="about-final section-shell" aria-labelledby="about-cta-title"><h2 id="about-cta-title">Learn practical skills. Apply them with confidence.</h2><Link href="/learn" className="button button-primary">Explore Growvelt Learning</Link></section>
       </main> */}
       <AboutPageContent />
       <FooterWrapper />

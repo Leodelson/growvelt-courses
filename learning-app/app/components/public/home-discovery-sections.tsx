@@ -4,7 +4,7 @@ import { careersAbsoluteUrl } from "@/app/lib/site-urls.mjs";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, BarChart3, BriefcaseBusiness, Check, Code2, Megaphone, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, BarChart3, BriefcaseBusiness, Check, Code2, Megaphone, GraduationCap, Search, Users } from "lucide-react";
 import { useLanguage } from "@/app/components/language-provider";
 import { homeDiscoveryCopy } from "@/app/lib/home-discovery-copy";
 import styles from "./home-discovery.module.css";
@@ -54,11 +54,20 @@ export function HomeHiring() {
   </section>;
 }
 
+const partnershipIcons = [BriefcaseBusiness, GraduationCap, Users] as const;
+
 export function HomePartnership() {
   const { locale } = useLanguage();
   const copy = homeDiscoveryCopy[locale].partner;
   return <section className={styles.partnerBand} aria-labelledby="home-partner-title"><div className={`${styles.wrap} ${styles.partner}`}>
-    <div className={styles.editorialCopy}><h2 id="home-partner-title">{copy.title}</h2><p>{copy.intro}</p><ul className={styles.partnerTopics}>{copy.topics.map((topic) => <li key={topic}><Sparkles size={15} aria-hidden="true" />{topic}</li>)}</ul><Link className={styles.action} href="/partner-with-growvelt">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+    <div className={styles.editorialCopy}><h2 id="home-partner-title">{copy.title}</h2><p>{copy.intro}</p>
+      <ul className={styles.partnerTopics}>
+        {copy.topics.map((topic, index) => {
+          const Icon = partnershipIcons[index] ?? Users;
+          return <li key={topic}><Icon size={18} aria-hidden="true" />{topic}</li>;
+        })}
+      </ul>
+      <Link className={styles.action} href="/partner-with-growvelt">{copy.action}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
     <div className={styles.editorialPhoto}><Image src="/images/home-partnership-collaboration.webp" alt="" width={1200} height={800} sizes="(max-width: 760px) calc(100vw - 40px), 550px" /></div>
   </div></section>;
 }
