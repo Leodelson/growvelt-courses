@@ -43,7 +43,12 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
   const text = copy[locale];
   const endpoint = `/api/learning/courses/${courseId}/questions`;
   const [data, setData] = useState<BoardData | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<"access" | "failed" | null>(null);
+  const accessMessage = {
+    en: "This course is no longer available here. Choose another course or refresh the page to update your courses.",
+    fr: "Ce cours n’est plus disponible ici. Choisissez un autre cours ou actualisez la page.",
+    es: "Este curso ya no está disponible aquí. Elige otro curso o actualiza la página.",
+  }[locale];
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -78,16 +83,23 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch(endpoint, { signal, cache: "no-store", credentials: "same-origin" });
+      if (response.status === 403 || response.status === 404) {
+        if (!signal?.aborted) {
+          setData(null);
+          setLoadError("access");
+        }
+        return;
+      }
       if (!response.ok) throw new Error("Could not load questions");
       const result = await response.json() as BoardData;
       if (signal?.aborted) return;
-      setLoadError(false);
+      setLoadError(null);
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem("growvelt.learning.qa.read." + result.viewer_id + "." + courseId) ?? "{}") ?? {}; } catch { /* Use an empty read history. */ }
       setSeen(saved);
       setData(result);
     } catch {
-      if (!signal?.aborted) setLoadError(true);
+      if (!signal?.aborted) setLoadError("failed");
     }
   }, [endpoint, courseId]);
 
@@ -179,7 +191,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
             <div className={styles.tools}><input aria-label={labels.search} placeholder={labels.search} value={query} onChange={e=>setQuery(e.target.value)} /><select aria-label={locale === "en" ? "Sort questions" : labels.questions} value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">{labels.newest}</option><option value="oldest">{labels.oldest}</option></select><div className={styles.views}><button type="button" aria-label={labels.list} aria-pressed={view === "list"} onClick={()=>setView("list")}><List size={20}/></button><button type="button" aria-label={labels.grid} aria-pressed={view === "grid"} onClick={()=>setView("grid")}><LayoutGrid size={20}/></button></div></div>
           </>}
         </div>}
-        {!insights && (loadError ? <div className={styles.empty}><p>{text.failed}</p><button className="button button-secondary" onClick={() => void refresh()}>{text.retry}</button></div>
+        {!insights && (loadError ? <div className={styles.empty} role="status"><p>{loadError === "access" ? accessMessage : text.failed}</p>{loadError === "failed" && <button className="button button-secondary" onClick={() => void refresh()}>{text.retry}</button>}</div>
           : !data ? <p className={styles.loading} role="status">{text.loading}</p>
             : visible.length ? <div className={styles.questionList} data-view={view}>{visible.map((question) => <article className={styles.questionCard} id={question.id} key={question.id}>
               <div className={styles.topic}>

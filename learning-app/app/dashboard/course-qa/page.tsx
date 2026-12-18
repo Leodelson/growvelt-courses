@@ -31,11 +31,14 @@ export default async function CourseQAPage() {
     .order("enrolled_at", { ascending: false });
   const enrollmentIds = [...new Set((enrollmentRows ?? []).map((row: { course_id: number }) => Number(row.course_id)).filter(Number.isSafeInteger))];
   const { data: enrolledRows, error: enrolledError } = enrollmentIds.length
-    ? await admin.from("learning_courses").select("id,title,slug").in("id", enrollmentIds).neq("status", "archived")
+    ? await supabase.from("learning_courses").select("id,title,slug,instructor_id").in("id", enrollmentIds).eq("status", "published")
     : { data: [], error: null };
-  const enrolledCourses = (enrolledRows ?? []) as CourseRow[];
-  const { data: questionRows, error: questionError } = enrollmentIds.length
-    ? await admin.from("learning_course_questions").select("course_id,title,created_at").in("course_id", enrollmentIds)
+  const enrolledCourses: CourseRow[] = (enrolledRows ?? [])
+    .filter(course => course.instructor_id !== user.id)
+    .map(({ id, title, slug }) => ({ id: Number(id), title, slug }));
+  const eligibleIds = enrolledCourses.map(course => course.id);
+  const { data: questionRows, error: questionError } = eligibleIds.length
+    ? await admin.from("learning_course_questions").select("course_id,title,created_at").in("course_id", eligibleIds)
       .eq("learner_id", user.id).order("created_at", { ascending: false }).limit(1000)
     : { data: [], error: null };
   const hasError = Boolean(enrollmentError || enrolledError || questionError);
