@@ -39,7 +39,7 @@ export function DashboardHome({ campaign, catalog, query, savedCourseIds, locale
       </header>
 
       {featured.length > 0 && (
-        <CourseShelf title={copy.featured} courses={featured} dashboard authenticated savedCourseIds={savedCourseIds} />
+        <CourseShelf showCurrency title={copy.featured} courses={featured} dashboard authenticated savedCourseIds={savedCourseIds} />
       )}
       {subjects.length > 0 && (
         <section className={styles.subjects} aria-labelledby="home-subjects">

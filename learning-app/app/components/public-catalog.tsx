@@ -142,7 +142,7 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
           <h2 id="home-course-feed">{homeFeed.title}</h2>
           <Link href={basePath}>{homeFeed.catalogLabel} <span aria-hidden="true">↗</span></Link>
         </div>
-        <CourseCurrency />
+        {!homeFeed.excludedIds.length && <CourseCurrency />}
         <div className={styles.grid}>
           {additionalCourses.map((course, index) => (
             <PublishedCourseCard key={course.id} course={course} href={courseHref(course.slug)} index={index}
