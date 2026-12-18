@@ -63,7 +63,7 @@ export function CoursePrice({ amount, code, original }: {
     <small className={styles.original}>{original}</small></>;
 }
 
-export function CourseCurrency() {
+export function CourseCurrency({ className = "" }: { className?: string }) {
   const [currency, change] = useLearningCurrency();
   const { locale } = useLanguage();
   const [label, hint, pending] = {
@@ -71,7 +71,7 @@ export function CourseCurrency() {
     fr: ["Devise", "Choisissez USD pour une estimation en dollars.", "Paiement en USD bientôt disponible. Les estimations en dollars sont indicatives. Paiement en nairas."],
     es: ["Moneda", "Elige USD para ver precios estimados.", "Próximamente podrás pagar en USD. Los precios en dólares son estimados. El pago se realiza en nairas."],
   }[locale];
-  return <div className={styles.courseCurrency}>
+  return <div className={`${styles.courseCurrency} ${className}`}>
     <span role="status">{currency === "USD" ? pending : hint}</span>
     <CurrencyToggle value={currency} change={change} label={label}/>
   </div>;

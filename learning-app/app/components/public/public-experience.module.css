@@ -140,10 +140,12 @@
 .homeMain .photoTile { min-width:0; min-height:160px; box-sizing:border-box }
 .homeMain .photoTile h3 { max-width:100% }
 .courseShelf { container:courseShelf / inline-size }
-.courseShelf .sectionHeading { align-items:center; flex-wrap:wrap; gap:12px }
+.courseShelf .sectionHeading { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:12px; margin-bottom:16px }
+.courseShelf .shelfCurrency { grid-column:1/-1; grid-row:2; max-width:none; margin:0 }
+.courseShelf .railActions { grid-column:3; grid-row:1; flex-wrap:nowrap }
 .courseShelf .sectionHeading h2 { margin:0 }
 .courseShelf .railActions { min-width:0; max-width:100% }
-.railActions .quiet { white-space:normal; min-width:0; max-width:100% }
+.courseShelf .quiet { white-space:normal; min-width:0; max-width:100% }
 .courseRail {
   width:100%;
   min-width:0;
@@ -168,7 +170,15 @@
 .railActions button:enabled:hover { background:var(--purple); color:white }
 @media(prefers-reduced-motion:no-preference){ .courseRail { scroll-behavior:smooth } }
 @container courseShelf (width < 910px){ .courseRail { grid-auto-columns:calc((100% - 20px) / 2) } }
-@container courseShelf (width < 600px){ .courseRail { grid-auto-columns:92% } .courseShelf .sectionHeading { align-items:start; flex-direction:column; gap:6px } }
+@container courseShelf (width < 600px){
+  .courseRail { grid-auto-columns:92% }
+  .courseShelf .sectionHeading { grid-template-columns:minmax(0,1fr) auto; gap:10px 8px }
+  .sectionHeading h2, .sectionHeading .quiet { grid-column:1/-1; justify-self:start }
+  .courseShelf .shelfCurrency { display:contents }
+  .shelfCurrency > div { grid-column:1; grid-row:3; justify-self:start }
+  .courseShelf .railActions { grid-column:2; grid-row:3; justify-self:end }
+  .shelfCurrency > span { grid-column:1/-1; grid-row:4 }
+}
 .questionsFeature {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,5vw,80px);padding-block:clamp(32px,5vw,76px)}
 .questionsFeature img {display:block;width:100%;height:auto;border-radius:24px}
 .questionsFeature h2 {font-size:clamp(1.8rem,3.4vw,3.2rem);line-height:1.1;letter-spacing:-.04em;margin:0;text-wrap:balance}

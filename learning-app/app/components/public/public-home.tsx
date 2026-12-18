@@ -110,15 +110,15 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
       {courses.length > 0 && <section className={`${styles.wrap} ${styles.section} ${styles.courseShelf}`} aria-labelledby="home-courses-title">
         <header className={styles.sectionHeading}>
           <h2 id="home-courses-title">{labels[0]}</h2>
-          <div className={styles.railActions}>
-            <Link href="/learn" className={styles.quiet}>{home.allCourses}<ArrowUpRight aria-hidden="true" size={18} /></Link>
-            {(edges.before || edges.after) && <>
+          <Link href="/learn" className={styles.quiet}>{home.allCourses}<ArrowUpRight aria-hidden="true" size={18} /></Link>
+          <CourseCurrency className={styles.shelfCurrency} />
+          {(edges.before || edges.after) && (
+            <div className={styles.railActions}>
               <button type="button" aria-label={labels[1]} disabled={!edges.before} onClick={() => slide(-1)}><ChevronLeft /></button>
               <button type="button" aria-label={labels[2]} disabled={!edges.after} onClick={() => slide(1)}><ChevronRight /></button>
-            </>}
-          </div>
+            </div>
+          )}
         </header>
-        <CourseCurrency />
         <div ref={rail} className={styles.courseRail}>{courses.map((course, index) => <PublishedCourseCard course={course} index={index} key={course.id} />)}</div>
       </section>}
 
