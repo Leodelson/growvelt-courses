@@ -61,3 +61,7 @@
 }
 .notice p { margin: .35rem 0 0; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .toggle[data-animate="true"]::before { transition: none; } }
+.courseCurrency {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.5rem 1rem;min-width:0;margin-block:1rem;color:var(--muted);font-size:.92rem;line-height:1.5}
+.courseCurrency > .row {width:min(12rem,100%);margin:0}
+.original {display:block;color:var(--muted);font-size:.8rem;font-weight:500;overflow-wrap:anywhere}
+@media(max-width:640px){.courseCurrency{justify-content:flex-start}.courseCurrency > .row{order:-1}}

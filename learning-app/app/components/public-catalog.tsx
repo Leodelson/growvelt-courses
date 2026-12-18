@@ -1,5 +1,6 @@
 "use client";
 
+import { CourseCurrency } from "@/app/components/learning/course-price";
 import { DashboardSpotlightArt } from "./learning/dashboard-spotlight-art";
 import Image from "next/image";
 import Link from "next/link";
@@ -141,6 +142,7 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
           <h2 id="home-course-feed">{homeFeed.title}</h2>
           <Link href={basePath}>{homeFeed.catalogLabel} <span aria-hidden="true">↗</span></Link>
         </div>
+        <CourseCurrency />
         <div className={styles.grid}>
           {additionalCourses.map((course, index) => (
             <PublishedCourseCard key={course.id} course={course} href={courseHref(course.slug)} index={index}
@@ -174,6 +176,7 @@ export function PublicCatalog({ catalog, query, authenticated, savedCourseIds = 
 
     {!hasActiveFilters && query.page === 1 ? <LearningPathExplorer basePath={basePath} /> : null}
 
+    <CourseCurrency />
     {campaign && query.page === 1 && !hasActiveFilters ? <FeaturedLearningCampaign campaign={campaign} authenticated={authenticated} savedCourseIds={savedCourseIds} dashboard={dashboard} /> : null}
 
     <div className={styles.filterHeading}><h2>{copy.filters}</h2>{hasActiveFilters ? <Link href={basePath}>{copy.reset}<span aria-hidden="true"> ↗</span></Link> : null}</div>

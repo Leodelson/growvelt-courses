@@ -1,5 +1,6 @@
 "use client";
 
+import { CourseCurrency } from "@/app/components/learning/course-price";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,6 +23,11 @@ const videoIds = ["b_hmIZRnD1Q", "cFJt2gytwjY", "Xac1qNAcKHc"];
 
 export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
   const { locale, t } = useLanguage();
+  const [questionTitle, questionBody, join] = {
+    en: ["Stuck on a lesson? Ask your instructor.", "Tell your instructor what you tried and where you got stuck. After you enroll, Course Questions keeps your messages and replies in a private thread you can revisit as you learn.", "Create an account"],
+    fr: ["Une leçon vous pose problème ?", "Après votre inscription au cours, expliquez à votre formateur ce que vous avez essayé. Retrouvez vos questions et ses réponses dans une conversation privée.", "Créer un compte"],
+    es: ["¿Tienes dudas sobre una lección?", "Una vez inscrito, cuéntale a tu instructor qué intentaste y dónde te atascaste. Puedes volver a consultar tus preguntas y sus respuestas en una conversación privada.", "Crear una cuenta"],
+  }[locale];
   const copy = publicExperienceCopy[locale];
   const home = copy.home;
   const rail = useRef<HTMLDivElement>(null);
@@ -112,10 +118,18 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
             </>}
           </div>
         </header>
+        <CourseCurrency />
         <div ref={rail} className={styles.courseRail}>{courses.map((course, index) => <PublishedCourseCard course={course} index={index} key={course.id} />)}</div>
       </section>}
 
       <HomeSkillFinder />
+
+      <section className={styles.wrap + " " + styles.questionsFeature} aria-labelledby="questions-feature">
+        <Image src="/images/course-questions.webp" width={1080} height={720} sizes="(max-width: 740px) 100vw, 48vw" alt="" />
+        <div><h2 id="questions-feature">{questionTitle}</h2><p>{questionBody}</p>
+          <Link className={styles.primary} href="/sign-up">{join}<ArrowUpRight aria-hidden="true" size={18}/></Link>
+        </div>
+      </section>
 
       <section id="how-it-works" className={`${styles.wrap} ${styles.journey}`} aria-labelledby="journey-title">
         <div><h2 id="journey-title">{home.journeyTitle}</h2><p>{home.journeyCopy}</p></div>

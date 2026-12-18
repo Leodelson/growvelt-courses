@@ -1,3 +1,4 @@
+import { CourseCurrency, CoursePrice } from "@/app/components/learning/course-price";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -90,7 +91,8 @@ export default async function PublicCoursePage({ params }: { params: Promise<{ s
           </article>
           <aside id="course-access" className="published-course-aside">
             <p className="eyebrow">{t("catalog.accessTitle")}</p>
-            <h2>{pricing}</h2>
+            {!course.isFree && <CourseCurrency />}
+            <h2>{course.isFree ? pricing : <CoursePrice original={pricing} amount={course.priceAmount} code={course.priceCurrency} />}</h2>
             <p>{course.isFree ? t("catalog.freeAccessCopy") : copy.options}</p>
             <Link className="button button-primary" href={`/sign-up?next=${encodeURIComponent(`/dashboard/courses/${course.slug}`)}`}>{course.isFree ? t("catalog.createEnroll") : t("catalog.createAccount")}</Link>
             <Link className="text-link" href="/learn">{t("catalog.browseMore")}</Link>

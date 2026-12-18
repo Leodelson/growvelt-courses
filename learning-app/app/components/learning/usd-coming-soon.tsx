@@ -22,7 +22,8 @@ function readCookie(): Currency | null {
 
 function rememberCookie(value: Currency) {
   try {
-    document.cookie = currencyCookie + "=" + value + "; Path=/dashboard; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    document.cookie = currencyCookie + "=; Path=/dashboard; Max-Age=0; SameSite=Lax";
+    document.cookie = currencyCookie + "=" + value + "; Path=/; Max-Age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
   } catch { /* Local storage remains available when cookies are blocked. */ }
 }
 

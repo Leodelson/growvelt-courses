@@ -1,3 +1,4 @@
+import { CoursePrice } from "@/app/components/learning/course-price";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SaveCourseButton } from "@/app/components/learning/save-course-button";
@@ -32,7 +33,7 @@ export function PublishedCourseCard({ course, index, href, highlightQuery = "", 
       <p className={styles.instructor}>{course.instructorName ? `${t("catalog.byInstructor")} ${course.instructorName}` : t("catalog.defaultInstructor")}</p>
       <h2><Link href={destination}>{highlight(course.title, highlightQuery)}</Link></h2><p className={styles.description}>{highlight(course.summary || t("catalog.fallbackSummary"), highlightQuery)}</p>
       {course.providerVerified && course.providerName && course.providerSlug && <Link className="course-provider-link" href={`/providers/${course.providerSlug}`}>{course.providerName} <VerifiedProviderBadge /></Link>}
-      <strong className={styles.price}>{pricing}</strong>
+      <strong className={styles.price}>{course.isFree ? pricing : <CoursePrice original={pricing} amount={course.priceAmount} code={course.priceCurrency} />}</strong>
       <div className={styles.footer}>
         <CourseRatingSummary averageRating={course.averageRating} ratingCount={course.ratingCount} />
         <span className={styles.level}>{course.level || t("catalog.allLevels")}</span>

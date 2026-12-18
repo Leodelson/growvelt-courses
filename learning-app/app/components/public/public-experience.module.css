@@ -169,3 +169,8 @@
 @media(prefers-reduced-motion:no-preference){ .courseRail { scroll-behavior:smooth } }
 @container courseShelf (width < 910px){ .courseRail { grid-auto-columns:calc((100% - 20px) / 2) } }
 @container courseShelf (width < 600px){ .courseRail { grid-auto-columns:92% } .courseShelf .sectionHeading { align-items:start; flex-direction:column; gap:6px } }
+.questionsFeature {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,5vw,80px);padding-block:clamp(32px,5vw,76px)}
+.questionsFeature img {display:block;width:100%;height:auto;border-radius:24px}
+.questionsFeature h2 {font-size:clamp(1.8rem,3.4vw,3.2rem);line-height:1.1;letter-spacing:-.04em;margin:0;text-wrap:balance}
+.questionsFeature p {max-width:52ch;color:var(--muted);line-height:1.7;margin:1.25rem 0 1.6rem}
+@media(max-width:740px){.questionsFeature{grid-template-columns:minmax(0,1fr)}}
