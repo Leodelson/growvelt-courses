@@ -21,6 +21,23 @@ const {prepareMobileDarkEmailHtml:prepare}=loadEmail("email-dark-compatibility")
 const {renderGrowveltEmail,renderGrowveltEmailLegacy}=loadEmail("growvelt-email-template");
 const tokens = html=>html.match(/\{\{\{[\s\S]*?\}\}\}|\{\{[\s\S]*?\}\}/g) ?? [];
 const elements = html=>findAll(isTag,parseDocument(html).children);
+function checkSocialFooter(html) {
+  const icons = elements(html).filter(node => node.name === "img" && node.attribs.src?.includes("/images/email-social/"));
+  assert.deepEqual(icons.map(icon => icon.attribs.alt), ["LinkedIn", "Instagram", "Facebook", "TikTok"]);
+  for (const icon of icons) {
+    const label = icon.attribs.alt;
+    assert.equal(icon.parent.name, "a");
+    assert.equal(icon.parent.attribs["aria-label"], label);
+    assert.ok(new URL(icon.parent.attribs.href).hostname.endsWith(label.toLowerCase() + ".com"));
+    assert.equal(icon.attribs.width, "44");
+    assert.equal(icon.attribs.height, "44");
+    const file = label.toLowerCase() + ".png";
+    assert.ok(icon.attribs.src.endsWith("/" + file));
+    const png = readFileSync(new URL("../public/images/email-social/" + file, import.meta.url));
+    assert.equal(png.readUInt32BE(16), 132);
+    assert.equal(png.readUInt32BE(20), 132);
+  }
+}
 const snapshot = html=>{
   const nodes=elements(html);
   return {
@@ -40,6 +57,7 @@ export const sampleEmail = {baseUrl:"https://www.growvelt.com",greeting:"Ndu",ti
 
 for (const input of [sampleEmail,{...sampleEmail,title:"Learning news",details:[],messageMarkdown:"Hello **learners**.\n\n- Your next lesson\n- A practical skill",unsubscribeUrl:"{{{RESEND_UNSUBSCRIBE_URL}}}"}]) {
   const old=renderGrowveltEmailLegacy(input),updated=renderGrowveltEmail(input);
+  checkSocialFooter(updated);
   assert.deepEqual(snapshot(updated),snapshot(old),"copy, actions, images, table geometry, desktop colours and tokens remain unchanged");
   assert.doesNotMatch(updated,/color-scheme|light only/);
   assert.match(updated,/@media screen and \(max-width:600px\)/);
@@ -64,6 +82,7 @@ assert.equal(files.length,13);
 assert.deepEqual(Object.keys(subjects).sort(),[...files].sort());
 for(const file of files){
   const path=new URL(file,directory),before=readFileSync(path,"utf8"),after=prepare(before);
+  checkSocialFooter(after);
   assert.deepEqual(snapshot(after),snapshot(before),`${file}: protect Auth placeholders, links, copy and desktop appearance`);
   if(process.argv.includes("--write-auth")) writeFileSync(path,after+(!after.endsWith("\n")?"\n":""));
   else assert.equal(before,after,`${file}: run the explicit Auth preparation step`);
