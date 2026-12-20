@@ -90,7 +90,7 @@ export function CourseQuestionsInbox({courses, locale, role}: {
         </ul>}
       </div>
     </div>
-    <LiveSession key={`live-${selected.id}`} courseId={selected.id} instructor={role === "instructor"} locale={locale} />
+    <LiveSession key={`live-${selected.id}`} courseId={selected.id} courseTitle={selected.title} instructor={role === "instructor"} locale={locale} />
     <CourseQuestionBoard key={selected.id} courseId={selected.id} courseTitle={selected.title} locale={locale} role={role} embedded />
   </div>;
 }

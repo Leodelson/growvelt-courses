@@ -19,8 +19,8 @@ function localInput(iso: string) {
   return new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-export function LiveSession({courseId, locale, instructor = false}: {
-  courseId: number; locale: keyof typeof copy; instructor?: boolean;
+export function LiveSession({courseId, courseTitle, locale, instructor = false}: {
+  courseId: number; courseTitle?: string; locale: keyof typeof copy; instructor?: boolean;
 }) {
   const [session,setSession] = useState<Session | null>(null);
   const [failed,setFailed] = useState(false);
@@ -121,9 +121,12 @@ export function LiveSession({courseId, locale, instructor = false}: {
         </div>
       </>}
     {instructor && session && <dialog ref={dialog} className={styles.dialog}
-      aria-labelledby={dialogId} aria-describedby={dialogId+"-help"}>
+      aria-labelledby={dialogId} aria-describedby={dialogId+"-details "+dialogId+"-help"}>
       <h2 id={dialogId}>{t[3]}</h2>
-      <time dateTime={session.start}>{date.format(new Date(session.start))} · {zone}</time>
+      <div id={dialogId+"-details"}>
+        <strong>{courseTitle}</strong>
+        <time dateTime={session.start}>{date.format(new Date(session.start))} · {zone}</time>
+      </div>
       <p id={dialogId+"-help"}>{t[15]}</p>
       <div className={styles.dialogActions}>
         <button className="button button-secondary" type="button" onClick={()=>dialog.current?.close()}>{keepSession[locale]}</button>

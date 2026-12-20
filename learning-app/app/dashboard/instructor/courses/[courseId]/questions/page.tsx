@@ -18,7 +18,7 @@ export default async function InstructorCourseQuestionsPage({ params }: { params
 
   return <section className="section-shell" style={{ display: "grid", gap: 18, maxWidth: 1100, marginInline: "auto", paddingBlock: "0 40px" }}>
     <CourseBack href={`/dashboard/instructor/courses/${course.course_id}`}>{backCopy[locale]}</CourseBack>
-    {course.status === "published" && <LiveSession courseId={course.course_id} instructor locale={locale} />}
+    {course.status === "published" && <LiveSession courseId={course.course_id} courseTitle={course.title} instructor locale={locale} />}
     <CourseQuestionBoard courseId={course.course_id} courseTitle={course.title} locale={locale} role="instructor" />
   </section>;
 }

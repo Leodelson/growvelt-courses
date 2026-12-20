@@ -45,8 +45,8 @@ const search = (tree) => flatten(tree).find((node) => node.type === "input");
 for (locale of ["en", "fr", "es"]) {
   values = ["", null];
   const tree = render();
-  assert.equal(details(tree).length, locale === "en" ? 81 : 21, `${locale}: all published answers are initially available`);
-  assert.equal(topics(tree).length, locale === "en" ? 13 : 6, `${locale}: all topics and published groups`);
+  assert.equal(details(tree).length, locale === "en" ? 90 : 30, `${locale}: all published answers are initially available`);
+  assert.equal(topics(tree).length, locale === "en" ? 15 : 8, `${locale}: all topics and published groups`);
   assert.equal(flatten(tree).filter((node) => node.props?.href === "/contact").length, 1, "One contact action");
   assert.equal(search(tree).props.type, "search");
   assert.match(renderToStaticMarkup(tree), /id="faq-answer-search"/);
@@ -63,7 +63,7 @@ tree = render();
 assert.equal(details(tree).length, 1, "Search includes answer text and ignores case");
 assert.match(renderToStaticMarkup(tree), /no course or certificate guarantees an interview/);
 flatten(tree).find((node) => node.type === "button" && node.props["aria-pressed"] === undefined).props.onClick();
-assert.equal(details(render()).length, 81, "Reset clears both filters");
+assert.equal(details(render()).length, 90, "Reset clears both filters");
 values = ["", 6];
 tree = render();
 assert.equal(details(tree).length, 11, "Instructor earnings topic includes eleven answers");
@@ -77,6 +77,11 @@ for (const [language, query] of [["en", "upload frame image"], ["fr", "image du 
   locale = language;
   values = [query, null];
   assert.equal(details(render()).length, 1, language + " frame instructions are searchable");
+}
+for (const language of ["en","fr","es"]) {
+  locale = language;
+  values = ["google meet", null];
+  assert.ok(details(render()).length >= 3, language + " live session instructions");
 }
 locale = "en";
 values = ["not-a-real-question", null];
