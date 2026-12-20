@@ -2,6 +2,7 @@
 
 import { LiveSession } from "@/app/components/learning/live-session";
 import { useId, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { CourseQuestionBoard } from "./course-question-board";
 import styles from "./course-question-board.module.css";
@@ -22,8 +23,8 @@ export function CourseQuestionsInbox({courses, locale, role}: {
   locale: "en" | "fr" | "es";
   role: "learner" | "instructor";
 }) {
-  const [courseId, setCourseId] = useState(courses[0]?.id);
-  const selected = courses.find(course => course.id === courseId) ?? courses[0];
+  const courseId = useSearchParams().get("course");
+  const selected = courses.find(course => String(course.id) === courseId) ?? courses[0];
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -45,7 +46,9 @@ export function CourseQuestionsInbox({courses, locale, role}: {
     if (list.current) list.current.scrollTop = 0;
   }
   function choose(course: Course) {
-    setCourseId(course.id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("course", String(course.id));
+    window.history.replaceState(null, "", url);
     setQuery(null);
   }
 

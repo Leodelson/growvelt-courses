@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ExternalLink, Video } from "lucide-react";
 import { createClient } from "@/app/lib/supabase/browser";
 import styles from "./live-session.module.css";
@@ -11,6 +11,7 @@ const copy = {
   es: ["Sesión en vivo","Programar sesión","Editar","Cancelar sesión","Unirse a la sesión","Crear un enlace de Google Meet","Enlace de Google Meet","Inicio en tu zona horaria","Duración","Guardar sesión","Cerrar","El enlace se habilita 10 minutos antes de la sesión.","Se abre en Google Meet. Quizá el anfitrión deba admitirte.","Elige una fecha futura y un enlace estándar de Google Meet.","No se pudo actualizar la sesión. Inténtalo de nuevo.","¿Quitar la sesión del curso? La reunión de Google seguirá activa.","Reintentar","Programa una sesión a la vez. Crea un enlace nuevo y admite solo a estudiantes inscritos.","No se pudo cargar la sesión.","Sesión opcional de preguntas para estudiantes inscritos."],
 };
 type Session = { start: string; minutes: number; code: string | null };
+const keepSession = { en: "Keep session", fr: "Garder la session", es: "Mantener sesión" };
 const prefix = "https://meet.google.com/";
 
 function localInput(iso: string) {
@@ -29,6 +30,8 @@ export function LiveSession({courseId, locale, instructor = false}: {
   const [error,setError] = useState("");
   const sequence = useRef(0);
   const saving = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
   const t = copy[locale];
   const load = useCallback(async () => {
     if (saving.current) return;
@@ -66,7 +69,7 @@ export function LiveSession({courseId, locale, instructor = false}: {
   async function update(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (saving.current) return;
-    if (!event && !window.confirm(t[15])) return;
+
     const form = event && new FormData(event.currentTarget);
     const code = String(form?.get("link")).trim().match(/^https:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?(?:\?[^\s]*)?$/i)?.[1].toLowerCase();
     const start = new Date(String(form?.get("start")));
@@ -114,9 +117,22 @@ export function LiveSession({courseId, locale, instructor = false}: {
         <div className={styles.actions}>
           {session?.code && <a className="button button-primary" href={prefix+session.code} target="_blank" rel="noopener noreferrer">{t[4]} <ExternalLink aria-hidden size={16}/></a>}
           {instructor && <button className="button button-secondary" disabled={busy} type="button" onClick={()=>{setEditing(true);setError("")}}>{session?t[2]:t[1]}</button>}
-          {instructor && session && <button type="button" className={styles.cancel} disabled={busy} onClick={()=>update()}>{t[3]}</button>}
+          {instructor && session && <button type="button" className={styles.cancel} disabled={busy} onClick={()=>dialog.current?.showModal()}>{t[3]}</button>}
         </div>
       </>}
+    {instructor && session && <dialog ref={dialog} className={styles.dialog}
+      aria-labelledby={dialogId} aria-describedby={dialogId+"-help"}>
+      <h2 id={dialogId}>{t[3]}</h2>
+      <time dateTime={session.start}>{date.format(new Date(session.start))} · {zone}</time>
+      <p id={dialogId+"-help"}>{t[15]}</p>
+      <div className={styles.dialogActions}>
+        <button className="button button-secondary" type="button" onClick={()=>dialog.current?.close()}>{keepSession[locale]}</button>
+        <button className={styles.confirmCancel} type="button" disabled={busy} onClick={()=>{
+          dialog.current?.close();
+          void update();
+        }}>{t[3]}</button>
+      </div>
+    </dialog>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }
