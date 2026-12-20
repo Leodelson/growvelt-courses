@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveSession } from "@/app/components/learning/live-session";
 import { useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { CourseQuestionBoard } from "./course-question-board";
@@ -86,6 +87,7 @@ export function CourseQuestionsInbox({courses, locale, role}: {
         </ul>}
       </div>
     </div>
+    <LiveSession key={`live-${selected.id}`} courseId={selected.id} instructor={role === "instructor"} locale={locale} />
     <CourseQuestionBoard key={selected.id} courseId={selected.id} courseTitle={selected.title} locale={locale} role={role} embedded />
   </div>;
 }
