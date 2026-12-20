@@ -3,7 +3,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/app/components/language-provider";
 import { ThemeProvider } from "@/app/components/theme-provider";
 import { CookieConsentProvider } from "@/app/components/privacy/cookie-consent-provider";
-import { defaultSocialImage, growveltLearningUrl } from "@/app/lib/seo";
+import { growveltLearningUrl } from "@/app/lib/seo";
 import { SupportPageAssistant } from "@/app/components/support-page-assistant";
 import LearningPWA from "@/app/components/pwa/LearningPWA";
 import { launchBootstrap } from "@/app/components/pwa/launchBootstrap";
@@ -12,28 +12,11 @@ import { launchStyles } from "@/app/components/pwa/launchStyles";
 export const metadata: Metadata = {
   metadataBase: growveltLearningUrl,
   title: {
-    default: "Growvelt | Practical Online Learning",
+    default: "Growvelt Learning",
     template: "%s | Growvelt",
   },
-  description: "Build practical skills with Growvelt courses in technology, data, business, and digital marketing. Learn at your pace and earn verifiable certificates.",
   applicationName: "Growvelt",
   keywords: ["Growvelt", "online courses", "practical skills", "career development", "data analytics courses", "tech learning"],
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    locale: "en_NG",
-    url: "/",
-    siteName: "Growvelt",
-    title: "Growvelt | Practical Online Learning",
-    description: "Build practical skills with Growvelt courses in technology, data, business, and digital marketing. Learn at your pace and earn verifiable certificates.",
-    images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: "Growvelt" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Growvelt | Practical Online Learning",
-    description: "Build practical skills with Growvelt courses in technology, data, business, and digital marketing. Learn at your pace and earn verifiable certificates.",
-    images: [defaultSocialImage],
-  },
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
   },

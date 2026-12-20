@@ -2,7 +2,7 @@ import { LegalPage } from "@/app/components/legal-page";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Cookies and Browser Data",
+  title: "Cookie Policy and Browser Storage",
   description: "Understand how Growvelt uses cookies, browser storage, and related technologies to support accounts and learning features.",
   path: "/cookie-policy",
 });

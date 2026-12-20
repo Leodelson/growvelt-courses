@@ -4,7 +4,7 @@ import { AboutPageContent } from "@/app/components/about-page-content";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Our Story and Learning Mission",
+  title: "About Our Learning Marketplace and Mission",
   description: "Discover Growvelt’s approach to practical online learning, instructor-led courses, and skills development for individuals and teams.",
   path: "/about",
 });

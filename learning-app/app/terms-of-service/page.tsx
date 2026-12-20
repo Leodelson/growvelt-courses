@@ -3,7 +3,7 @@ import { LegalPage } from "@/app/components/legal-page";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Terms of Service",
+  title: "Terms of Service for Learners and Instructors",
   description: "Review the terms for using Growvelt courses, learning accounts, certificates, payments, and related services.",
   path: "/terms-of-service",
 });

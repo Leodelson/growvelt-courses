@@ -2,7 +2,7 @@ import { LegalPage } from "@/app/components/legal-page";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Payments and Refunds",
+  title: "Course Payments and Refund Policy",
   description: "Review Growvelt payment confirmation, refund eligibility, processing, course access, and dispute procedures.",
   path: "/refund-policy",
 });

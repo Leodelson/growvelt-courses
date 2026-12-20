@@ -9,7 +9,7 @@ import FooterWrapper from "@/app/components/FooterWrapper";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Explore practical courses",
+  title: "Explore Online Courses by Subject and Skill Level",
   description: "Browse published Growvelt courses in technology, data, business, marketing, and more. Compare subjects and skill levels to choose your next course.",
   path: "/learn",
 });

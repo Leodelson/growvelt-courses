@@ -18,16 +18,17 @@ export function publicPageMetadata({
   description: string;
   path: string;
 }): Metadata {
+  const canonical = absoluteLearningUrl(path);
   const socialTitle = `${title} | Growvelt`;
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "en_NG",
       siteName: "Growvelt",
-      url: path,
+      url: canonical,
       title: socialTitle,
       description,
       images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: "Growvelt" }],

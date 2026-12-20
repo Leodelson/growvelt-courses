@@ -7,7 +7,8 @@
 .popup ul { display: grid; gap: 2px; max-height: min(240px, 35dvh); padding: 0; margin: 6px 0 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .popup button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .popup button:hover, .popup button[aria-pressed="true"] { background: var(--surface-muted); }
-.trigger:focus-visible, .popup button:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
+.trigger:focus { outline: 1px solid transparent; border-color: var(--purple); box-shadow: var(--field-ring); }
+.popup button:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
 .popup p { margin: 8px; }
 .dialCode { margin-inline-start: auto; white-space: nowrap; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 14px; }
@@ -23,7 +24,7 @@
   .phone .trigger { white-space: nowrap; }
   .phone > input { border-radius: 0 12px 12px 0; border-inline-start: 1px solid var(--line); }
 
-  .phone .trigger:focus-visible { outline: 2px solid var(--purple); }
+  .phone .trigger:focus-visible { outline: 1px solid var(--purple); outline-offset: -2px; }
   .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); }
   .field { container-type: inline-size; }
   .phone .popup { width: min(330px, 100cqw); }

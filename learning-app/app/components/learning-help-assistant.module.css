@@ -28,8 +28,8 @@
 .searchForm { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 13px; border: 1px solid #e5ddf5; border-radius: 14px; background: color-mix(in srgb, var(--surface-muted) 80%, white); color: #8d42dc; }
 .searchForm input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
 .searchForm input::placeholder { color: var(--muted); opacity: .9; }
-.searchForm:focus-within { border-color: var(--purple); box-shadow: var(--search-ring); }
-.searchForm input:focus { box-shadow: none; }
+.searchForm:focus-within { border-color: var(--purple); box-shadow: var(--field-ring); }
+.searchForm input:focus { --field-input-ring: none; }
 .topicGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .topicCard { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; min-height: 150px; padding: 13px; border: 1px solid #e0e3eb; border-radius: 16px; background: var(--surface-muted); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
 .topicCard:hover { transform: translateY(-2px); border-color: #c49ce9; box-shadow: 0 10px 22px #48227312; }

@@ -4,7 +4,7 @@ import { PartnerPageContent } from "@/app/components/partner-page-content";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Partner with Growvelt",
+  title: "Education and Workforce Partnerships",
   description: "Partner with Growvelt on practical digital-skills programmes, workforce learning, inclusive education, and community opportunities.",
   path: "/partner-with-growvelt",
 });

@@ -4,7 +4,7 @@ import { BlogPageContent } from "@/app/components/blog-page-content";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Practical Skills and Learning Articles",
+  title: "Learning Blog: Skills, Courses and Career Advice",
   description: "Read Growvelt articles on online learning, practical skills, data, technology, and career development.",
   path: "/blog",
 });

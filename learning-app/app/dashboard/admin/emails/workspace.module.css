@@ -28,7 +28,8 @@
 .section { grid-template-columns:minmax(0,1fr); }
 .section select { width:100%; padding:14px; border-radius:14px; background:var(--canvas); color:var(--ink); border:1px solid var(--line); font:inherit; }
 .rich { border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); }
-.rich:focus-within { border-color:var(--purple); }
+.rich:focus-within { border-color:var(--purple); box-shadow:var(--field-ring); }
+.rich :global(.ql-editor:focus) { outline:0; box-shadow:none; }
 .rich :global(.ql-toolbar.ql-snow) { border:0; border-bottom:1px solid var(--line); padding:12px; display:flex; flex-wrap:wrap; gap:6px; }
 .rich :global(.ql-toolbar .ql-formats) { margin:0; display:flex; flex-wrap:wrap; }
 .rich :global(.ql-toolbar button) { width:32px; height:32px; }

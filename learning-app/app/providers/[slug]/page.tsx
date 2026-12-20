@@ -1,3 +1,4 @@
+import { absoluteLearningUrl } from "@/app/lib/seo";
 import { BackLabel } from "@/app/components/back-label";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const title = `${provider.name} | Verified training provider`;
   const description = provider.headline || `Explore verified courses from ${provider.name} on Growvelt.`;
-  const canonical = `/providers/${provider.slug}`;
+  const canonical = absoluteLearningUrl(`/providers/${encodeURIComponent(provider.slug)}`);
   return {
     title,
     description,

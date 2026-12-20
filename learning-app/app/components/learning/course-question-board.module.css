@@ -93,7 +93,7 @@
 }
 .pickerField { position:relative; min-width:0; }
 .pickerField input { box-sizing:border-box; padding-inline-end:44px; font-size:16px; text-overflow:ellipsis; cursor:pointer; }
-.pickerField input:focus { cursor:text; outline:0; border-color: var(--purple); box-shadow: var(--search-ring); }
+.pickerField input:focus { cursor:text; outline:0; border-color: var(--purple); box-shadow: var(--field-ring); }
 .pickerField > svg { position:absolute; inset-inline-end:15px; top:15px; color:var(--muted); pointer-events:none; }
 .pickerOptions {
   position:absolute; z-index:12; inset:calc(100% + 6px) 0 auto;

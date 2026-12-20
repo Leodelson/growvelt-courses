@@ -22,7 +22,8 @@ function lessonLabel(locale: Locale, type: "video" | "text" | "quiz" | "project"
 
 function courseDescription(course: Awaited<ReturnType<typeof getPublishedLearningCourse>>) {
   if (!course) return "";
-  return course.summary || course.description || "A practical Growvelt course.";
+  return course.summary?.trim() || course.description?.trim() ||
+    `Explore ${course.title} on Growvelt. Review the course outline, lessons and enrollment details before you start learning.`;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -32,20 +33,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const course = await getPublishedLearningCourse(slug);
   if (!course) return { title: "Course unavailable", robots: { index: false, follow: false } };
   const description = courseDescription(course);
-  const url = `/courses/${encodeURIComponent(course.slug)}`;
+  const url = absoluteLearningUrl(`/courses/${encodeURIComponent(course.slug)}`);
+  const subject = course.title.trim().replace(/\.$/, "");
+  const title = subject.length < 24 && !/\bcourse\b/i.test(subject) ? `${subject} Online Course` : subject;
 
   return {
-    title: course.title,
+    title,
     description,
     alternates: { canonical: url },
     openGraph: {
       type: "website",
       url,
-      title: `${course.title} | Growvelt`,
+      title: `${title} | Growvelt`,
       description,
       images: [{ url: defaultSocialImage, width: 1200, height: 630, alt: `${course.title} on Growvelt` }],
     },
-    twitter: { card: "summary_large_image", title: `${course.title} | Growvelt`, description, images: [defaultSocialImage] },
+    twitter: { card: "summary_large_image", title: `${title} | Growvelt`, description, images: [defaultSocialImage] },
   };
 }
 
