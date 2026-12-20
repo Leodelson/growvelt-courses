@@ -17,7 +17,7 @@ export default async function LearnerCourseQuestionsPage({ params }: { params: P
 
   return <section className="section-shell" style={{ display: "grid", gap: 18, maxWidth: 1100, marginInline: "auto", paddingBlock: "0 40px" }}>
     <CourseBack href={`/dashboard/my-learning/${encodeURIComponent(course.slug)}`}>{backCopy[locale]}</CourseBack>
-    <LiveSession courseId={course.id} locale={locale} />
+    <LiveSession courseId={course.id} courseTitle={course.title} locale={locale} />
     <CourseQuestionBoard courseId={course.id} courseTitle={course.title} locale={locale} role="learner" />
   </section>;
 }

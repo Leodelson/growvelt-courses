@@ -1,6 +1,7 @@
 .panel { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; border:1px solid var(--line); border-radius:18px; padding:clamp(16px,3vw,26px); background:var(--surface); color:var(--ink); overflow-wrap:anywhere; container-type:inline-size; }
 .title,.actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
 .title { font-size:19px; font-weight:750; }
+.courseTitle { min-width:0; font-size:17px; line-height:1.4; overflow-wrap:anywhere; }
 .title svg,.panel form > a { color:var(--purple); }
 .panel p { color:var(--muted); margin:0; font-size:14px; line-height:1.55; }
 .panel time { font-weight:650; }

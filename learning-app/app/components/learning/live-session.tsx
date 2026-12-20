@@ -20,7 +20,7 @@ function localInput(iso: string) {
 }
 
 export function LiveSession({courseId, courseTitle, locale, instructor = false}: {
-  courseId: number; courseTitle?: string; locale: keyof typeof copy; instructor?: boolean;
+  courseId: number; courseTitle: string; locale: keyof typeof copy; instructor?: boolean;
 }) {
   const [session,setSession] = useState<Session | null>(null);
   const [failed,setFailed] = useState(false);
@@ -98,6 +98,7 @@ export function LiveSession({courseId, courseTitle, locale, instructor = false}:
   const zone = date.resolvedOptions().timeZone;
   return <section aria-label={t[0]} className={styles.panel}>
     <div className={styles.title}><Video size={21} aria-hidden />{t[0]}</div>
+    <strong className={styles.courseTitle}>{courseTitle}</strong>
     {failed && !editing ? <div role="status">{t[18]} <button type="button" onClick={load}>{t[16]}</button></div> :
       editing && instructor ? <form onSubmit={update}>
         <p>{t[17]}</p>
