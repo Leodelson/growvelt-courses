@@ -3,9 +3,9 @@
 .brand { flex: 0 0 auto; }
 .brand a { display: flex; }
 .search { display: flex; align-items: center; flex: 1 1 340px; min-width: 160px; max-width: 460px; min-height: 46px; padding: 3px 5px 3px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--canvas); transition: border-color .2s ease, box-shadow .2s ease; }
-.search:focus-within { border-color: var(--purple); box-shadow: var(--ring); }
+.search:focus-within { border-color: var(--purple); box-shadow: var(--search-ring); }
 .search input { width: 100%; min-width: 0; padding: 9px 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 14px; }
-.search input:focus-visible { box-shadow: none; }
+.search input:focus { --search-input-ring: none; }
 .search input::placeholder { color: var(--muted); font-size: 14px; }
 .search button { display: grid; flex: 0 0 38px; height: 38px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--purple); color: var(--surface); }
 .search button:hover { background: var(--purple-deep); }

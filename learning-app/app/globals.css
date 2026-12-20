@@ -744,9 +744,16 @@ p { color: var(--muted); line-height: 1.65; }
   letter-spacing: normal;
   text-transform: none;
 }
+:root { --search-ring: 0 0 0 1px color-mix(in srgb, var(--purple) 32%, transparent); }
+:root input[type="search"]:focus,
+.operations-controls input:focus {
+  outline: 0;
+  border-color: var(--purple);
+  box-shadow: var(--search-input-ring, var(--search-ring));
+}
 .operations-controls input::placeholder { color: var(--muted); opacity: 1; }
 .operations-controls :is(input, select):hover { border-color: var(--muted); }
-.operations-controls :is(input, select):focus {
+.operations-controls select:focus {
   border-color: var(--purple);
   outline: 3px solid color-mix(in srgb, var(--purple) 22%, transparent);
   outline-offset: 1px;
@@ -849,7 +856,8 @@ p { color: var(--muted); line-height: 1.65; }
 .sidebar-brand-row .sidebar-collapse-button { border-color: transparent; background: transparent; }
 .sidebar-search-button:hover, .sidebar-brand-row .sidebar-collapse-button:hover { color: var(--purple); background: var(--surface-muted); }
 .sidebar-course-search { display: flex; align-items: center; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.sidebar-course-search:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.sidebar-course-search:focus-within { border-color: var(--purple); box-shadow: var(--search-ring); }
+.sidebar-course-search input:focus { --search-input-ring: none; }
 .sidebar-course-search input { min-width: 0; width: 100%; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
 .sidebar-course-search button { display: grid; place-items: center; flex: 0 0 36px; min-height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .is-sidebar-collapsed .sidebar-brand-row { flex-direction: column-reverse; }

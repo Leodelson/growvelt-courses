@@ -8,9 +8,9 @@
 .heroOrbit { position: absolute; z-index: 0; top: -70px; right: -80px; width: 500px; height: 500px; border: 1px solid color-mix(in srgb, var(--purple) 13%, transparent); border-radius: 50%; box-shadow: 0 0 0 55px color-mix(in srgb, var(--purple) 3%, transparent), 0 0 0 110px color-mix(in srgb, var(--purple) 2%, transparent); pointer-events: none; }
 .search { display: flex; align-items: center; gap: 14px; width: min(680px, 100%); min-height: 60px; margin-top: 28px; padding: 8px 20px; border: 1px solid var(--line-strong); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .search > svg { flex: 0 0 auto; color: var(--purple); }
-.search:focus-within { border-color: var(--purple); box-shadow: var(--ring); }
+.search:focus-within { border-color: var(--purple); box-shadow: var(--search-ring); }
 .search input { width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; }
-.search input:focus-visible { box-shadow: none; }
+.search input:focus { --search-input-ring: none; }
 .search input::placeholder { color: var(--muted); }
 .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; gap: 48px; width: min(1180px, calc(100% - 64px)); margin: 44px auto 0; }
 .sidebar { position: sticky; top: 110px; min-width: 0; }
