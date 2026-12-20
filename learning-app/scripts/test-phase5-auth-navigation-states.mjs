@@ -22,15 +22,21 @@ function load(file){if(cache.has(file))return cache.get(file);const mod={exports
  if(id.startsWith('@/')||id.startsWith('.')){const base=id.startsWith('@/')?id.slice(2):path.resolve(path.dirname(file),id);return load(base+(fs.existsSync(base+'.tsx')?'.tsx':'.ts'));}return require(id);
  }});cache.set(file,mod.exports);return mod.exports;}
 const Shell=load('app/components/learning-shell-navigation.tsx').LearningShellNavigation;
-for(const role of ['learner','instructor','admin','combined']){
- drawerOpen=true;const html=renderToStaticMarkup(React.createElement(Shell,{isInstructor:role==='instructor'||role==='combined',isAdmin:role==='admin'||role==='combined',isCompany:role==='combined',showSubscriptionPlans:true,initialSidebarCollapsed:false,userEmail:'example@example.invalid',displayName:'Example',avatarUrl:null},React.createElement('h1',null,'Example workspace')));
+for(const role of ['learner','instructor','admin','company','combined']){
+ drawerOpen=true;const html=renderToStaticMarkup(React.createElement(Shell,{isInstructor:role==='instructor'||role==='combined',isAdmin:role==='admin'||role==='combined',isCompany:role==='company'||role==='combined',showSubscriptionPlans:true,initialSidebarCollapsed:false,userEmail:'example@example.invalid',displayName:'Example',avatarUrl:null},React.createElement('h1',null,'Example workspace')));
  assert.match(html,/class="mobile-nav" hidden=""/);assert.match(html,/class="drawerFooter"/);assert.match(html,/lucide-log-out/);
  const body=html.split('class="mobile-dashboard-workspaces"')[1].split('</footer>')[0],hrefs=[...body.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);assert.equal(hrefs.length,new Set(hrefs).size,role+' duplicate drawer destination');
- assert.ok(!hrefs.includes('/dashboard'));assert.ok(!hrefs.includes('/dashboard/my-learning'));assert.ok(!hrefs.includes('/dashboard/explore'));assert.ok(hrefs.includes('https://www.growvelt.com/'));
  const bottomNav=html.match(/<nav class="mobile-nav"[^>]*>(.*?)<\/nav>/)?.[1]??'';assert.match(bottomNav,/href="\/dashboard"/,'Home remains in the persistent bottom navigation');
  if(role==='learner'||role==='admin'){assert.match(bottomNav,/href="\/dashboard\/my-learning"/);assert.match(bottomNav,/href="\/dashboard\/explore"/);}
- assert.equal(hrefs.includes('/dashboard/admin/payments'),role==='admin'||role==='combined');assert.equal(hrefs.includes('/dashboard/instructor/courses'),role==='instructor'||role==='combined');
- if(role==='instructor'||role==='combined'){assert.ok(hrefs.includes('/dashboard/instructor/courses/new'));assert.ok(hrefs.includes('/dashboard/instructor/earnings'));}
+ const tabs=[...bottomNav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(tabs.length,5);assert.equal(new Set(tabs).size,5);
+ for(const href of tabs)assert.ok(!hrefs.includes(href),role+' repeats '+href);
+ assert.ok(bottomNav.includes('<small>Questions</small>'));
+ assert.ok(tabs.includes('/dashboard/course-qa'));
+ const all=[...tabs,...hrefs];
+ for(const href of ['/dashboard/my-learning','/dashboard/explore','https://www.growvelt.com/'])assert.ok(all.includes(href),role+' missing '+href);
+ assert.equal(hrefs.includes('/dashboard/admin/payments'),role==='admin'||role==='combined');
+ if(role==='instructor'||role==='combined'){assert.ok(hrefs.includes('/dashboard/instructor/course-qa'));for(const href of ['/dashboard/instructor/courses','/dashboard/instructor/courses/new','/dashboard/instructor/earnings'])assert.ok(tabs.includes(href));}
 }
 drawerOpen=false;
 const Frame=load('app/components/auth/auth-frame.tsx').AuthFrame,Form=load('app/components/auth/auth-form.tsx').AuthForm,Passwords=load('app/components/auth/password-forms.tsx');
@@ -45,4 +51,4 @@ function filesUnder(directory){return fs.readdirSync(directory,{withFileTypes:tr
 const files=filesUnder('app').filter(file=>!file.includes('ui-review'));
 for(const file of files.filter(file=>file.endsWith('not-found.tsx'))){const Page=load(file).default,html=renderToStaticMarkup(await Page());assert.equal((html.match(/<h1\b/g)||[]).length,1,file);assert.match(html,/href="\//,file);assert.match(html,/route-feedback-panel/,file);}
 for(const file of files.filter(file=>file.endsWith('loading.tsx'))){const source=fs.readFileSync(file,'utf8');assert.match(source,/aria-busy|role="status"|WorkspaceLoading|export.*from/,file);}
-console.log('PASS: four role menus omit duplicated Home/My Learning/Explore destinations while retaining bottom-nav shortcuts, hidden bottom bar, logout icon, six auth pages/one h1, onboarding/fields/CAPTCHA, all not-found panels and loading status contracts. No requests or writes.');
+console.log('PASS: five role menus omit all active bottom destinations while retaining bottom-nav shortcuts, hidden bottom bar, logout icon, six auth pages/one h1, onboarding/fields/CAPTCHA, all not-found panels and loading status contracts. No requests or writes.');
