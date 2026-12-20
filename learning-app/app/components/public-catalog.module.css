@@ -24,7 +24,7 @@
 @container (max-width: 850px) { :is(.homeFeed, .dashboard) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 520px) { :is(.homeFeed, .dashboard) .grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1000px) { .page:not(.dashboard) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 620px) { .page { width: calc(100% - 36px); padding: 24px 0 48px; } .hero { padding: 20px 0 32px; } .hero > p:last-child { font-size: 16px; } .controls { padding: 16px; gap: 18px 12px; margin-bottom: 28px; } .controls select { font-size: 12px; padding: 0 6px; } .page:not(.dashboard) .grid { grid-template-columns: minmax(0, 1fr); } .resultsHeading { align-items: flex-start; flex-direction: column; gap: 8px; } .filterHeading { gap: 12px; } .filterHeading a { white-space: nowrap; font-size: 12px; } }
+@media (max-width: 620px) { .page { width: calc(100% - 24px); padding: 24px 0 48px; } .page.dashboard { width: 100%; padding-top: 0; } .hero { padding: 20px 0 32px; } .hero > p:last-child { font-size: 16px; } .controls { padding: 16px; gap: 18px 12px; margin-bottom: 28px; } .controls select { font-size: 12px; padding: 0 6px; } .page:not(.dashboard) .grid { grid-template-columns: minmax(0, 1fr); } .resultsHeading { align-items: flex-start; flex-direction: column; gap: 8px; } .filterHeading { gap: 12px; } .filterHeading a { white-space: nowrap; font-size: 12px; } }
 
 .dashboard .hero {
   --inset: clamp(20px, 4cqi, 48px);

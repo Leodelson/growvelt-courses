@@ -40,7 +40,7 @@ const mobileInstructorNavigation = [
   { href: "/dashboard/course-qa", labelKey: "nav.courseQA" as const, mobileLabelKey: "nav.questionsMobile" as const, icon: "course-qa" as const },
   { href: "/dashboard/instructor/earnings", label: "Earnings", icon: "earnings" as const },
 ];
-const mobileCompanyNavigation = { href: "/dashboard/company", label: "Company", icon: "company" as const };
+const mobileCompanyNavigation = { href: "/dashboard/company", labelKey: "nav.teamMobile" as const, icon: "company" as const };
 
 type WorkspaceAccess = { isInstructor: boolean; isAdmin: boolean; isCompany: boolean; showSubscriptionPlans: boolean };
 type OpenPanel = "language" | "notifications" | "account" | "mobile" | null;

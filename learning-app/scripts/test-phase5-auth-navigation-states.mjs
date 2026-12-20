@@ -37,6 +37,7 @@ for(const role of ['learner','instructor','admin','company','combined']){
  for(const href of tabs)assert.ok(!hrefs.includes(href),role+' repeats '+href);
  assert.ok(bottomNav.includes('<small>Questions</small>'));
  assert.ok(tabs.includes('/dashboard/course-qa'));
+ if(role==='company') assert.ok(bottomNav.includes('<small>Team</small>'));
  const all=[...tabs,...hrefs];
  for(const href of ['/dashboard/my-learning','/dashboard/explore','https://www.growvelt.com/'])assert.ok(all.includes(href),role+' missing '+href);
  assert.equal(hrefs.includes('/dashboard/admin/payments'),role==='admin'||role==='combined');
