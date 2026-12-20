@@ -15,7 +15,11 @@
   .drawerHeader :global(.mobile-dashboard-control) { overflow: visible; }
   .shell :global(.mobile-dashboard-menu) { display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh; overflow: hidden; padding-top: max(18px,env(safe-area-inset-top)); padding-bottom: max(18px,env(safe-area-inset-bottom)); }
   .shell :global(.mobile-dashboard-menu) > header { flex: 0 0 auto; margin-bottom: 18px; }
-  .drawerBody :global(.mobile-dashboard-identity) { display: flex; }
+  .drawerBody :global(.mobile-dashboard-identity) { display: flex; color: var(--ink); }
+  .drawerBody :global(.mobile-dashboard-identity) > svg { flex: none; margin-inline-start: auto; color: var(--purple); }
+  .drawerBody :global(.mobile-dashboard-identity):is(:hover, :focus-visible, :active) { border-color: var(--purple); background: var(--purple-soft); }
+  .drawerBody :global(.mobile-dashboard-identity):focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; box-shadow: none; }
+  .editProfile { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--purple); }
   .drawerBody > nav { display: grid; gap: 5px; margin-top: 14px; padding-block: 12px; border-block: 1px solid var(--line); }
   .drawerBody > nav a { display: flex; align-items: center; gap: 11px; padding: 11px; min-height: 44px; border-radius: 9px; color: var(--ink); font-size: 13px; font-weight: 750; }
   .drawerBody > nav a[aria-current="page"] { background: var(--surface-muted); color: var(--purple); }

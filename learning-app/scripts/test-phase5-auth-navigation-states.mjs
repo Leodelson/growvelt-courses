@@ -25,6 +25,10 @@ const Shell=load('app/components/learning-shell-navigation.tsx').LearningShellNa
 for(const role of ['learner','instructor','admin','company','combined']){
  drawerOpen=true;const html=renderToStaticMarkup(React.createElement(Shell,{isInstructor:role==='instructor'||role==='combined',isAdmin:role==='admin'||role==='combined',isCompany:role==='company'||role==='combined',showSubscriptionPlans:true,initialSidebarCollapsed:false,userEmail:'example@example.invalid',displayName:'Example',avatarUrl:null},React.createElement('h1',null,'Example workspace')));
  assert.match(html,/class="mobile-nav" hidden=""/);assert.match(html,/class="drawerFooter"/);assert.match(html,/lucide-log-out/);
+ const drawer=html.split('class="drawerBody"')[1].split('</footer>')[0];
+ assert.equal(drawer.split('href="/dashboard/profile"').length-1,1,role+' has one mobile profile link');
+ const identity=drawer.split('</a>')[0];
+ for(const part of ['mobile-dashboard-identity','href="/dashboard/profile"','dashboard-avatar','example@example.invalid','Edit profile','lucide-chevron-right'])assert.ok(identity.includes(part),role+' profile missing '+part);
  const body=html.split('class="mobile-dashboard-workspaces"')[1].split('</footer>')[0],hrefs=[...body.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);assert.equal(hrefs.length,new Set(hrefs).size,role+' duplicate drawer destination');
  const bottomNav=html.match(/<nav class="mobile-nav"[^>]*>(.*?)<\/nav>/)?.[1]??'';assert.match(bottomNav,/href="\/dashboard"/,'Home remains in the persistent bottom navigation');
  if(role==='learner'||role==='admin'){assert.match(bottomNav,/href="\/dashboard\/my-learning"/);assert.match(bottomNav,/href="\/dashboard\/explore"/);}

@@ -2,7 +2,7 @@
 import { careersAbsoluteUrl, internalLearningPath } from "@/app/lib/site-urls.mjs";
 
 import Link from "@/app/components/learning-link";
-import { Flag, Megaphone } from "lucide-react";
+import { ChevronRight, Flag, Megaphone } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/app/components/auth/sign-out-button";
@@ -210,9 +210,9 @@ export function LearningShellNavigation({ children, accountId, initialSidebarCol
           <button className="mobile-dashboard-account-button" type="button" aria-label="Open account and dashboard menu" aria-haspopup="dialog" aria-controls={openPanel === "mobile" ? "mobile-dashboard-drawer" : undefined} aria-expanded={openPanel === "mobile"} onClick={() => togglePanel("mobile")}><span className="dashboard-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" /> : (displayName || userEmail).trim().charAt(0).toUpperCase() || "G"}</span></button>
           {openPanel === "mobile" && <><button className="mobile-dashboard-backdrop" type="button" aria-label="Close dashboard menu" onClick={() => setOpenPanel(null)} /><aside ref={drawerRef} id="mobile-dashboard-drawer" className="mobile-dashboard-menu" role="dialog" aria-modal="true" aria-label="Mobile dashboard menu" tabIndex={-1}>
             <header><LearningMark href="/dashboard" /><button data-drawer-close type="button" aria-label="Close dashboard menu" onClick={() => setOpenPanel(null)}><LearningIcon name="close" /></button></header>
-            <div className={styles.drawerBody}><div className="mobile-dashboard-identity"><span className="dashboard-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" /> : (displayName || userEmail).trim().charAt(0).toUpperCase() || "G"}</span><div><small>Signed in as</small><strong>{userEmail}</strong></div></div>
+            <div className={styles.drawerBody}><Link className="mobile-dashboard-identity" href="/dashboard/profile" onClick={closeDrawer}><span className="dashboard-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" /> : (displayName || userEmail).trim().charAt(0).toUpperCase() || "G"}</span><div><small>Signed in as</small><strong>{userEmail}</strong><span className={styles.editProfile}>{t("settings.editProfile")}</span></div><ChevronRight size={18} aria-hidden="true" /></Link>
             <div className="mobile-dashboard-language"><label htmlFor="mobile-dashboard-language-select">{t("language.label")}</label><select id="mobile-dashboard-language-select" value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)}>{languageOptions.map((language) => <option value={language.code} key={language.code}>{language.label}</option>)}</select><small>{t("language.browserRegion")}</small></div>
-            <nav aria-label="Mobile dashboard links"><Link onClick={() => setOpenPanel(null)} href="/dashboard/profile"><LearningIcon name="profile" />{t("nav.profile")}</Link><Link onClick={() => setOpenPanel(null)} href="/dashboard/settings"><LearningIcon name="settings" />{t("nav.settings")}</Link><Link onClick={() => setOpenPanel(null)} href="/dashboard/support"><LearningIcon name="mail" />Growvelt support</Link></nav>
+            <nav aria-label="Mobile dashboard links"><Link onClick={() => setOpenPanel(null)} href="/dashboard/settings"><LearningIcon name="settings" />{t("nav.settings")}</Link><Link onClick={() => setOpenPanel(null)} href="/dashboard/support"><LearningIcon name="mail" />Growvelt support</Link></nav>
             <MobileWorkspaceLinks bottomHrefs={new Set(bottomNavigation.map(item => item.href))} updates={updatesLink(closeDrawer)} isAdmin={isAdmin} isInstructor={isInstructor} isCompany={isCompany} showSubscriptionPlans={showSubscriptionPlans} pathname={pathname} onNavigate={closeDrawer} />
             <ThemeControl /></div><footer className={styles.drawerFooter}><SignOutButton /></footer>
           </aside></>}
