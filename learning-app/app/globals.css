@@ -2165,3 +2165,21 @@ p { color: var(--muted); line-height: 1.65; }
   .certificate-edition.custom-artwork .certificate-brand { min-height:32mm }
   .certificate-edition.custom-artwork .edition-frame { display:block !important; width:100% !important; height:100% !important }
 }
+
+.learning-notification-list li { position: relative; isolation: isolate; overflow-wrap: anywhere; }
+.learning-notification-list li > div .notice-target { position: static; }
+.learning-notification-list .notice-target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.learning-notification-list .notice-target:hover::after {
+  background: color-mix(in srgb, var(--purple) 5%, transparent);
+}
+.learning-notification-list .notice-target:focus-visible::after {
+  outline: 2px solid var(--purple);
+  outline-offset: -3px;
+}
+.learning-notification-list .notice-read { position: relative; z-index: 1; }
+.learning-notification-list li > div :is(a, button) { display: inline-flex; align-items: center; min-height: 36px; }
