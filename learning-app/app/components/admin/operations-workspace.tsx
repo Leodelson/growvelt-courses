@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ReviewCollection } from "./review-collection";
@@ -5,7 +6,7 @@ import type { ReviewItem } from "@/app/lib/admin/review-presentation";
 import styles from "./operations.module.css";
 
 export function OperationsNavigation({ sections }: { sections: { id: string; label: string }[] }) {
-  return <><Link className={styles.back} href="/dashboard/admin">← Back to admin workspaces</Link><nav className={styles.navigation} aria-label="Workspace sections">{sections.map(section => <a href={`#${section.id}`} key={section.id}>{section.label}</a>)}</nav></>;
+  return <><Link className={styles.back} href="/dashboard/admin"><BackLabel>Back to admin workspaces</BackLabel></Link><nav className={styles.navigation} aria-label="Workspace sections">{sections.map(section => <a href={`#${section.id}`} key={section.id}>{section.label}</a>)}</nav></>;
 }
 
 export function OperationsSummary({ items, note }: { items: { label: string; value: number | string; detail: string }[]; note: string }) {

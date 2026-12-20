@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import Link from "next/link";
 import { BookOpen, MonitorPlay, Layers3 } from "lucide-react";
 import type { PublishedCourseDetail } from "@/app/lib/catalog/published-courses";
@@ -12,7 +13,7 @@ export async function CourseDetailHeader({ course, dashboard = false }: { course
   const copy = coursePresentationCopy[await getRequestLocale()];
   const activityCount = course.modules.reduce((count, module) => count + module.lessons.filter((lesson) => lesson.type !== "project").length, 0);
   return <>
-    <Link className={styles.back} href={dashboard ? "/dashboard/explore" : "/learn"}>← {copy.back}</Link>
+    <Link className={styles.back} href={dashboard ? "/dashboard/explore" : "/learn"}><BackLabel>{copy.back}</BackLabel></Link>
     <header className={styles.hero}>
       <div className={styles.heroCopy}><p className="eyebrow">{course.category || "Growvelt"}</p><h1>{course.title}</h1><p className={styles.summary}>{course.summary || copy.fallback}</p>
         <p className={styles.byline}>{copy.learnWith} <strong>{course.instructorName || copy.instructor}</strong></p>

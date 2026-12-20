@@ -1,0 +1,15 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  vertical-align: middle;
+  line-height: 1.4;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.label > svg { flex: none; }
+@media (pointer: coarse) {
+  .label { min-height: 44px; }
+}

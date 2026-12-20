@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLabel } from "@/app/components/back-label";
 import { FormEvent, useCallback, useState } from "react";
 import Link from "@/app/components/learning-link";
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export function SupportConversation({ initialCase, initialMessages, isAdmin }: {
   const backHref = isAdmin ? "/dashboard/admin/support" : "/dashboard/support";
   const statusLabel = caseRecord.status === "resolved" ? "Resolved" : isAdmin ? caseRecord.status === "open" ? "Needs reply" : "Waiting on learner" : caseRecord.status === "open" ? "Awaiting Growvelt team" : "Your reply needed";
   return <main className={styles.page}>
-    <Link className={styles.back} href={backHref}>← {isAdmin ? "Support inbox" : "Your support requests"}</Link>
+    <Link className={styles.back} href={backHref}><BackLabel>{isAdmin ? "Support inbox" : "Your support requests"}</BackLabel></Link>
     <header className={styles.hero}><p className="eyebrow">{isAdmin ? "Growvelt support inbox" : "Growvelt support"}</p><div className={styles.threadTitle}><div><h1>{caseRecord.subject}</h1><p>{caseRecord.topic} · opened {formatDate(caseRecord.created_at)}</p></div><span className={`${styles.status} ${caseRecord.status === "open" ? styles.open : caseRecord.status === "waiting" ? styles.waiting : styles.resolved}`}>{statusLabel}</span></div>{isAdmin && <small>Growvelt account · {caseRecord.user_id}</small>}</header>
     <section className={styles.card}><div className={styles.sectionHeading}><div><h2>Conversation</h2><p>Never include passwords, card numbers, or secret keys.</p></div><button className="button button-secondary" type="button" onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
       {error && <p className={styles.error} role="alert">{error}</p>}{notice && <p className={styles.success} role="status">{notice}</p>}

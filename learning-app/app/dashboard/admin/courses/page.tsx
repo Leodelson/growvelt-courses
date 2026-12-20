@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import { learningPath } from "@/app/lib/site-urls.mjs";
 import Link from "@/app/components/learning-link";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function AdminCourseQueuePage({ searchParams }: { searchPar
   const { courses, total, page, pageSize } = await searchPendingLearningCourses(query.query, query.category, query.level, query.page);
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
-  return <section className={`admin-page admin-course-queue section-shell ${styles.page}`}><Link className={styles.back} href="/dashboard/admin">{ui.backHub}</Link><header className="admin-page-header admin-review-hero"><p className="eyebrow">{text.eyebrow}</p><h1>{text.title}</h1><p>{text.copy}</p><div className="admin-review-summary"><span><strong>{total}</strong> {text.awaiting}</span><span>{text.page} {page} {text.of} {lastPage}</span></div></header>
+  return <section className={`admin-page admin-course-queue section-shell ${styles.page}`}><Link className={styles.back} href="/dashboard/admin"><BackLabel>{ui.backHub}</BackLabel></Link><header className="admin-page-header admin-review-hero"><p className="eyebrow">{text.eyebrow}</p><h1>{text.title}</h1><p>{text.copy}</p><div className="admin-review-summary"><span><strong>{total}</strong> {text.awaiting}</span><span>{text.page} {page} {text.of} {lastPage}</span></div></header>
     <OperationsSearchControls basePath="/dashboard/admin/courses" query={query} fields={[
       { name: "query", label: text.search, placeholder: text.placeholder },
       { name: "category", label: text.category, placeholder: text.anyCategory },

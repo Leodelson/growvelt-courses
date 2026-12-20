@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import { learningPath } from "@/app/lib/site-urls.mjs";
 import Link from "@/app/components/learning-link";
 import { notFound, redirect } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function AdminCourseDetailPage({ params }: { params: Promis
   const quizCount = lessons.filter((lesson) => lesson.type === "quiz").length;
 
   return <section className={`admin-page admin-course-review-page section-shell ${styles.page}`}>
-    <Link className={styles.back} href="/dashboard/admin/courses">{ui.backCourses}</Link>
+    <Link className={styles.back} href="/dashboard/admin/courses"><BackLabel>{ui.backCourses}</BackLabel></Link>
     <header className="admin-page-header admin-review-hero">
       <p className="eyebrow">{text.review}</p>
       <h1>{course.title}</h1>

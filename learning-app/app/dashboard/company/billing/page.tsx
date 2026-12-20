@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCompanyManagement, getOwnCompanyWorkspaces } from "@/app/lib/company/workspaces";
@@ -57,7 +58,7 @@ export default async function CompanyBillingPage() {
 
   const totals = billingSnapshot(records.flatMap(record=>record.purchases));
   return <section className={`instructor-earnings-page section-shell company-billing-page ${base.page} ${styles.page}`}>
-    <Link className={base.back} href="/dashboard/company">← Back to Team Training</Link>
+    <Link className={base.back} href="/dashboard/company"><BackLabel>Back to Team Training</BackLabel></Link>
     <header className="instructor-earnings-hero">
       <p className="eyebrow">Private company billing</p>
       <h1>Paid course purchases</h1>

@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCompanyManagement, getOwnCompanyWorkspaces } from "@/app/lib/company/workspaces";
@@ -19,7 +20,7 @@ export default async function CompanyLearningInsightsPage({ searchParams }: { se
   const { assignment, workspace } = result;
   const progress = displayProgress(assignment.progress_percent), state = assignmentState(assignment);
   return <section className={`instructor-earnings-page section-shell ${base.page} ${styles.page}`}>
-    <Link className={base.back} href="/dashboard/company/reports">← Back to employee reports</Link>
+    <Link className={base.back} href="/dashboard/company/reports"><BackLabel>Back to employee reports</BackLabel></Link>
     <header className="instructor-earnings-hero"><p className="eyebrow">Team Training insights</p><h1>{assignment.employee_name || assignment.employee_email}</h1><p>{assignment.employee_email} · {workspace.name}</p></header>
     <section className="organization-panel company-progress-detail-page">
       <header><p className="eyebrow">Assigned course</p><h2>{assignment.course_title}</h2><p>Only authorized company owners and admins can view this assignment. Personal learning and individual answers are not included.</p></header>
