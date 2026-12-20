@@ -5,7 +5,7 @@ import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { listOwnLearningSubscriptions } from "@/app/lib/learning/subscriptions";
-import { LearningIcon } from "@/app/components/learning-icon";
+import { BackLabel } from "@/app/components/back-label";
 import { SubscriptionManagementNotice } from "@/app/components/learning/subscription-management-notice";
 import { SubscriptionWorkspace } from "@/app/components/learning/subscription-workspace";
 import { accountCopy, formatSubscriptionDate } from "@/app/lib/learning/account-workspace";
@@ -55,7 +55,7 @@ export default async function LearnerSubscriptionsPage({ searchParams }: { searc
   const formatDate = (value: string | null) => formatSubscriptionDate(value, dateLocale);
 
   return <section className={`section-shell ${styles.page}`} aria-labelledby="learner-subscriptions-title">
-    <Link className={`back-link ${styles.back}`} href="/dashboard/my-learning"><LearningIcon name="arrow-left" size={17} />{text.back}</Link>
+    <Link className={`back-link ${styles.back}`} href="/dashboard/my-learning"><BackLabel>{text.back}</BackLabel></Link>
     <header className={styles.hero}>
       <p className="eyebrow">{text.eyebrow}</p>
       <h1 id="learner-subscriptions-title">{text.title}</h1>

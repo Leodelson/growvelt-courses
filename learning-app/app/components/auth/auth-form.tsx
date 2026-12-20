@@ -5,7 +5,7 @@ import { FormEvent, useRef, useState } from "react";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { InlineFeedback } from "@/app/components/ui/inline-feedback";
 import { TurnstileWidget } from "@/app/components/auth/turnstile-widget";
-import { LearningIcon } from "@/app/components/learning-icon";
+import { BackLabel } from "@/app/components/back-label";
 import { getSafeNextPath } from "@/app/lib/auth/redirect";
 import { verifyTurnstileToken } from "@/app/lib/auth/turnstile";
 import { createClient } from "@/app/lib/supabase/browser";
@@ -127,7 +127,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
   }
 
   return <form className="auth-card" onSubmit={submit} noValidate>
-    <Link className="auth-home-link" href="/"><LearningIcon name="arrow-left" size={18} />{t("auth.backHome")}</Link>
+    <Link className="auth-home-link" href="/"><BackLabel>{t("auth.backHome")}</BackLabel></Link>
     <nav className="auth-mode-tabs" aria-label="Account access"><Link className={isSignUp ? "is-active" : ""} aria-current={isSignUp ? "page" : undefined} href={authModeHref("/sign-up")}>{t("auth.createAccount")}</Link><Link className={!isSignUp ? "is-active" : ""} aria-current={!isSignUp ? "page" : undefined} href={authModeHref("/sign-in")}>{t("auth.signIn")}</Link></nav>
     <div className="auth-card-heading"><p className="eyebrow">{isSignUp ? t("auth.startLearning") : t("auth.welcomeBack")}</p><h1>{isSignUp ? t("auth.signUpTitle") : t("auth.signInTitle")}</h1><p>{isSignUp ? t("auth.signUpCopy") : t("auth.signInCopy")}</p></div>
     <ActionButton className="google-button" type="button" onClick={continueWithGoogle} isPending={isGoogleBusy} disabled={isBusy} pendingLabel="Opening Google…"><GoogleMark /> {t("auth.google")}</ActionButton><div className="auth-divider" aria-hidden="true"><span>{t("auth.emailDivider")}</span></div>

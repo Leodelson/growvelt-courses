@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import { getRequestLocale } from "@/app/lib/i18n-server";
 import { createClient } from "@/app/lib/supabase/server";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
 
   return (
     <main id="main-content" className={`certificate-view section-shell ${styles.verification}`}>
-      <Link className="back-link" href="/certificates">Growvelt · Certificates</Link>
+      <Link className="back-link" href="/certificates"><BackLabel>Growvelt · Certificates</BackLabel></Link>
       <article className={`verification-card verification-${status}`}>
         <p className="eyebrow">{text.eyebrow}</p>
         {certificate ? (

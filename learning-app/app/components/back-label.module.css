@@ -1,9 +1,9 @@
 .label {
-  display: inline-flex;
+  composes: back from "./learning/course-back.module.css";
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  min-height: 36px;
+  box-sizing: border-box;
   vertical-align: middle;
   line-height: 1.4;
   text-align: start;
@@ -13,3 +13,6 @@
 @media (pointer: coarse) {
   .label { min-height: 44px; }
 }
+
+:global(.provider-profile-back) .label { padding: 0; border: 0; background: none; min-height: 0; }
+a:focus-visible > .label { border-color: var(--purple); }

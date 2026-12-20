@@ -1,3 +1,4 @@
+import { BackLabel } from "@/app/components/back-label";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import Link from "@/app/components/learning-link";
@@ -20,7 +21,7 @@ export default async function AdminSubmissions(){
   const ids=rows.map(({row})=>row.id);const deliveries=ids.length?await database.from("learning_admin_submission_deliveries").select("alert_id,recipient,state,failure_code,provider_id").in("alert_id",ids):{data:[],error:null};
   return (
     <section className="admin-page section-shell">
-      <Link href="/dashboard/admin">Back to administration</Link>
+      <Link href="/dashboard/admin"><BackLabel>Back to administration</BackLabel></Link>
       <header className="admin-page-header">
         <p className="eyebrow">Private administrator inbox</p>
         <h1>Submission alerts</h1>
