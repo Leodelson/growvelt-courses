@@ -21,7 +21,8 @@ export function publicPageMetadata({
   const canonical = absoluteLearningUrl(path);
   const socialTitle = `${title} | Growvelt`;
   return {
-    title,
+    // The root layout's title template only applies to child segments.
+    title: path === "/" ? { absolute: socialTitle } : title,
     description,
     alternates: { canonical },
     openGraph: {
