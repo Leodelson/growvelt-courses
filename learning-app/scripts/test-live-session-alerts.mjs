@@ -35,6 +35,7 @@ vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKin
   process:{env:{RESEND_API_KEY:"re_fake",RESEND_MARKETING_API_KEY:"re_fake"}},
   fetch:async(url,options)=>{
     if(url.endsWith("/usage"))return {ok:true,json:async()=>({object:"usage",emails:{daily:{used,limit:100},monthly:{used:64,limit:3000}},contacts:{used:592,limit:1000},segments:{used:3,limit:3}})};
+    assert.equal(options.redirect, "manual", "Workers must not follow provider redirects");
     calls.push(options);
     if(url.endsWith("/emails"))return {ok:true,json:async()=>({id:"receipt"})};
     return {ok:true,json:async()=>({data:[{},{}]})};

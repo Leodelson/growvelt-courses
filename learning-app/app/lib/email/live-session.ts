@@ -37,7 +37,8 @@ export async function deliverSessionNotice(courseId: number, owner: string) {
     const single = messages.length === 1;
     state = "send_failed";
     const response = await fetch(single ? "https://api.resend.com/emails" : "https://api.resend.com/emails/batch", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
+      // Workers supports manual redirects. Reject non-2xx below without forwarding credentials.
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json",
         "Idempotency-Key": "learning-session-" + data.event },
       body: JSON.stringify(single ? messages[0] : messages),
