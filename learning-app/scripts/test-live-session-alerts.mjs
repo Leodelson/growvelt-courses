@@ -49,6 +49,8 @@ for (const [index,message] of batch.entries()) {
   assert.deepEqual(message.to,[event.recipients[index]]);
   assert.ok(!JSON.stringify(message).includes(event.recipients[1-index]));
   assert.match(message.html,/course-qa\?course=35/);
+  assert.match(message.html,/Open course questions/);
+  assert.match(message.html,/Join your instructor live to ask questions and get feedback on your coursework/);
   assert.doesNotMatch(message.html,/meet\.google/);
 }
 assert.equal(calls[0].headers["Idempotency-Key"],"learning-session-test");
@@ -60,6 +62,7 @@ event.title="Live session cancelled";
 assert.equal(await send(),"accepted");
 assert.deepEqual(JSON.parse(calls[1].body).to,event.recipients);
 assert.match(JSON.parse(calls[1].body).subject,/cancelled/);
+assert.doesNotMatch(JSON.parse(calls[1].body).html,/Join your instructor live/);
 assert.deepEqual(states,["accepted","quota","accepted"]);
 event=null;
 assert.equal(await send(),"no_batch");

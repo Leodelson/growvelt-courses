@@ -25,7 +25,9 @@ export async function deliverSessionNotice(courseId: number, owner: string) {
     state = "render_failed";
     const html = renderGrowveltEmail({
       baseUrl: learningAbsoluteUrl("/"), greeting: "there", title: data.title,
-      paragraphs: [data.body],
+      paragraphs: data.title === "Live session cancelled"
+        ? [data.body]
+        : [data.body, "Join your instructor live to ask questions and get feedback on your coursework."],
       primaryAction: {label: "Open course questions", href: learningAbsoluteUrl("/dashboard/course-qa?course=" + courseId)},
       reason: "You received this update because you’re enrolled in this course on Growvelt.",
     });
