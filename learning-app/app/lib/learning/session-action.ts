@@ -1,6 +1,5 @@
 "use server";
 
-import { after } from "next/server";
 import { createClient } from "../supabase/server";
 import { deliverSessionNotice } from "../email/live-session";
 
@@ -17,13 +16,12 @@ export async function changeSession(courseId: number, details: {start:string; mi
     ...(details && {p_start:details.start,p_minutes:details.minutes,p_code:details.code}),
   });
   if (error) throw new Error("Session update failed");
-  after(async () => {
-    try {
-      const state = await deliverSessionNotice(courseId, user.id);
-      console.info("learning.session_email", {state});
-    } catch {
-      console.error("learning.session_email_failed");
-    }
-  });
+  // Finish delivery inside the request. An email failure must never undo the schedule.
+  try {
+    const state = await deliverSessionNotice(courseId, user.id);
+    console.info("learning.session_email", {state});
+  } catch {
+    console.error("learning.session_email_failed");
+  }
   return data;
 }
