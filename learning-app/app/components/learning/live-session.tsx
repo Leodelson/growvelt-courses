@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ExternalLink, Video } from "lucide-react";
 import { createClient } from "@/app/lib/supabase/browser";
+import { changeSession } from "@/app/lib/learning/session-action";
 import styles from "./live-session.module.css";
 
 const copy = {
@@ -81,11 +82,9 @@ export function LiveSession({courseId, courseTitle, locale, instructor = false}:
     setBusy(true);
     setError("");
     try {
-      const {data,error} = await createClient().rpc("learning_live_session",{
-        p_course_id:courseId, p_action:form ? "save":"cancel",
-        ...(form && {p_start:start.toISOString(),p_minutes:Number(form.get("minutes")),p_code:code}),
-      });
-      if (error) throw error;
+      const data = await changeSession(courseId, form && code ? {
+        start:start.toISOString(), minutes:Number(form.get("minutes")), code,
+      } : null);
       setSession(data);
       setEditing(false);
       setFailed(false);
