@@ -2247,9 +2247,9 @@ p { color: var(--muted); line-height: 1.65; }
 }
 :is(.profile-cover-change, .provider-manager-cover-change) .profile-media-label { display: none; }
 
-/* Keep the discussion centered as replies load or filters change its height. */
+/* Reserve desktop scrollbar space as page height changes. Nested rails still scroll. */
 @media screen and (min-width: 761px) {
-  html:has(.dashboard-main [data-course-questions]) {
+  html {
     scrollbar-gutter: stable;
     overscroll-behavior-x: none;
   }
