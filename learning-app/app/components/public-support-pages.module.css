@@ -106,7 +106,21 @@
   .about :global(.about-hero), .about :global(.about-split), .partner :global(.partner-process), .partner :global(.partner-introduction) { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .about :global(.about-hero) { padding-top: 38px; }
   .about :global(.about-split-reverse) > img { order: 0; }
-  .about :global(.about-team-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about .heroActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .about .heroActions :global(.button) { min-width: 0; min-height: 46px; padding: 10px 6px; overflow-wrap: anywhere; }
+  .about :global(.about-team-grid) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(88%, 320px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+  }
+  .about :global(.about-team-card) { display: block; scroll-snap-align: start; overflow-wrap: anywhere; }
+  .about :global(.about-team-card) > img { width: 100%; aspect-ratio: 1; min-height: 0; }
+  .about :global(.about-team-card) p { font-size: 14px; line-height: 1.55; }
   .about :global(.about-final) { padding: 28px !important; }
   .partner :global(.partner-type-grid) article { padding: 24px; }
 }
@@ -118,8 +132,7 @@
   .page :global(.public-inquiry-form) :global(.button) { width: 100%; }
   .about :global(.about-principle-cards), .partner :global(.partner-type-grid) > div:last-child { grid-template-columns: minmax(0, 1fr); }
   .about :global(.about-team-grid) { gap: 12px; }
-  .about :global(.about-team-card) > div { padding: 13px; }
-  .about :global(.about-team-card) h3 { font-size: 15px; }
+  .about :global(.about-team-card) > div { padding: 16px; }
   .about :global(.about-hero-card) { padding: 26px; }
   .heroActions { gap: 12px; align-items: flex-start; flex-direction: column; }
 }

@@ -37,7 +37,7 @@ const additionalLearningGroups = [
     ["Where can I ask a question about a course?", "After enrolling, open that published course’s Course Questions to start a private discussion with its instructor. Your discussions also appear together on the Course Questions page in your dashboard. Draft courses do not have learner discussions."],
     ["Who can see my course question and the instructor’s reply?", "The learner who started a thread and the instructor who owns that course can see it. Other learners and unrelated instructors cannot read the thread."],
     ["Where do instructors answer learner questions?", "Instructors open Student Questions from the Instructor Workspace navigation. It lists questions for their own published courses, and each instructor can reply only to discussions for courses they own."],
-    ["Will we email both people when a question or reply is posted?", "Growvelt sends the instructor an email when an enrolled learner starts a course discussion, and sends the learner an email when the instructor replies. In-app notifications are also used. Email providers may delay or filter a message, so check spam or junk if it is missing."],
+    ["How do I reply to my instructor, and who gets notified?", "After your instructor answers, open Course Questions and choose the course. Type your follow-up under Reply to your instructor and select Post reply. It stays in the same private conversation. Growvelt notifies the other person by email and in the app."],
     ["Where can I find course PDFs?", "Open the course classroom and look for Course materials alongside the lessons. Instructors can share PDF handouts there; the instructor and learners enrolled in that course can access them."],
   ]],
   ["Teaching and instructor earnings", [

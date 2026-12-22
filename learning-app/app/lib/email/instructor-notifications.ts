@@ -45,22 +45,23 @@ export function sendCourseQuestionEmail(input: { recipient: string; recipientNam
   });
 }
 
-export function sendCourseQuestionReplyEmail(input: { recipient: string; recipientName: string | null; learnerId: string; instructorName: string; courseTitle: string; courseSlug: string; questionId: string; replyId: string; questionTitle: string; replyBody: string; appBaseUrl: string }) {
-  const subject = `Your instructor replied to: ${input.questionTitle}`;
+export function sendCourseQuestionReplyEmail(input: { recipient: string; recipientName: string | null; recipientId: string; isInstructor: boolean; courseId: number; senderName: string; courseTitle: string; courseSlug: string; questionId: string; replyId: string; questionTitle: string; replyBody: string; appBaseUrl: string }) {
+  const subject = `${input.isInstructor ? "Your instructor" : "A learner"} replied to: ${input.questionTitle}`;
   return sendInstructorEmail({
     idempotencyKey: `growvelt-learning-course-question-reply-${input.replyId}`,
     type: "course_question_reply",
     category: "course_question_reply",
-    learnerUserId: input.learnerId,
+    ...(input.isInstructor ? { learnerUserId: input.recipientId } : { instructorUserId: input.recipientId }),
     recipient: input.recipient,
     subject,
     html: renderGrowveltEmail({
       baseUrl: input.appBaseUrl,
       greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
-      title: "Your instructor answered your question",
-      paragraphs: [`${input.instructorName} replied to your question about ${input.courseTitle}:`, `“${input.questionTitle}”`, input.replyBody.slice(0, 1200)],
-      primaryAction: { label: "Read the reply", href: new URL(`/dashboard/my-learning/${encodeURIComponent(input.courseSlug)}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
-      reason: "You received this email because the instructor replied to your question in Course Questions.",
+      title: input.isInstructor ? "Your instructor answered your question" : "A learner followed up on a question",
+      paragraphs: [`${input.senderName} replied in ${input.courseTitle}:`, `“${input.questionTitle}”`, input.replyBody.slice(0, 1200)],
+      primaryAction: { label: "Read the reply", href: new URL(input.isInstructor ? `/dashboard/my-learning/${encodeURIComponent(input.courseSlug)}/questions#${encodeURIComponent(input.questionId)}`
+        : `/dashboard/instructor/courses/${input.courseId}/questions#${encodeURIComponent(input.questionId)}`, input.appBaseUrl).href },
+      reason: "You received this email because someone replied to your course discussion on Growvelt.",
     }),
   });
 }

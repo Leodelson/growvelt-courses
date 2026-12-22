@@ -111,6 +111,11 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
 
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }), [locale]);
   const isInstructor = role === "instructor";
+  const followUp = {
+    en: ["Reply to your instructor", "Ask a follow-up or share what you tried.", "Reply posted."],
+    fr: ["Répondre au formateur", "Posez une autre question ou expliquez votre démarche.", "Réponse publiée."],
+    es: ["Responder al instructor", "Haz otra pregunta o explica lo que intentaste.", "Respuesta publicada."],
+  }[locale];
 
   const guidance = {
     en: ["Your questions and your instructor’s replies are private.", "Reply privately below each learner’s question.", "Questions from enrolled learners will appear here."],
@@ -159,7 +164,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
       const result = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) throw new Error(result.error || text.replyFailed);
       setReplyDrafts((current) => ({ ...current, [questionId]: "" }));
-      setNotice(text.replied);
+      setNotice(isInstructor ? text.replied : followUp[2]);
       await refresh();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : text.replyFailed);
@@ -203,8 +208,8 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
               {question.replies.map(reply => <div key={reply.id} className={styles.row}>
                 {message(reply.mine, reply.author_name, reply.author_id === question.learner_id ? text.learner : text.instructor, reply.created_at, reply.body)}
               </div>)}
-              {isInstructor && <form className={styles.replyForm} onSubmit={(event) => void submitReply(event, question.id)}>
-                <label>{text.answer}<textarea required minLength={2} maxLength={5000} rows={2} value={replyDrafts[question.id] ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder={text.answerPlaceholder} /></label>
+              {(isInstructor || (question.mine && !noInstructor(question))) && <form className={styles.replyForm} onSubmit={(event) => void submitReply(event, question.id)}>
+                <label>{isInstructor ? text.answer : followUp[0]}<textarea required minLength={2} maxLength={5000} rows={2} value={replyDrafts[question.id] ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [question.id]: event.target.value }))} placeholder={isInstructor ? text.answerPlaceholder : followUp[1]} /></label>
                 <button className="button button-secondary" disabled={replyBusy !== null || (replyDrafts[question.id] ?? "").trim().length < 2}>{replyBusy === question.id ? text.sending : text.sendAnswer}</button>
               </form>}
             </article>)}</div>
