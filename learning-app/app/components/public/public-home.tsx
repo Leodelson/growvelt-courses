@@ -24,9 +24,9 @@ const videoIds = ["b_hmIZRnD1Q", "cFJt2gytwjY", "Xac1qNAcKHc"];
 export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
   const { locale, t } = useLanguage();
   const [questionTitle, questionBody, join] = {
-    en: ["Stuck on a lesson? Ask your instructor.", "Tell your instructor what you tried and where you got stuck. After you enroll, Course Questions keeps your messages and replies in a private thread you can revisit as you learn.", "Create an account"],
-    fr: ["Une leçon vous pose problème ?", "Après votre inscription au cours, expliquez à votre formateur ce que vous avez essayé. Retrouvez vos questions et ses réponses dans une conversation privée.", "Créer un compte"],
-    es: ["¿Tienes dudas sobre una lección?", "Una vez inscrito, cuéntale a tu instructor qué intentaste y dónde te atascaste. Puedes volver a consultar tus preguntas y sus respuestas en una conversación privada.", "Crear una cuenta"],
+    en: ["Stuck on a lesson? Ask your instructor.", "After you enroll, use Course Questions to message your instructor one-on-one. When they host a live group session, you can join by video, ask follow-up questions and get feedback on your work.", "Create an account"],
+    fr: ["Une leçon vous pose problème ?", "Une fois inscrit au cours, échangez en privé avec votre formateur dans les questions du cours. Lorsqu’il organise une session de groupe en direct, rejoignez-le en vidéo pour poser vos questions et obtenir des conseils sur votre travail.", "Créer un compte"],
+    es: ["¿Tienes dudas sobre una lección?", "Una vez inscrito, habla en privado con tu instructor en las preguntas del curso. Cuando organice una sesión grupal en vivo, podrás unirte por vídeo, hacer más preguntas y recibir comentarios sobre tu trabajo.", "Crear una cuenta"],
   }[locale];
   const copy = publicExperienceCopy[locale];
   const home = copy.home;
