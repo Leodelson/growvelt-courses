@@ -132,7 +132,7 @@ export function ProfileMediaUploadButton({
         aria-hidden="true"
         onChange={upload}
       />
-      <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} aria-busy={busy}>
+      <button type="button" aria-label={busy ? "Uploading..." : label} onClick={() => inputRef.current?.click()} disabled={busy} aria-busy={busy}>
         {busy ? <span className="profile-upload-spinner" aria-hidden="true" /> : <LearningIcon name={kind === "avatar" ? "camera" : "image"} size={16} />}
         <span className="profile-media-label">{busy ? "Uploading..." : label}</span>
       </button>

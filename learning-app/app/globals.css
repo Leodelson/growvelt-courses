@@ -2202,21 +2202,24 @@ p { color: var(--muted); line-height: 1.65; }
   }
   .dashboard-main > .section-shell { width: 100%; min-width: 0; }
   .dashboard-main:has(> .profile-page) { padding-top: 0; }
-  .dashboard-main > .profile-page {
+  .dashboard-main > :is(.profile-page, .provider-manager-page) {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .dashboard-main > .profile-page > :is(.profile-cover, .profile-cover-skeleton, .profile-identity-card, .profile-identity-skeleton) {
+  .dashboard-main > .profile-page > :is(.profile-cover, .profile-cover-skeleton, .profile-identity-card, .profile-identity-skeleton),
+  .dashboard-main > .provider-manager-page > :is(.provider-manager-cover, .provider-manager-identity-card) {
     margin-inline: calc(-1 * var(--dashboard-gutter));
     width: auto;
     border-inline: 0;
   }
-  .dashboard-main > .profile-page > :is(.profile-cover, .profile-cover-skeleton) {
+  .dashboard-main > .profile-page > :is(.profile-cover, .profile-cover-skeleton),
+  .dashboard-main > .provider-manager-page > .provider-manager-cover {
     min-height: clamp(200px, 64vw, 320px);
     border-radius: 0;
     border-block: 0;
   }
-  .dashboard-main > .profile-page > :is(.profile-identity-card, .profile-identity-skeleton) {
+  .dashboard-main > .profile-page > :is(.profile-identity-card, .profile-identity-skeleton),
+  .dashboard-main > .provider-manager-page > .provider-manager-identity-card {
     margin-top: -36px;
     border-radius: 22px 22px 0 0;
     padding: 72px 16px 20px;
@@ -2224,10 +2227,22 @@ p { color: var(--muted); line-height: 1.65; }
     text-align: center;
     overflow-wrap: anywhere;
   }
-  .dashboard-main .profile-page .profile-avatar-preview {
+  .dashboard-main .profile-page .profile-avatar-preview,
+  .dashboard-main .provider-manager-page .provider-manager-logo {
     width: 120px;
     height: 120px;
     top: -70px;
   }
-  .dashboard-main .profile-cover-change { bottom: 32px; }
+  .dashboard-main :is(.profile-cover-change, .provider-manager-cover-change) { bottom: 32px; }
 }
+
+:is(.profile-cover-change, .provider-manager-cover-change).profile-media-control button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+:is(.profile-cover-change, .provider-manager-cover-change) .profile-media-label { display: none; }
