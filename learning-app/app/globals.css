@@ -2246,3 +2246,11 @@ p { color: var(--muted); line-height: 1.65; }
   justify-content: center;
 }
 :is(.profile-cover-change, .provider-manager-cover-change) .profile-media-label { display: none; }
+
+/* Keep the discussion centered as replies load or filters change its height. */
+@media screen and (min-width: 761px) {
+  html:has(.dashboard-main [data-course-questions]) {
+    scrollbar-gutter: stable;
+    overscroll-behavior-x: none;
+  }
+}

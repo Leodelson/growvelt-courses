@@ -174,7 +174,7 @@ export function CourseQuestionBoard({ courseId, courseTitle, locale, role, embed
   }
 
   return (
-    <div className={styles.board}>
+    <div className={styles.board} data-course-questions="">
       {!embedded && <header className={styles.header}>
         <div><h1>{isInstructor && locale === "en" ? "Student Questions" : text.title}</h1><p>{guidance[isInstructor ? 1 : 0]}</p></div>
         <span className={styles.courseTag}>{courseTitle}</span>
