@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CourseBack } from "@/app/components/learning/course-back";
 import { notFound, redirect } from "next/navigation";
 import { OrganizationProfileForm } from "@/app/components/instructor/organization-profile-form";
 import { OrganizationProfileMediaUploadButton } from "@/app/components/instructor/organization-profile-media-upload-button";
@@ -8,7 +7,7 @@ import { isApprovedInstructor } from "@/app/lib/instructor/authorization";
 import { getOwnInstructorOrganizationProfileBranding, getOwnInstructorOrganizationVerifications, getOwnInstructorOrganizations } from "@/app/lib/instructor/organizations";
 import { createClient } from "@/app/lib/supabase/server";
 import { VerifiedProviderBadge } from "@/app/components/verified-provider-badge";
-import { Eye } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 
 import { providerSetupChecklist } from "@/app/lib/instructor/provider-workspaces";
 import styles from "@/app/components/instructor/provider-workspaces.module.css";
@@ -34,9 +33,11 @@ export default async function ManageProviderProfilePage({ params }: { params: Pr
   const completion = Math.round((checklist.filter((item) => item.complete).length / checklist.length) * 100);
 
   return <section className={`provider-manager-page section-shell ${styles.page}`}>
-    <CourseBack href="/dashboard/instructor/organizations">Back to organizations</CourseBack>
     <h1 className="sr-only">Provider profile</h1>
     <section className="provider-manager-cover" id="provider-branding">
+      <Link className={styles.coverBack} href="/dashboard/instructor/organizations" aria-label="Back to organizations" title="Back to organizations">
+        <ArrowLeft size={22} aria-hidden="true" />
+      </Link>
       {coverMedia.data?.signedUrl && <img className="provider-manager-cover-image" src={coverMedia.data.signedUrl} alt="" />}
       <div className="provider-manager-cover-pattern" aria-hidden="true" />
       {profile ? <OrganizationProfileMediaUploadButton organizationId={organizationId} kind="cover" currentPath={profile.cover_storage_path} className="provider-manager-cover-change" /> : <p className="provider-manager-media-note">Save the provider details below before adding a cover image.</p>}

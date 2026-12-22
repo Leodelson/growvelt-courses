@@ -1,4 +1,24 @@
 .page { display: grid; gap: 24px; min-width: 0; padding-block: 0 40px !important; }
+.page .coverBack {
+  position: absolute;
+  inset: 16px auto auto 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(16 7 29 / 62%);
+  backdrop-filter: blur(9px);
+  color: white;
+}
+.page .coverBack:hover { background: rgb(16 7 29 / 80%); }
+.page a.coverBack:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #211732;
+}
 .page :is(a,button,input,textarea,select,summary):focus-visible { outline: 3px solid color-mix(in srgb,var(--purple) 65%,transparent); outline-offset: 3px; }
 .page :is(h1,h2,h3,p,code,strong,small) { overflow-wrap: anywhere; }
 .page h1 { font-size: clamp(30px,4vw,48px); line-height: 1.15; letter-spacing: -.04em; }
