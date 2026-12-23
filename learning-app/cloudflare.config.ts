@@ -1,6 +1,8 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 const productionTextBindingNames = [
+  "LEARNING_HELP_CHAT_ENABLED",
+  "LEARNING_SHARED_SUPPORT_ENABLED",
   "ADMIN_FROM_EMAIL",
   "GROWVELT_LEARNING_SUBSCRIPTIONS_ENABLED",
   "GROWVELT_LEARNING_SUBSCRIPTION_TEST_CHECKOUT_ENABLED",

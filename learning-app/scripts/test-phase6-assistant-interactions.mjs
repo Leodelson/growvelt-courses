@@ -23,6 +23,8 @@ const panel = new Element();
 document.activeElement = launcher;
 const changed = (a, b) => !a || b.some((value, index) => !Object.is(a[index], value));
 const react = {
+  lazy: require("react").lazy,
+  Suspense: require("react").Suspense,
   useState(initial) {
     const index = cursor++;
     if (!slots[index]) slots[index] = { value: typeof initial === "function" ? initial() : initial };
@@ -68,7 +70,7 @@ vm.runInNewContext(compiled, {
 let nodes = [];
 function render() {
   cursor = 0;
-  const tree = moduleValue.exports.LearningHelpAssistant();
+  const tree = moduleValue.exports.LearningHelpAssistant({});
   nodes = [];
   function visit(value) {
     if (Array.isArray(value)) return value.forEach(visit);

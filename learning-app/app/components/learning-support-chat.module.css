@@ -1,0 +1,70 @@
+.chat, .human {
+  display: grid;
+  height: 100%;
+  min-height: 345px;
+  grid-template: auto minmax(120px, 1fr) auto auto / minmax(0, 1fr);
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.top, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.top { justify-content: space-between; }
+:is(.chat, .human) :is(button, a, summary) {
+  color: var(--purple);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+:is(.chat, .human) :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 5px 3px;
+  min-height: 38px;
+  font-size: 13px;
+}
+:is(.chat, .human) :is(button, a, summary, .log):focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+:is(.chat, .human) button:disabled { opacity: .55; cursor: default; }
+.actions button, .actions a { border: 1px solid var(--line); border-radius: 18px; padding: 7px 12px; background: var(--surface); }
+.actions :is(button, a):hover { background: var(--purple-soft); }
+.log, .turn { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.log { overflow: auto; overscroll-behavior: contain; padding: 8px; background: var(--surface-muted); border-radius: 16px; scrollbar-width: thin; }
+.log > * { flex: none; }
+.turn { width: 100%; min-width: 0; }
+.reply, .mine { position: relative; max-width: 86%; padding: 11px 14px; border-radius: 17px; overflow-wrap: anywhere; }
+.reply { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.reply strong, .reply small { display: block; }
+.reply strong { margin-bottom: 4px; font-size: 13px; color: var(--purple); }
+.reply details { margin-top: 8px; }
+.reply ol { margin: 10px 0 0; padding-inline-start: 19px; }
+.reply li + li { margin-top: 6px; }
+.mine { align-self: flex-end; background: #0f172a; color: white; white-space: pre-wrap; border-bottom-right-radius: 4px; }
+:global([data-theme="dark"]) .mine { background: #7e22ce; }
+:is(.chat, .human) small, .typing { color: var(--muted); font-size: 12px; }
+.reply small { margin-top: 5px; }
+.chat form, .compose { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 18px; padding: 8px; }
+.chat form:focus-within, .compose:focus-within { border-color: var(--purple); box-shadow: var(--field-ring); }
+.chat form textarea, .compose textarea { flex: 1; min-width: 0; padding: 5px; color: inherit; background: transparent; font: inherit; font-size: 16px; resize: none; border: none; outline: none; box-shadow: none; }
+.chat form button, .human .compose button { flex: none; justify-content: center; background: #7e22ce; color: white; width: 44px; height: 44px; border-radius: 50%; }
+.human { grid-template-rows: auto auto minmax(120px, 1fr) auto auto; overflow-wrap: anywhere; }
+.human small, .human strong { display: block; }
+.human .mine small { color: #fff; opacity: .88; }
+.human .reply, .human .mine { white-space: pre-wrap; }
+.human .top span { flex: 1; min-width: 0; font-weight: 650; }
+.human .top button { min-height: 44px; min-width: 44px; justify-content: center; }
+.history, .request { display: grid; grid-column: 1; grid-row: 2 / -1; grid-template-columns: minmax(0,1fr); align-content: start; gap: 10px; padding: 4px; overflow: auto; }
+.history button { display: flex; justify-content: space-between; text-align: left; background: var(--surface-muted); border: 1px solid var(--line); border-radius: 14px; padding: 12px; color: var(--ink); }
+.history button:hover { border-color: var(--purple); }
+.history svg { flex: none; }
+.request label { display: grid; gap: 4px; font-weight: 600; }
+.request :is(input, select, textarea) { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; font-size: 16px; }
+.request :is(input, select, textarea):focus { border-color: var(--purple); box-shadow: var(--field-ring); outline: none; }
+.human button.primary { background: #7e22ce; color: white; border-radius: 12px; justify-content: center; min-height: 44px; }
+.human [role="alert"] { color: var(--ink); margin: 0; grid-column: 1; padding: 6px; }
+@media (max-width: 700px) {
+  :is(.chat, .human) :is(button, a) { min-height: 44px; }
+  .reply, .mine { max-width: 93%; }
+}

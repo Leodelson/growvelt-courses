@@ -78,6 +78,7 @@ shared["@/app/lib/email/instructor-notifications"] = { sendOrganizationInvitatio
 shared["@/app/lib/email/company-notifications"] = { sendCompanyInvitationEmail: async () => { throw new Error("Unexpected invitation email"); } };
 shared["@/app/lib/security/request-origin"] = load("app/lib/security/request-origin.ts");
 shared["@/app/lib/security/json-body"] = load("app/lib/security/json-body.ts");
+shared["@/app/lib/support/chat-config"] = load("app/lib/support/chat-config.ts");
 shared["@/app/lib/email/admin-submission-runtime"] = {scheduleAdminSubmissionAlerts(){scheduledAlerts++;},async drainAdminSubmissionAlerts(){alertDrains++;return{state:"checked",accepted:0};}};
 shared["@/app/lib/email/email-center"] = load("app/lib/email/email-center.ts");
 shared["@/app/lib/email/email-center-authorization"] = load("app/lib/email/email-center-authorization.ts", {"server-only":{}});

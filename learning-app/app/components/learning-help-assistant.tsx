@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "@/app/components/learning-link";
 import { useCookieConsent } from "@/app/components/privacy/cookie-consent-provider";
@@ -48,6 +48,7 @@ type HelpTopic = {
 };
 
 const welcomeDismissedKey = "growvelt-help-welcome-dismissed";
+const SupportChat = lazy(() => import("./learning-support-chat"));
 const topics: HelpTopic[] = [
   {
     id: "courses", title: "Explore courses", description: "Search, compare, and choose a course.",
@@ -128,7 +129,7 @@ function initialWelcomeDismissed() {
   try { return window.sessionStorage.getItem(welcomeDismissedKey) === "1"; } catch { return false; }
 }
 
-export function LearningHelpAssistant() {
+export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: boolean }) {
   const assistantId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -176,7 +177,7 @@ export function LearningHelpAssistant() {
   }, [open]);
 
   useEffect(() => {
-    if (!open || tab !== "messages") return;
+    if (!open || tab !== "messages" || chatEnabled) return;
     const controller = new AbortController();
     fetch("/api/learning/support", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -193,7 +194,7 @@ export function LearningHelpAssistant() {
       })
       .catch(() => { if (!controller.signal.aborted) setMessageState("error"); });
     return () => controller.abort();
-  }, [open, tab]);
+  }, [open, tab, chatEnabled]);
 
   const filteredTopics = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -247,7 +248,10 @@ export function LearningHelpAssistant() {
           {filteredTopics.length ? <div className={styles.topicGrid}>{filteredTopics.map((item) => <button className={styles.topicCard} type="button" key={item.id} onClick={() => setTopic(item)}><span className={styles.topicIcon}><item.icon size={21} /></span><span className={styles.topicCopy}><strong>{item.title}</strong><span>{item.description}</span><span className={styles.openGuide}>Open guide <ChevronRight size={15} /></span></span></button>)}</div> : <div className={styles.emptyState}><CircleHelp size={25} /><p>No guide topics match that search. Try another phrase or contact the Growvelt team in Messages.</p><button type="button" onClick={() => { setQuery(""); selectTab("messages"); }}>Open Messages</button></div>}
         </div>)}
 
-        {tab === "messages" && <div className={styles.messagesView}>
+        {chatEnabled && tab === "messages" && <Suspense fallback={<p role="status">Opening assistant…</p>}>
+          <SupportChat topics={topics} />
+        </Suspense>}
+        {tab === "messages" && !chatEnabled && <div className={styles.messagesView}>
           <section className={styles.supportTeamCard}><AssistantAvatars compact /><div><h3>Growvelt Support</h3><p>Help with courses, payments, teaching, and your Growvelt account.</p></div><span className={styles.supportStatus}>Replies from Growvelt</span></section>
           <section className={styles.messageIntro}><h3>How can we help?</h3><p>Start a private conversation with the Growvelt team. Your request and replies stay in your Growvelt dashboard.</p></section>
           <div className={styles.conversationList} aria-live="polite">

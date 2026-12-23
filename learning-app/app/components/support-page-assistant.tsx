@@ -8,9 +8,9 @@ const Assistant = lazy(() => import("./learning-help-assistant").then((module) =
   default: module.LearningHelpAssistant,
 })));
 
-export function SupportPageAssistant() {
+export function SupportPageAssistant({ chatEnabled = false }: { chatEnabled?: boolean }) {
   const pathname = usePathname();
   if (!pathname || !helpPages.has(pathname.replace(/\/$/, ""))) return null;
 
-  return <Suspense fallback={null}><Assistant /></Suspense>;
+  return <Suspense fallback={null}><Assistant chatEnabled={chatEnabled} /></Suspense>;
 }

@@ -21,8 +21,8 @@ async function check(path, status, referrer = "strict-origin-when-cross-origin")
 const faq = await check("/frequently-asked-questions", 200);
 const faqHtml = await faq.text();
 assert.match(faqHtml, /How much does Growvelt charge per course/);
-assert.match(faqHtml, /Instructor payouts are not currently enabled/);
-assert.equal((faqHtml.match(/<details(?:\s|>)/g) ?? []).length, 60, "English FAQ serves all 60 answers");
+assert.match(faqHtml, /A request does not reserve earnings or contact Paystack/);
+assert.equal((faqHtml.match(/<details(?:\s|>)/g) ?? []).length, 90, "English FAQ serves all 90 answers");
 await check("/privacy-policy", 200);
 await check("/favicon.ico", 200);
 await check("/forgot-password", 200, "no-referrer");
@@ -33,6 +33,15 @@ for (const path of ["/auth/callback", "/auth/learning/callback"]) {
 }
 const unsubscribe = await check("/api/learning/email/unsubscribe?token=invalid", 400, "no-referrer");
 assert.match(unsubscribe.headers.get("cache-control"), /no-store/);
+const support = "/api/learning/support";
+for (const [path, status] of [
+  [support, 401],
+  [support + "/00000000-0000-4000-8000-000000000001?view=chat", 401],
+  [support + "/invalid", 404],
+]) {
+  const response = await check(path, status);
+  assert.match(response.headers.get("cache-control"), /private, no-store/, path);
+}
 // These requests must be denied before any Auth/database/provider work. Never
 // exercise a successful mutation against a configured server in this suite.
 const originDenials = [

@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/app/components/theme-provider";
 import { CookieConsentProvider } from "@/app/components/privacy/cookie-consent-provider";
 import { growveltLearningUrl } from "@/app/lib/seo";
 import { SupportPageAssistant } from "@/app/components/support-page-assistant";
+import { learningChatEnabled } from "@/app/lib/support/chat-config";
 import LearningPWA from "@/app/components/pwa/LearningPWA";
 import { launchBootstrap } from "@/app/components/pwa/launchBootstrap";
 import { launchStyles } from "@/app/components/pwa/launchStyles";
@@ -58,7 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <CookieConsentProvider>
               <LearningPWA>
                 {children}
-                <SupportPageAssistant />
+                <SupportPageAssistant chatEnabled={learningChatEnabled()} />
               </LearningPWA>
             </CookieConsentProvider>
           </LanguageProvider>
