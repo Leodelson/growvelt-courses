@@ -1,4 +1,4 @@
-.page { display: grid; gap: 24px; width: min(100%, 1040px); margin: 0 auto; padding: clamp(20px, 4vw, 48px) 0 72px; }
+.page { display: grid; gap: 24px; width: min(100%, 1040px); margin: 0 auto; padding: 0 0 72px; }
 .hero { padding: clamp(24px, 4vw, 42px); border: 1px solid var(--line); border-radius: 26px; background: linear-gradient(125deg, color-mix(in srgb, var(--purple) 13%, var(--surface)), var(--surface)); }
 .hero h1 { margin: 8px 0 12px; font-size: clamp(32px, 4vw, 50px); }
 .hero p { max-width: 710px; line-height: 1.6; }

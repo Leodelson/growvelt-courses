@@ -1,6 +1,6 @@
+import { Inbox } from "../../admin/support/inbox";
 import { notFound, redirect } from "next/navigation";
 import { SupportConversation } from "./conversation";
-import { isLearningAdmin } from "@/app/lib/admin/authorization";
 import { createClient } from "@/app/lib/supabase/server";
 
 export const metadata = { title: "Support request" };
@@ -14,8 +14,8 @@ export default async function SupportConversationPage({ params }: { params: Prom
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/dashboard/support/${id}`)}`);
   const { data: caseRecord, error } = await supabase.from("learning_support_conversations").select("id,user_id,topic,subject,status,created_at,updated_at").eq("id", id).maybeSingle();
   if (error || !caseRecord) notFound();
+  if (caseRecord.user_id !== user.id && (await supabase.rpc("learning_support_staff")).data) return <Inbox selected={id} />;
   const { data: messages, error: messagesError } = await supabase.from("learning_support_messages").select("id,sender_role,body,created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(200);
   if (messagesError || !messages) notFound();
-  const isAdmin = await isLearningAdmin();
-  return <SupportConversation initialCase={caseRecord} initialMessages={messages} isAdmin={isAdmin} />;
+  return <SupportConversation initialCase={caseRecord} initialMessages={messages} isAdmin={false} />;
 }

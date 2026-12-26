@@ -11,10 +11,10 @@ import { WelcomeEmailTrigger } from "@/app/components/auth/welcome-email-trigger
 export async function LearningShell({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const supabase = await createClient();
-  const [{ data: { user } }, isInstructor, isAdmin, profile, companyWorkspaces] = await Promise.all([supabase.auth.getUser(), isApprovedInstructor(), isLearningAdmin(), getOwnLearningProfile(), getOwnCompanyWorkspaces().catch(() => [])]);
+  const [{ data: { user } }, isInstructor, isAdmin, profile, companyWorkspaces, staff] = await Promise.all([supabase.auth.getUser(), isApprovedInstructor(), isLearningAdmin(), getOwnLearningProfile(), getOwnCompanyWorkspaces().catch(() => []), supabase.rpc("learning_support_staff")]);
   const email = user?.email ?? "Signed-in Growvelt account";
   const displayName = profile?.fullName ?? (typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null);
   const initialSidebarCollapsed = cookieStore.get("growvelt-learning-sidebar-collapsed")?.value === "true";
   const isCompany = companyWorkspaces.some((workspace) => workspace.membership_status === "active" && workspace.workspace_status === "active");
-  return <><WelcomeEmailTrigger /><LearningShellNavigation accountId={user?.id} initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
+  return <><WelcomeEmailTrigger /><LearningShellNavigation accountId={user?.id} initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isSupport={staff.data === true} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
 }
