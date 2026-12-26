@@ -7,6 +7,17 @@ async function load(name) {
   return import("data:text/javascript," + encodeURIComponent(stripTypeScriptTypes(source)));
 }
 
+const { availability } = await load("availability");
+const openAt = utc => availability(new Date(utc)).open;
+assert.equal(openAt("2026-12-21T07:59Z"), false);
+assert.equal(openAt("2026-12-21T08:00Z"), true);
+assert.equal(openAt("2026-12-21T15:59Z"), true);
+assert.equal(openAt("2026-12-21T16:00Z"), false);
+assert.equal(openAt("2026-12-25T12:00Z"), false);
+assert.equal(openAt("2026-12-20T12:00Z"), false);
+assert.match(availability(new Date("2026-12-24T16:00Z"), new Set(["2026-12-28"])).detail, /Tuesday.*29 Dec/);
+assert.match(availability(new Date("2026-12-31T23:30Z")).detail, /Monday.*4 Jan/);
+
 const { learningChatEnabled } = await load("chat-config");
 const { guidedReply } = await load("guided-replies");
 for (const chat of [undefined, "false", "true", "1", "TRUE"]) {

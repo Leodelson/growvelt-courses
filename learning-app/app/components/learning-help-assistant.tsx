@@ -26,7 +26,7 @@ import {
 import styles from "./learning-help-assistant.module.css";
 
 type AssistantTab = "guide" | "messages" | "updates";
-type SupportConversationPreview = {
+export type SupportConversationPreview = {
   id: string;
   subject: string;
   status: "open" | "waiting" | "resolved";
@@ -110,7 +110,7 @@ function AssistantAvatars({ compact = false }: { compact?: boolean }) {
 
 function tabSubtitle(tab: AssistantTab, topic: HelpTopic | null) {
   if (topic) return topic.title;
-  if (tab === "messages") return "Messages and Growvelt support";
+  if (tab === "messages") return "Messages and live support";
   if (tab === "updates") return "Latest platform updates";
   return "How can we help?";
 }
@@ -140,6 +140,7 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
   const [query, setQuery] = useState("");
   const [welcomeReady, setWelcomeReady] = useState(false);
   const [welcomeDismissed, setWelcomeDismissed] = useState(initialWelcomeDismissed);
+  const [refresh, setRefresh] = useState(0);
   const [conversations, setConversations] = useState<SupportConversationPreview[]>([]);
   const [messageState, setMessageState] = useState<"idle" | "loading" | "ready" | "signed-out" | "error">("idle");
 
@@ -177,7 +178,7 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
   }, [open]);
 
   useEffect(() => {
-    if (!open || tab !== "messages" || chatEnabled) return;
+    if (!open || tab !== "messages") return;
     const controller = new AbortController();
     fetch("/api/learning/support", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async (response) => {
@@ -194,7 +195,7 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
       })
       .catch(() => { if (!controller.signal.aborted) setMessageState("error"); });
     return () => controller.abort();
-  }, [open, tab, chatEnabled]);
+  }, [open, tab, refresh]);
 
   const filteredTopics = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -232,8 +233,9 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
       if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); setOpen(false); }
     }}>
       <header className={styles.panelHeader}>
-        <div className={styles.headerIdentity}><AssistantAvatars compact /><div><h2>Growvelt Assistant</h2><p>{tabSubtitle(tab, topic)}</p></div></div>
+        <div className={styles.headerIdentity}><AssistantAvatars /><div><h2>Growvelt Assistant</h2><p>{tabSubtitle(tab, topic)}</p></div></div>
         <button className={styles.closeButton} type="button" aria-label="Close assistant" onClick={() => setOpen(false)}><X size={19} /></button>
+        {tab === "guide" && !topic && <form className={styles.searchForm} onSubmit={searchTopics}><Search size={19} aria-hidden="true" /><label className="sr-only" htmlFor="learning-assistant-search">Search help topics</label><input id="learning-assistant-search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="Search help topics" /></form>}
       </header>
 
       <div className={styles.panelBody} key={`${tab}-${topic?.id ?? "index"}`} id={`${assistantId}-content`} role="tabpanel" aria-labelledby={`${assistantId}-${tab}`} tabIndex={0}>
@@ -243,13 +245,13 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
           <div className={styles.stepList}>{topic.steps.map((step, index) => <article className={styles.stepCard} key={step}><span className={styles.stepIcon}><span>{index + 1}</span></span><div><h4>{index + 1}. {index === 0 ? "Get started" : index === topic.steps.length - 1 ? "Need a hand?" : "Next step"}</h4><p>{step}</p></div></article>)}</div>
           <Link className={styles.primaryAction} href={topic.href} onClick={() => setOpen(false)}>{topic.action}<ChevronRight size={18} /></Link>
         </div> : <div className={styles.guideHome}>
-          <section className={styles.greetingCard}><AssistantAvatars /><div><h3>Hello, I&rsquo;m the Growvelt Assistant.</h3><p>Choose a topic and I&rsquo;ll walk you through the right Growvelt pages and actions.</p></div></section>
-          <form className={styles.searchForm} onSubmit={searchTopics}><Search size={19} aria-hidden="true" /><label className="sr-only" htmlFor="learning-assistant-search">Search help topics</label><input id="learning-assistant-search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="Search help topics" /></form>
+          <section className={styles.greetingCard}><AssistantAvatars compact /><div><h3>Hello, I&rsquo;m the Growvelt Assistant.</h3><p>Choose a topic and I&rsquo;ll walk you through the right Growvelt pages and actions.</p></div></section>
+
           {filteredTopics.length ? <div className={styles.topicGrid}>{filteredTopics.map((item) => <button className={styles.topicCard} type="button" key={item.id} onClick={() => setTopic(item)}><span className={styles.topicIcon}><item.icon size={21} /></span><span className={styles.topicCopy}><strong>{item.title}</strong><span>{item.description}</span><span className={styles.openGuide}>Open guide <ChevronRight size={15} /></span></span></button>)}</div> : <div className={styles.emptyState}><CircleHelp size={25} /><p>No guide topics match that search. Try another phrase or contact the Growvelt team in Messages.</p><button type="button" onClick={() => { setQuery(""); selectTab("messages"); }}>Open Messages</button></div>}
         </div>)}
 
         {chatEnabled && tab === "messages" && <Suspense fallback={<p role="status">Opening assistant…</p>}>
-          <SupportChat topics={topics} />
+          <SupportChat topics={topics} recent={conversations} state={messageState} refresh={() => { setMessageState("loading"); setRefresh(v => v + 1); }} />
         </Suspense>}
         {tab === "messages" && !chatEnabled && <div className={styles.messagesView}>
           <section className={styles.supportTeamCard}><AssistantAvatars compact /><div><h3>Growvelt Support</h3><p>Help with courses, payments, teaching, and your Growvelt account.</p></div><span className={styles.supportStatus}>Replies from Growvelt</span></section>

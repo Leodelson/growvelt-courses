@@ -22,12 +22,12 @@ const categoryFor: Record<string, keyof typeof categories> = {
 const endpoint = "/api/learning/support";
 const options = { cache: "no-store", credentials: "same-origin" } as const;
 
-export default function LearningHumanSupport({ initialView, question, guide, onBack }: {
-  initialView: "new" | "history"; question: string; guide?: Guide; onBack: () => void;
+export default function LearningHumanSupport({ initialView, ticketId, question, guide, onBack }: {
+  initialView: "new" | "history"; ticketId?: string; question: string; guide?: Guide; onBack: () => void;
 }) {
-  const [view, setView] = useState<"new" | "history" | "thread">(initialView);
+  const [view, setView] = useState<"new" | "history" | "thread">(ticketId ? "thread" : initialView);
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [id, setId] = useState("");
+  const [id, setId] = useState(ticketId ?? "");
   const [thread, setThread] = useState<Thread | null>(null);
   const [topic, setTopic] = useState<string>(categoryFor[guide?.id ?? ""] ?? "other");
   const [subject, setSubject] = useState(guide?.title ?? "");
@@ -157,7 +157,7 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
 
   return <div className={styles.human}>
     <div className={styles.top}>
-      <button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={16} />Back to chat</button>
+      <button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={16} />{ticketId ? "Back to messages" : "Back to chat"}</button>
       {view !== "history" && <button type="button" disabled={busy} onClick={() => navigate("history")}>Support history</button>}
     </div>
     {state === "loading" && <p role="status">Opening Learning support…</p>}

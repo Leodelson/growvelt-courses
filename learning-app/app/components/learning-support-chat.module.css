@@ -91,3 +91,45 @@
   .reaction img { display: none; }
   .reaction span { display: inline; font-size: 12px; }
 }
+.home { display: flex; flex-direction: column; min-height: 100%; gap: 12px; font-size: 14px; color: var(--ink); }
+.home h3, .home p, .team p { margin: 0; }
+.home h3 { font-size: 16px; }
+.home p, .team p, .team small, .recent small { color: var(--muted); line-height: 1.45; font-size: 13px; }
+.home section, .chat .actions { border: 1px solid var(--assistant-line); border-radius: 16px; background: var(--surface-muted); padding: 14px; }
+.home section p { margin-top: 6px; }
+.home button, .home > a { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 46px; color: var(--ink); border: 1px solid var(--assistant-line); border-radius: 13px; background: var(--surface); font: inherit; font-weight: 750; padding: 10px; }
+.home > a, .home .start { justify-content: center; text-decoration: none; }
+.home .start { margin-top: auto; background: var(--ink); color: var(--surface); box-shadow: 0 5px 16px #160b362b; }
+.home > a { background: var(--purple-soft); color: var(--purple); }
+.home :is(button, a):hover { border-color: var(--purple); }
+.team { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 8px; align-items: center; border-bottom: 1px solid var(--assistant-line); padding-bottom: 12px; }
+.team strong, .team small { display: block; }
+.team small { font-size: 11px; }
+.team p { grid-column: 2 / -1; font-size: 12px; }
+.team [data-open] { background: #202a40; border-radius: 99px; font-size: 11px; color: white; font-weight: 700; padding: 6px 9px; }
+.team [data-open=true] { background: #11664e; }
+.avatar, .chat .team button { display: grid; width: 40px; height: 40px; flex: none; border-radius: 50%; place-items: center; background: var(--surface-muted); }
+.avatar { background: center / cover url(/images/learning-help-assistant-female.png); }
+.recent { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 0 6px; }
+.recent button { flex: none; width: min(272px, 94%); text-align: left; scroll-snap-align: start; box-shadow: 0 2px 4px #12082614; }
+.recent button span:nth-child(2) { min-width: 0; flex: 1; }
+.recent :is(strong,small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat .log { background: transparent; padding: 4px; }
+.intro { display: flex; align-items: end; gap: 8px; }
+.intro .avatar { width: 30px; height: 30px; }
+.intro .reply { min-width: 0; box-shadow: 0 2px 6px #12082614; }
+.chat .actions :is(strong,small) { width: 100%; }
+.chat .actions button, .chat form button[type=submit] { background: var(--ink); color: var(--surface); }
+.chat .actions button:hover { background: #7523bf; color: white; }
+.chat form { grid-template-columns: auto minmax(0,1fr) auto; background: var(--surface-muted); }
+.chat .keys { font-size: 11px; padding-inline: 6px; }
+.chat form textarea { font-size: 16px; }
+@media (max-width: 410px), (pointer: coarse) {
+  .chat .keys { display: none; }
+  .chat form { grid-template-columns: minmax(0,1fr) auto; }
+}
+@media (max-width: 370px) {
+  .team [data-open] { grid-column: 2; justify-self: start; }
+  .team p { grid-column: 1 / -1; }
+}
+.picker > .reaction { width: 33%; padding: 3px; box-sizing: border-box; }

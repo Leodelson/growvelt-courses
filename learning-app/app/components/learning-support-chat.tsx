@@ -1,17 +1,67 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { History, Send, RotateCcw, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, Send, Mail, ChevronRight, ArrowUpRight } from "lucide-react";
 import { ComposerTools, sound } from "./learning-chat-tools";
 import LearningHumanSupport from "./learning-human-support";
 import Link from "@/app/components/learning-link";
 import { guidedReply, type Answer, type Guide } from "@/app/lib/support/guided-replies";
+import { availability } from "@/app/lib/support/availability";
+import type { SupportConversationPreview } from "./learning-help-assistant";
 import styles from "./learning-support-chat.module.css";
 
 type Turn = { question: string; answer: Answer; time: string };
 const suggestions = ["My courses", "Certificates", "Live sessions", "Payments"];
 
-export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
+function Team({back}: {back?: () => void}) {
+  const [hours, setHours] = useState(() => availability());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHours(availability()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  return <div className={styles.team}>
+    {back ? <button type="button" aria-label="Back to messages" onClick={back}><ArrowLeft size={19}/></button> : <span className={styles.avatar}/>}
+    <div><strong>{back ? "Growvelt Assistant" : "Growvelt Support Team"}</strong><small>Mon–Fri, 9:00 AM–5:00 PM WAT</small></div>
+    <span data-open={hours.open}>{hours.open ? "Team online" : "Team offline"}</span>
+    <p>{hours.detail}</p>
+  </div>;
+}
+
+function Typing() {
+  return <span className={styles.typing} role="status">Assistant is typing<i/><i/><i/></span>;
+}
+
+export default function LearningSupportChat({ topics, recent, state, refresh }: {
+  topics: Guide[]; recent: SupportConversationPreview[]; state: string; refresh: () => void;
+}) {
+  const [view, setView] = useState<"home" | "chat" | "thread">("home");
+  const [ticket, setTicket] = useState("");
+  function back() { setView("home"); refresh(); }
+  if (view === "chat") return <Conversation topics={topics} back={back}/>;
+  if (view === "thread") return <LearningHumanSupport initialView="history" ticketId={ticket} question="" onBack={back}/>;
+  return <div className={styles.home}>
+    <Team/>
+    <h3>Recent messages</h3>
+    {state === "ready" && recent.length > 0 ? <div className={styles.recent}>
+      {recent.map(item => <button key={item.id} type="button" onClick={() => { setTicket(item.id); setView("thread"); }}>
+        <span className={styles.avatar}/><span><strong>{item.subject}</strong>
+        <small>{item.latest_message || "Open conversation"}</small>
+        <small>{new Date(item.latest_message_at ?? item.updated_at).toLocaleDateString()}</small></span><ChevronRight size={16}/>
+      </button>)}
+    </div> : <p role="status">{state === "error" ? "Recent messages couldn’t load." : state === "signed-out" ?
+      "Sign in to see your private support messages." : state === "ready" ? "Your support requests will appear here." : "Loading messages…"}</p>}
+    <section><h3>How can we help?</h3><p>Ask Growvelt Assistant about your courses or account. If you need more help, you can message our support team here.</p></section>
+    <button type="button" className={styles.start} onClick={() => setView("chat")}>Start a new conversation <Send size={17}/></button>
+    <a href="mailto:support@growvelt.com?subject=Growvelt%20Learning%20support"><Mail size={16}/>Email support</a>
+  </div>;
+}
+
+function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
+  const [greeting, setGreeting] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGreeting(false), 850);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [support, setSupport] = useState<"history" | "new" | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -38,6 +88,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
 
   function ask(text: string) {
     if (pending || !text.trim()) return;
+    setGreeting(false);
     sound("sent");
     setPending(text.trim());
     input.current?.focus();
@@ -49,21 +100,15 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
       guide={last?.answer.guide} onBack={() => setSupport(null)} />;
   }
   return <div className={styles.chat}>
-    <div className={styles.top}>
-      <button type="button" onClick={() => setSupport("history")}><History size={16} />Support history</button>
-      {!!turns.length && <button type="button" disabled={!!pending} onClick={() => {
-        setTurns([]);
-        setDraft("");
-        input.current?.focus();
-      }}><RotateCcw size={15} />New chat</button>}
-    </div>
+    <Team back={back}/>
     <div className={styles.log} ref={transcript} role="log" aria-label="Automated chat" tabIndex={0}>
-      <div className={styles.reply}>
-        <strong>Growvelt Assistant</strong>
-        Hi! I’m your automated Learning assistant. What can I help you with?
-      </div>
-      {!turns.length && !pending && <div className={styles.actions}>
-        {suggestions.map(item => <button type="button" key={item} onClick={() => ask(item)}>{item}</button>)}
+      {greeting ? <Typing/> : <div className={styles.intro}><span className={styles.avatar}/>
+        <div className={styles.reply}>Hi! I’m Growvelt Assistant. I can help you find a course, resume a lesson, check a payment or get your certificate. Choose a topic or type your question.</div>
+      </div>}
+      {!greeting && !turns.length && !pending && <div className={styles.actions}>
+        <strong>What can I help you with?</strong>
+        <small>Choose a topic and edit your message before sending.</small>
+        {suggestions.map(item => <button type="button" key={item} onClick={() => {setDraft(item); input.current?.focus();}}>{item}</button>)}
         <button type="button" onClick={() => setSupport("new")}>Talk to support</button>
       </div>}
       {turns.map(({ question, answer, time }, index) => <div key={index} className={styles.turn}>
@@ -87,7 +132,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
       </div>)}
       {pending && <div className={styles.turn}>
         <div className={styles.mine}>{pending}</div>
-        <span className={styles.typing} role="status">Assistant is typing<i/><i/><i/></span>
+        <Typing/>
       </div>}
     </div>
     <form onSubmit={event => {
@@ -103,8 +148,9 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
           }
         }} />
       <ComposerTools input={input} change={setDraft} />
+      <small className={styles.keys}>Enter to send · Shift + Enter for a new line</small>
       <button type="submit" disabled={!!pending || !draft.trim()} aria-label="Send message"><Send size={19} /></button>
     </form>
-    <small>Chat clears when you leave Messages or close the assistant. Never share passwords, codes or card details.</small>
+    <small>Leaving this chat clears automated replies. Never share passwords, codes or card details.</small>
   </div>;
 }
