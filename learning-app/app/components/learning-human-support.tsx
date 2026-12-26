@@ -128,9 +128,9 @@ export default function LearningHumanSupport({ initialView, ticketId, question, 
       if (response.status === 401) { setState("signedOut"); setThread(null); setTickets([]); return; }
       if (!response.ok) {
         if (response.status === 429) setError("Request limit reached. Check your open requests or try again later.");
-        else if (response.status === 403) setState("error");
+        else if (response.status === 403) setError(creating ? "Your request wasn’t sent. Check that you’re signed in to Growvelt Learning and try again." : "Your reply wasn’t sent. Check that you still have access to this request.");
         else setError("Unable to send. Check your details and try again.");
-        if (response.status !== 403 && !creating) setVersion(v => v + 1);
+        if (!creating) setVersion(v => v + 1);
         return;
       }
       if (creating) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/app/lib/supabase/server";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { scheduleAdminSubmissionAlerts } from "@/app/lib/email/admin-submission-runtime";
 import { learningChatEnabled } from "@/app/lib/support/chat-config";
@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
-  if (!isSameOriginRequest(request)) return new NextResponse(null, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return new NextResponse(null, { status: 403 });
   const { id } = await params;
   if (!validId(id)) return new NextResponse(null, { status: 404 });
   const supabase = await createClient();
@@ -46,7 +46,7 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function PATCH(request: Request, { params }: Context) {
-  if (!isSameOriginRequest(request)) return new NextResponse(null, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return new NextResponse(null, { status: 403 });
   const { id } = await params;
   if (!validId(id)) return new NextResponse(null, { status: 404 });
   const supabase = await createClient();

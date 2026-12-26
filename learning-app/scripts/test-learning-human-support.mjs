@@ -33,7 +33,7 @@ const db = {
 const dependencies = {
   "next/server": { NextResponse: Response },
   "@/app/lib/supabase/server": { createClient: async () => db },
-  "@/app/lib/security/request-origin": { isSameOriginRequest: req => req.headers.get("origin") === "https://learning.test" },
+  "@/app/lib/security/request-origin": { isLearningBrowserOrigin: req => req.headers.get("origin") === "https://learning.test" },
   "@/app/lib/security/json-body": { readBoundedJsonObject: req => req.json(), JsonBodyError: Error },
   "@/app/lib/email/admin-submission-runtime": { scheduleAdminSubmissionAlerts: () => alerts++ },
 };

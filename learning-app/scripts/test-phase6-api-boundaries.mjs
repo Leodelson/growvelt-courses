@@ -538,6 +538,16 @@ for (const [route, method, payload] of [[notices, "PATCH", {id: noticeId}], [pre
 }
 const support = handlers.get("app/api/learning/support/route.ts");
 const thread = handlers.get("app/api/learning/support/[id]/route.ts");
+// Public Learning requests arrive at the Worker with the browser origin intact.
+for (const [route, method, expected] of [[support, "POST", 201], [thread, "POST", 204], [thread, "PATCH", 204]]) {
+  for (const origin of ["https://www.growvelt.com", "https://growvelt.com", "https://jobs.growvelt.com"]) {
+    const forwarded = new Request(workerOrigin + "/api/learning/support", {
+      method, headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
+      body: JSON.stringify({topic: "courses", subject: "Test course", message: "I need help finding my course."}),
+    });
+    assert.equal((await route[method](forwarded, context)).status, origin === "https://jobs.growvelt.com" ? 403 : expected);
+  }
+}
 // Maximum fields with JSON escaping remain within the byte envelope.
 const maxMessage = '"'.repeat(5000);
 assert.equal((await support.POST(request("POST", undefined, {topic:"courses",subject:'"'.repeat(160),message:maxMessage,userId:otherId}))).status, 201);
