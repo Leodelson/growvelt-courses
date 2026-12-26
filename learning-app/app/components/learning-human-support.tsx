@@ -201,7 +201,7 @@ export default function LearningHumanSupport({ initials, initialView, ticketId, 
         {thread.messages.map(item => <div key={item.id} className={styles.messageRow} data-own={item.sender_role === "customer"}>
           <span aria-hidden="true">{item.initials || (item.sender_role === "support" ? "GS" : initials || "Y")}</span>
           <div className={item.sender_role === "support" ? styles.reply : styles.mine}>
-            <strong>{item.sender_role === "support" ? "Growvelt Support" : "You"}</strong>
+            {item.sender_role === "support" ? <span className="sr-only">Growvelt Support</span> : <strong>You</strong>}
             <SupportBody body={item.body} />
             <small>{new Date(item.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
           </div>
