@@ -115,9 +115,23 @@
 .recent button span:nth-child(2) { min-width: 0; flex: 1; }
 .recent :is(strong,small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .chat .log { background: transparent; padding: 4px; }
-.intro { display: flex; align-items: end; gap: 8px; }
-.intro .avatar { width: 30px; height: 30px; }
-.intro .reply { min-width: 0; box-shadow: 0 2px 6px #12082614; }
+.assistantRow { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; min-width: 0; }
+.assistantRow .avatar { width: 30px; height: 30px; box-shadow: 0 2px 6px #12082620; }
+.bubbleStack { min-width: 0; }
+.bubbleStack .reply { max-width: 100%; border-bottom-left-radius: 14px; box-shadow: 0 2px 6px #12082614; }
+.bubbleStack .reply::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: 6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.bubbleStack > small { display: block; margin: 4px 0 0 4px; font-size: 11px; }
 .chat .actions :is(strong,small) { width: 100%; }
 .chat .actions button, .chat form button[type=submit] { background: var(--ink); color: var(--surface); }
 .chat .actions button:hover { background: #7523bf; color: white; }

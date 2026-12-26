@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Send, Mail, ChevronRight, ArrowUpRight } from "lucide-react";
 import { ComposerTools, sound } from "./learning-chat-tools";
 import LearningHumanSupport from "./learning-human-support";
@@ -24,6 +24,16 @@ function Team({back}: {back?: () => void}) {
     <div><strong>{back ? "Growvelt Assistant" : "Growvelt Support Team"}</strong><small>Mon–Fri, 9:00 AM–5:00 PM WAT</small></div>
     <span data-open={hours.open}>{hours.open ? "Team online" : "Team offline"}</span>
     <p>{hours.detail}</p>
+  </div>;
+}
+
+function AssistantReply({ children, time }: { children: ReactNode; time?: string }) {
+  return <div className={styles.assistantRow}>
+    <span className={styles.avatar} aria-hidden="true"/>
+    <div className={styles.bubbleStack}>
+      <div className={styles.reply}>{children}</div>
+      <small>Growvelt Assistant{time && " · " + time}</small>
+    </div>
   </div>;
 }
 
@@ -102,9 +112,7 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
   return <div className={styles.chat}>
     <Team back={back}/>
     <div className={styles.log} ref={transcript} role="log" aria-label="Automated chat" tabIndex={0}>
-      {greeting ? <Typing/> : <div className={styles.intro}><span className={styles.avatar}/>
-        <div className={styles.reply}>Hi! I’m Growvelt Assistant. I can help you find a course, resume a lesson, check a payment or get your certificate. Choose a topic or type your question.</div>
-      </div>}
+      {greeting ? <Typing/> : <AssistantReply>Hi! I’m Growvelt Assistant. I can help you find a course, resume a lesson, check a payment or get your certificate. Choose a topic or type your question.</AssistantReply>}
       {!greeting && !turns.length && !pending && <div className={styles.actions}>
         <strong>What can I help you with?</strong>
         <small>Choose a topic and edit your message before sending.</small>
@@ -113,15 +121,14 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
       </div>}
       {turns.map(({ question, answer, time }, index) => <div key={index} className={styles.turn}>
         <div className={styles.mine}>{question}</div>
-        <div className={styles.reply}>
+        <AssistantReply time={time}>
           {answer.body}
           {answer.guide && <details>
             <summary>View guide · {answer.guide.title}</summary>
             <ol>{answer.guide.steps.map(step => <li key={step}>{step}</li>)}</ol>
             <Link href={answer.guide.href}>{answer.guide.action} <ArrowUpRight size={15} /></Link>
           </details>}
-          <small>{time}</small>
-        </div>
+        </AssistantReply>
         {index === turns.length - 1 && !pending && answer.guide && <div className={styles.actions}>
           <button type="button" onClick={() => ask("This solved it")}>This solved it</button>
           <button type="button" onClick={() => setSupport("new")}>Talk to support</button>
