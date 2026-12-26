@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   createFullTrafficDeploymentArgs,
+  isLearningChatBootstrap,
   findVersionTraffic,
   isSingleVersionAtFullTraffic,
 } from "./worker-production-deployment-guards.mjs";
@@ -42,4 +43,13 @@ assert.deepEqual(JSON.parse(args[8]), [{ version_id: candidateVersionId, percent
 assert.throws(() => createFullTrafficDeploymentArgs("../careers", candidateVersionId), TypeError);
 assert.throws(() => createFullTrafficDeploymentArgs("growvelt-learning-production", "not-a-version-id"), TypeError);
 
+const chat = "LEARNING_HELP_CHAT_ENABLED";
+const shared = "LEARNING_SHARED_SUPPORT_ENABLED";
+const diff = { activeVersionId: "631406af-test", added: [chat, shared] };
+const candidate = new Map([[chat, {type: "plain_text", text: "true"}], [shared, {type: "plain_text", text: "false"}]]);
+assert.equal(isLearningChatBootstrap(diff, candidate), true);
+assert.equal(isLearningChatBootstrap({...diff, activeVersionId}, candidate), false);
+assert.equal(isLearningChatBootstrap({...diff, added: [chat, shared, "OTHER"]}, candidate), false);
+assert.equal(isLearningChatBootstrap(diff, new Map(candidate).set(shared, {type: "plain_text", text: "true"})), false);
+assert.equal(isLearningChatBootstrap(diff, new Map(candidate).set(chat, {type: "secret_text", text: "true"})), false);
 process.stdout.write("Learning production deployment guards passed.\n");

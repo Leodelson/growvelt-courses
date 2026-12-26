@@ -42,3 +42,12 @@ export function createFullTrafficDeploymentArgs(workerName, versionId) {
     JSON.stringify([{ version_id: versionId, percentage: 100 }]),
   ];
 }
+
+// One-time migration from the pre-chat Learning deployment only.
+export function isLearningChatBootstrap(diff, candidate) {
+  return diff.activeVersionId.startsWith("631406af-") &&
+    diff.added.length === 2 &&
+    [["LEARNING_HELP_CHAT_ENABLED", "true"], ["LEARNING_SHARED_SUPPORT_ENABLED", "false"]]
+      .every(([name, value]) => diff.added.includes(name) &&
+        candidate.get(name)?.type === "plain_text" && candidate.get(name).text === value);
+}

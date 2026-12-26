@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createFullTrafficDeploymentArgs, isSingleVersionAtFullTraffic } from "./worker-production-deployment-guards.mjs";
+import { isLearningChatBootstrap, createFullTrafficDeploymentArgs, isSingleVersionAtFullTraffic } from "./worker-production-deployment-guards.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const target = "growvelt-learning-production";
@@ -252,7 +252,7 @@ if (upload.status !== 0) {
   if (missingAssets) {
     throw new Error("Candidate is missing the ASSETS binding. It remains inactive.");
   }
-  if (bindingDiffs.some((diff) => diff.missing.length || diff.added.length || diff.changedTypes.length || diff.changedPlainBindings.length)) {
+  if (bindingDiffs.some((diff) => diff.missing.length || (diff.added.length && !isLearningChatBootstrap(diff, candidateMap)) || diff.changedTypes.length || diff.changedPlainBindings.length)) {
     throw new Error("Candidate runtime bindings differ from the active production version. It remains inactive.");
   }
   if (missingSecrets.length > 0) {
