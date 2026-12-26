@@ -47,20 +47,20 @@ function Typing() {
   return <span className={styles.typing} role="status">Assistant is typing<i/><i/><i/></span>;
 }
 
-export default function LearningSupportChat({ topics, recent, state, refresh }: {
-  topics: Guide[]; recent: SupportConversationPreview[]; state: string; refresh: () => void;
+export default function LearningSupportChat({ initials, topics, recent, state, refresh }: {
+  initials: string; topics: Guide[]; recent: SupportConversationPreview[]; state: string; refresh: () => void;
 }) {
   const [view, setView] = useState<"home" | "chat" | "thread">("home");
   const [ticket, setTicket] = useState("");
   function back() { setView("home"); refresh(); }
-  if (view === "chat") return <Conversation topics={topics} back={back}/>;
-  if (view === "thread") return <LearningHumanSupport initialView="history" ticketId={ticket} question="" onBack={back}/>;
+  if (view === "chat") return <Conversation initials={initials} topics={topics} back={back}/>;
+  if (view === "thread") return <LearningHumanSupport initials={initials} initialView="history" ticketId={ticket} question="" onBack={back}/>;
   return <div className={styles.home}>
     <Team/>
     <h3>Recent messages</h3>
     {state === "ready" && recent.length > 0 ? <div className={styles.recent}>
       {recent.map(item => <button key={item.id} type="button" onClick={() => { setTicket(item.id); setView("thread"); }}>
-        <span className={styles.avatar}/><span><strong>{item.subject}</strong>
+        <span className={styles.customerAvatar} aria-hidden="true">{initials || <UserRound size={18}/>}</span><span><strong>{item.subject}</strong>
         <small>{item.latest_message || "Open conversation"}</small>
         <small>{new Date(item.latest_message_at ?? item.updated_at).toLocaleDateString()}</small></span><ChevronRight size={16}/>
       </button>)}
@@ -72,7 +72,14 @@ export default function LearningSupportChat({ topics, recent, state, refresh }: 
   </div>;
 }
 
-function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
+function Outgoing({ initials, children }: { initials: string; children: ReactNode }) {
+  return <div className={styles.messageRow} data-own="true">
+    <span aria-hidden="true">{initials || <UserRound size={17}/>}</span>
+    <div className={styles.mine}>{children}</div>
+  </div>;
+}
+
+function Conversation({initials, topics, back}: { initials: string; topics: Guide[]; back: () => void }) {
   const [greeting, setGreeting] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setGreeting(false), 850);
@@ -112,7 +119,7 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
 
   if (support) {
     const last = turns.at(-1);
-    return <LearningHumanSupport initialView={support} question={last?.question ?? ""}
+    return <LearningHumanSupport initials={initials} initialView={support} question={last?.question ?? ""}
       guide={last?.answer.guide} onBack={() => setSupport(null)} />;
   }
   return <div className={styles.chat}>
@@ -126,7 +133,7 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
         <button type="button" onClick={() => setSupport("new")}><UserRound size={16} aria-hidden="true"/>Talk to support team</button>
       </div>}
       {turns.map(({ question, answer, time }, index) => <div key={index} className={styles.turn}>
-        <div className={styles.mine}>{question}</div>
+        <Outgoing initials={initials}>{question}</Outgoing>
         <AssistantReply time={time} guide={answer.guide}>{answer.body}</AssistantReply>
         {index === turns.length - 1 && !pending && answer.guide && <div className={styles.feedback}>
           <strong>Did the guide solve your issue?</strong>
@@ -138,7 +145,7 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
         </div>}
       </div>)}
       {pending && <div className={styles.turn}>
-        <div className={styles.mine}>{pending}</div>
+        <Outgoing initials={initials}>{pending}</Outgoing>
         <Typing/>
       </div>}
     </div>

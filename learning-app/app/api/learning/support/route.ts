@@ -25,7 +25,12 @@ export async function GET() {
     return { ...item, latest_message: latestMessage?.body ?? null, latest_sender_role: latestMessage?.sender_role ?? null, latest_message_at: latestMessage?.created_at ?? null };
   }));
   if (conversations.some((item) => item === null)) return NextResponse.json({ error: "Growvelt messages are temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
-  return NextResponse.json({ conversations }, { headers: { "Cache-Control": "private, no-store" } });
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  const name = [profile?.full_name, user.user_metadata?.full_name, user.user_metadata?.name]
+    .find(value => typeof value === "string" && value.trim() && !value.includes("@"));
+  const initials = name?.trim().split(/\s+/).slice(0, 2)
+    .map((word: string) => Array.from(word)[0]).join("").toUpperCase();
+  return NextResponse.json({ conversations, initials }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

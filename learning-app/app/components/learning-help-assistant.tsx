@@ -141,6 +141,7 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
   const [welcomeReady, setWelcomeReady] = useState(false);
   const [welcomeDismissed, setWelcomeDismissed] = useState(initialWelcomeDismissed);
   const [refresh, setRefresh] = useState(0);
+  const [initials, setInitials] = useState("");
   const [conversations, setConversations] = useState<SupportConversationPreview[]>([]);
   const [messageState, setMessageState] = useState<"idle" | "loading" | "ready" | "signed-out" | "error">("idle");
 
@@ -184,12 +185,13 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
       .then(async (response) => {
         if (response.status === 401) return { signedOut: true as const, conversations: [] as SupportConversationPreview[] };
         if (!response.ok) throw new Error();
-        const payload = await response.json() as { conversations?: SupportConversationPreview[] };
+        const payload = await response.json() as { initials?: string; conversations?: SupportConversationPreview[] };
         if (!Array.isArray(payload.conversations)) throw new Error();
-        return { signedOut: false as const, conversations: payload.conversations };
+        return { signedOut: false as const, initials: payload.initials, conversations: payload.conversations };
       })
       .then((payload) => {
         if (controller.signal.aborted) return;
+        setInitials(payload.signedOut ? "" : payload.initials || "");
         setConversations(payload.conversations);
         setMessageState(payload.signedOut ? "signed-out" : "ready");
       })
@@ -251,7 +253,7 @@ export function LearningHelpAssistant({ chatEnabled = false }: { chatEnabled?: b
         </div>)}
 
         {chatEnabled && tab === "messages" && <Suspense fallback={<p role="status">Opening assistant…</p>}>
-          <SupportChat topics={topics} recent={conversations} state={messageState} refresh={() => { setMessageState("loading"); setRefresh(v => v + 1); }} />
+          <SupportChat initials={messageState === "ready" ? initials : ""} topics={topics} recent={conversations} state={messageState} refresh={() => { setMessageState("loading"); setRefresh(v => v + 1); }} />
         </Suspense>}
         {tab === "messages" && !chatEnabled && <div className={styles.messagesView}>
           <section className={styles.supportTeamCard}><AssistantAvatars compact /><div><h3>Growvelt Support</h3><p>Help with courses, payments, teaching, and your Growvelt account.</p></div><span className={styles.supportStatus}>Replies from Growvelt</span></section>

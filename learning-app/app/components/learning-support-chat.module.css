@@ -186,7 +186,7 @@
 .feedback button:hover, .guide summary:hover { filter: brightness(.93); }
 .messageRow { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
 .messageRow[data-own="true"] { flex-direction: row-reverse; }
-.messageRow > span {
+.customerAvatar, .messageRow > span {
   display: grid;
   place-items: center;
   flex: 0 0 32px;
@@ -197,5 +197,5 @@
   font-size: 12px;
   font-weight: 750;
 }
-.messageRow[data-own="true"] > span { background: #8000cf; }
+.recent .customerAvatar, .messageRow[data-own="true"] > span { background: #8000cf; color: white; }
 .messageRow > div { min-width: 0; max-width: calc(100% - 40px); box-sizing: border-box; }

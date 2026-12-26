@@ -22,8 +22,8 @@ const categoryFor: Record<string, keyof typeof categories> = {
 const endpoint = "/api/learning/support";
 const options = { cache: "no-store", credentials: "same-origin" } as const;
 
-export default function LearningHumanSupport({ initialView, ticketId, question, guide, onBack }: {
-  initialView: "new" | "history"; ticketId?: string; question: string; guide?: Guide; onBack: () => void;
+export default function LearningHumanSupport({ initials, initialView, ticketId, question, guide, onBack }: {
+  initials: string; initialView: "new" | "history"; ticketId?: string; question: string; guide?: Guide; onBack: () => void;
 }) {
   const [view, setView] = useState<"new" | "history" | "thread">(ticketId ? "thread" : initialView);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -199,7 +199,7 @@ export default function LearningHumanSupport({ initialView, ticketId, question, 
       <div className={styles.log} ref={log} role="log" aria-label="Learning support messages" tabIndex={0}>
         {thread.messages.length === 200 && <small>Showing the latest 200 messages.</small>}
         {thread.messages.map(item => <div key={item.id} className={styles.messageRow} data-own={item.sender_role === "customer"}>
-          <span aria-hidden="true">{item.initials || (item.sender_role === "support" ? "GS" : "Y")}</span>
+          <span aria-hidden="true">{item.initials || (item.sender_role === "support" ? "GS" : initials || "Y")}</span>
           <div className={item.sender_role === "support" ? styles.reply : styles.mine}>
             <strong>{item.sender_role === "support" ? "Growvelt Support" : "You"}</strong>
             <SupportBody body={item.body} />
