@@ -94,7 +94,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
       event.preventDefault();
       if (!pending && draft.trim()) { ask(draft); setDraft(""); }
     }}>
-      <textarea ref={input} rows={2} maxLength={2000} placeholder="Ask about Learning…" aria-label="Message Growvelt Assistant"
+      <textarea ref={input} rows={2} maxLength={2000} placeholder="What can we help you with?" aria-label="Message Growvelt Assistant"
         value={draft} onChange={event => setDraft(event.target.value)}
         onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
