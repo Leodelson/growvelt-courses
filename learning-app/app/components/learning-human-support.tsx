@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, RefreshCw, Send } from "lucide-react";
+import { ComposerTools, sound, SupportBody } from "./learning-chat-tools";
 import Link from "@/app/components/learning-link";
 import type { Guide } from "@/app/lib/support/guided-replies";
 import styles from "./learning-support-chat.module.css";
@@ -31,6 +32,9 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
   const [topic, setTopic] = useState<string>(categoryFor[guide?.id ?? ""] ?? "other");
   const [subject, setSubject] = useState(guide?.title ?? "");
   const [message, setMessage] = useState(question);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const seen = useRef<{id: string; last?: string} | null>(null);
+  const [gif, setGif] = useState("");
   const [reply, setReply] = useState("");
   const [state, setState] = useState<"loading" | "ready" | "signedOut" | "error">("loading");
   const [error, setError] = useState("");
@@ -44,6 +48,8 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
   function navigate(next: typeof view, ticketId = "") {
     if (sending.current) return;
     setError("");
+    seen.current = null;
+    setGif("");
     setThread(null);
     setReply("");
     setState("loading");
@@ -70,6 +76,9 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
         if (controller.signal.aborted || sending.current) return;
         if (id) {
           if (data.case?.id !== id || !Array.isArray(data.messages)) throw new Error();
+          const last = (data as Thread).messages.filter(m => m.sender_role === "support").at(-1)?.id;
+          if (seen.current?.id === id && last && last !== seen.current.last) sound("received");
+          seen.current = {id, last};
           setThread(data);
           if (data.case.status !== "resolved") timer = window.setTimeout(load, 30000);
         } else {
@@ -99,10 +108,12 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
   }, [lastMessage, state]);
 
   const creating = view === "new";
-  const valid = creating ? subject.trim().length >= 5 && message.trim().length >= 20 : !!reply.trim();
+  const body = [reply.trim(), gif && "[GIF: " + gif + "]"].filter(Boolean).join("\n");
+  const valid = creating ? subject.trim().length >= 5 && message.trim().length >= 20 : !!body && body.length <= 5000;
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!valid || sending.current || state !== "ready") return;
+    sound("prepare");
     sending.current = true;
     loadController.current?.abort();
     setBusy(true);
@@ -112,7 +123,7 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
         ...options, method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(creating
           ? { topic, subject: subject.trim(), message: message.trim() }
-          : { message: reply.trim() }),
+          : { message: body }),
       });
       if (response.status === 401) { setState("signedOut"); setThread(null); setTickets([]); return; }
       if (!response.ok) {
@@ -131,6 +142,8 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
         setId(result.id);
         setView("thread");
       }
+      sound("sent");
+      setGif("");
       setReply("");
       if (!creating) setVersion(v => v + 1);
     } catch {
@@ -187,15 +200,16 @@ export default function LearningHumanSupport({ initialView, question, guide, onB
         {thread.messages.length === 200 && <small>Showing the latest 200 messages.</small>}
         {thread.messages.map(item => <div key={item.id} className={item.sender_role === "support" ? styles.reply : styles.mine}>
           <strong>{item.sender_role === "support" ? "Growvelt Support" : "You"}</strong>
-          {item.body}
+          <SupportBody body={item.body} />
           <small>{new Date(item.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
         </div>)}
       </div>
       <form className={styles.compose} onSubmit={submit}>
-        <textarea aria-label="Reply to support" rows={2} maxLength={5000} placeholder="Write a reply…" required disabled={busy}
+        <textarea ref={input} aria-label="Reply to support" rows={2} maxLength={5000} placeholder="Write a reply…" required={!gif} disabled={busy}
           value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
           }} />
+        <ComposerTools input={input} change={setReply} disabled={busy} gif={gif} select={setGif}/>
         <button disabled={!valid || busy} aria-label="Send reply"><Send size={18} /></button>
       </form>
       <small>{thread.case.status === "resolved" ? "Sending a reply reopens this request." : "Replies refresh automatically while this conversation is open."}</small>

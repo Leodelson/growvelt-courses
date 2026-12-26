@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { History, Send, RotateCcw, ArrowUpRight } from "lucide-react";
+import { ComposerTools, sound } from "./learning-chat-tools";
 import LearningHumanSupport from "./learning-human-support";
 import Link from "@/app/components/learning-link";
 import { guidedReply, type Answer, type Guide } from "@/app/lib/support/guided-replies";
@@ -24,8 +25,9 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
       const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const answer = guidedReply(pending, topics);
       setTurns(previous => [...previous, { question: pending, answer, time }]);
+      sound("received");
       setPending("");
-    }, 450);
+    }, 950);
     return () => window.clearTimeout(timer);
   }, [pending, topics]);
 
@@ -36,6 +38,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
 
   function ask(text: string) {
     if (pending || !text.trim()) return;
+    sound("sent");
     setPending(text.trim());
     input.current?.focus();
   }
@@ -84,7 +87,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
       </div>)}
       {pending && <div className={styles.turn}>
         <div className={styles.mine}>{pending}</div>
-        <span className={styles.typing}>Assistant is typing…</span>
+        <span className={styles.typing} role="status">Assistant is typing<i/><i/><i/></span>
       </div>}
     </div>
     <form onSubmit={event => {
@@ -99,6 +102,7 @@ export default function LearningSupportChat({ topics }: { topics: Guide[] }) {
             event.currentTarget.form?.requestSubmit();
           }
         }} />
+      <ComposerTools input={input} change={setDraft} />
       <button type="submit" disabled={!!pending || !draft.trim()} aria-label="Send message"><Send size={19} /></button>
     </form>
     <small>Chat clears when you leave Messages or close the assistant. Never share passwords, codes or card details.</small>

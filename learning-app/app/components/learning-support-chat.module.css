@@ -68,3 +68,26 @@
   :is(.chat, .human) :is(button, a) { min-height: 44px; }
   .reply, .mine { max-width: 93%; }
 }
+
+.chat form, .human .compose { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; }
+.chat form textarea, .human .compose textarea { grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
+.tools { display: flex; align-items: center; flex-wrap: wrap; }
+:is(.chat, .human) form .tools button { background: transparent; color: var(--purple); width: auto; min-width: 40px; padding: 4px; border-radius: 10px; }
+:is(.chat, .human) form .tools button:is(:hover, [aria-expanded="true"]) { background: var(--purple-soft); }
+.picker { position: absolute; z-index: 2; bottom: 54px; left: 0; right: 0; display: flex; flex-wrap: wrap; padding: 6px; max-height: min(180px, 30dvh); overflow-y: auto; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 6px 22px #12082621; }
+:is(.chat, .human) form .tools .picker button { font-size: 20px; }
+.tools .picker button:has(.reaction) { flex: 0 0 33%; height: auto; }
+.reaction { display: block; width: min(180px, 100%); }
+.reaction img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.reaction span { display: none; }
+.tools > button .reaction { width: 48px; }
+.typing { display: inline-flex; align-items: center; gap: 4px; }
+.typing i { width: 5px; height: 5px; background: var(--purple); border-radius: 50%; animation: bounceDot .8s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .12s; }
+.typing i:nth-child(3) { animation-delay: .24s; }
+@keyframes bounceDot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .typing i { animation: none; }
+  .reaction img { display: none; }
+  .reaction span { display: inline; font-size: 12px; }
+}
