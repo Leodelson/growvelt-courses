@@ -1,8 +1,6 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 const productionTextBindingNames = [
-  "LEARNING_HELP_CHAT_ENABLED",
-  "LEARNING_SHARED_SUPPORT_ENABLED",
   "ADMIN_FROM_EMAIL",
   "GROWVELT_LEARNING_SUBSCRIPTIONS_ENABLED",
   "GROWVELT_LEARNING_SUBSCRIPTION_TEST_CHECKOUT_ENABLED",
@@ -72,6 +70,8 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       ...productionTextBindings,
+      LEARNING_HELP_CHAT_ENABLED: bindings.text(process.env.LEARNING_HELP_CHAT_ENABLED ?? "true"),
+      LEARNING_SHARED_SUPPORT_ENABLED: bindings.text("false"),
       LEARNING_FORWARDING_TOKEN: bindings.secret(),
       PAYSTACK_LIVE_SECRET_KEY: bindings.secret(),
       RESEND_MARKETING_API_KEY: bindings.secret(),
