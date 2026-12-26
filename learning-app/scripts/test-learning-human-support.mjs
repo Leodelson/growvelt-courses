@@ -11,12 +11,13 @@ let user = { id: "customer" };
 let alerts = 0;
 const writes = [];
 const cases = [{ id, user_id: "customer", status: "open" }];
-const messages = Array.from({ length: 205 }, (_, index) => ({ id: index, conversation_id: id }));
+const messages = Array.from({ length: 205 }, (_, index) => ({ id: index, sender_user_id: index % 2 ? "customer" : "agent", conversation_id: id }));
 const db = {
   auth: { getUser: async () => ({ data: { user } }) },
   from(table) {
     let rows = [...(table === "learning_support_conversations" ? cases : messages)];
     return {
+      in(column, ids) { assert.equal(table, "profiles"); return { data: [{ id: "customer", full_name: "Ada Lee" }, { id: "agent", full_name: "Sam Roy" }] }; },
       select() { return this; },
       eq(column, value) { rows = rows.filter(row => row[column] === value); return this; },
       maybeSingle() { return { data: rows[0] }; },
@@ -73,6 +74,10 @@ const response = await get();
 assert.equal(response.headers.get("cache-control"), "private, no-store");
 const data = await response.json();
 assert.equal(data.messages.length, 200);
+assert.equal(data.messages[0].initials, "AL");
+assert.equal(data.messages[1].initials, "SR");
+assert.equal("sender_user_id" in data.messages[0], false);
+assert.equal(JSON.stringify(data).includes("Sam Roy"), false);
 assert.equal(data.messages[0].id, 5);
 assert.equal(data.messages.at(-1).id, 204);
 const request = { topic: "courses", subject: "My certificate", message: "I need help finding my certificate." };

@@ -22,9 +22,23 @@ export async function GET(request: Request, { params }: Context) {
   if (chat) query.eq("user_id", user.id);
   const { data: caseRecord, error } = await query.maybeSingle();
   if (error || !caseRecord) return new NextResponse(null, { status: 404, headers });
-  const messages = await supabase.from("learning_support_messages").select("id,sender_role,body,created_at").eq("conversation_id", id).order("created_at", { ascending: !chat }).limit(200);
+  const messages = await supabase.from("learning_support_messages").select("id,sender_role,body,created_at,sender_user_id").eq("conversation_id", id).order("created_at", { ascending: !chat }).limit(200);
   if (messages.error) return NextResponse.json({ error: "Messages could not be loaded." }, { status: 503, headers });
-  return NextResponse.json({ case: caseRecord, messages: chat ? messages.data.slice().reverse() : messages.data }, { headers });
+  const names = new Map<string, string>();
+  if (chat && messages.data.length) {
+    const ids = [...new Set(messages.data.map(row => row.sender_user_id))];
+    // Only use names visible to the signed-in learner. Private profiles keep role initials.
+    const { data } = await supabase.from("profiles").select("id,full_name").in("id", ids);
+    for (const profile of data ?? []) {
+      const name = profile.full_name?.trim();
+      if (name && !name.includes("@")) {
+        names.set(profile.id, name.split(/\s+/).slice(0, 2).map((word: string) => Array.from(word)[0]).join("").toUpperCase());
+      }
+    }
+  }
+  const rows = messages.data.map(({ sender_user_id, ...message }) =>
+    chat ? { ...message, initials: names.get(sender_user_id) } : message);
+  return NextResponse.json({ case: caseRecord, messages: chat ? rows.reverse() : rows }, { headers });
 }
 
 export async function POST(request: Request, { params }: Context) {

@@ -30,9 +30,9 @@ export function guidedReply(message: string, guides: Guide[]): Answer {
     return { body: "Glad that helped! You can ask another question here." };
   }
   if (/\b(human|support|agent|person|didn t help|still stuck)\b/.test(text)) {
-    return { body: "Choose Talk to support to review a private request before sending it. Only the details you submit will reach the team.", support: true };
+    return { body: "Choose “Talk to support team” to review a private request before sending it. Only the details you submit will reach the team.", support: true };
   }
   const match = rules.find(([pattern]) => pattern.test(text));
-  if (!match) return { body: "I couldn’t match that to a guide. Try a few words like “course access” or “live session”, or open Learning support.", support: true };
+  if (!match) return { body: "I couldn’t match that to a guide. Try a few words like “course access” or “live session”, or talk to our team.", support: true };
   return { body: match[2], guide: [...guides, ...extraGuides].find(item => item.id === match[1]) };
 }

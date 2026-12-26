@@ -18,7 +18,7 @@ export default async function AdminLearningSupportPage() {
   const waitingCount = cases?.filter((item) => item.status === "waiting").length ?? 0;
   const resolvedCount = cases?.filter((item) => item.status === "resolved").length ?? 0;
 
-  return <main className={styles.page}>
+  return <main className={`${styles.page} ${adminStyles.inbox}`}>
     <header className={styles.hero}><p className="eyebrow">Growvelt administration</p><h1>Support inbox</h1><p>Reply to Growvelt account requests here. This inbox is separate from Growvelt Careers and uses Growvelt accounts only.</p></header>
     <p className={adminStyles.countNote}>Counts reflect the most recent 100 requests shown below.</p>
     <section className={adminStyles.stats} aria-label="Support request totals">

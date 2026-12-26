@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Send, Mail, ChevronRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, Send, Mail, ChevronRight, ArrowUpRight, BookOpen, CircleCheck, UserRound } from "lucide-react";
 import { ComposerTools, sound } from "./learning-chat-tools";
 import LearningHumanSupport from "./learning-human-support";
 import Link from "@/app/components/learning-link";
@@ -27,11 +27,17 @@ function Team({back}: {back?: () => void}) {
   </div>;
 }
 
-function AssistantReply({ children, time }: { children: ReactNode; time?: string }) {
+function AssistantReply({ children, time, guide }: { children: ReactNode; guide?: Guide; time?: string }) {
   return <div className={styles.assistantRow}>
     <span className={styles.avatar} aria-hidden="true"/>
     <div className={styles.bubbleStack}>
       <div className={styles.reply}>{children}</div>
+      {guide && <details className={styles.guide}>
+        <summary><BookOpen size={16} aria-hidden="true"/>Open recommended guide</summary>
+        <strong>{guide.title}</strong>
+        <ol>{guide.steps.map(step => <li key={step}>{step}</li>)}</ol>
+        <Link href={guide.href}>{guide.action} <ArrowUpRight size={15} /></Link>
+      </details>}
       <small>Growvelt Assistant{time && " · " + time}</small>
     </div>
   </div>;
@@ -117,24 +123,18 @@ function Conversation({topics, back}: { topics: Guide[]; back: () => void }) {
         <strong>What can I help you with?</strong>
         <small>Choose a topic and edit your message before sending.</small>
         {suggestions.map(item => <button type="button" key={item} onClick={() => {setDraft(item); input.current?.focus();}}>{item}</button>)}
-        <button type="button" onClick={() => setSupport("new")}>Talk to support</button>
+        <button type="button" onClick={() => setSupport("new")}><UserRound size={16} aria-hidden="true"/>Talk to support team</button>
       </div>}
       {turns.map(({ question, answer, time }, index) => <div key={index} className={styles.turn}>
         <div className={styles.mine}>{question}</div>
-        <AssistantReply time={time}>
-          {answer.body}
-          {answer.guide && <details>
-            <summary>View guide · {answer.guide.title}</summary>
-            <ol>{answer.guide.steps.map(step => <li key={step}>{step}</li>)}</ol>
-            <Link href={answer.guide.href}>{answer.guide.action} <ArrowUpRight size={15} /></Link>
-          </details>}
-        </AssistantReply>
-        {index === turns.length - 1 && !pending && answer.guide && <div className={styles.actions}>
-          <button type="button" onClick={() => ask("This solved it")}>This solved it</button>
-          <button type="button" onClick={() => setSupport("new")}>Talk to support</button>
+        <AssistantReply time={time} guide={answer.guide}>{answer.body}</AssistantReply>
+        {index === turns.length - 1 && !pending && answer.guide && <div className={styles.feedback}>
+          <strong>Did the guide solve your issue?</strong>
+          <button type="button" onClick={() => ask("This solved it")}><CircleCheck size={16} aria-hidden="true"/>This solved it</button>
+          <button type="button" onClick={() => setSupport("new")}><UserRound size={16} aria-hidden="true"/>Talk to support team</button>
         </div>}
         {answer.support && index === turns.length - 1 && !pending && <div className={styles.actions}>
-          <button type="button" onClick={() => setSupport("new")}>Talk to support</button>
+          <button type="button" onClick={() => setSupport("new")}><UserRound size={16} aria-hidden="true"/>Talk to support team</button>
         </div>}
       </div>)}
       {pending && <div className={styles.turn}>

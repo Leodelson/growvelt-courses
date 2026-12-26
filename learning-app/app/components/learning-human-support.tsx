@@ -8,7 +8,7 @@ import type { Guide } from "@/app/lib/support/guided-replies";
 import styles from "./learning-support-chat.module.css";
 
 type Ticket = { id: string; subject: string; status: "open" | "waiting" | "resolved" };
-type Message = { id: string; sender_role: "support" | "customer"; body: string; created_at: string };
+type Message = { initials?: string; id: string; sender_role: "support" | "customer"; body: string; created_at: string };
 type Thread = { case: Ticket; messages: Message[] };
 const labels = { open: "Awaiting support", waiting: "Your reply needed", resolved: "Resolved" };
 const categories = {
@@ -198,10 +198,13 @@ export default function LearningHumanSupport({ initialView, ticketId, question, 
       </div>
       <div className={styles.log} ref={log} role="log" aria-label="Learning support messages" tabIndex={0}>
         {thread.messages.length === 200 && <small>Showing the latest 200 messages.</small>}
-        {thread.messages.map(item => <div key={item.id} className={item.sender_role === "support" ? styles.reply : styles.mine}>
-          <strong>{item.sender_role === "support" ? "Growvelt Support" : "You"}</strong>
-          <SupportBody body={item.body} />
-          <small>{new Date(item.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
+        {thread.messages.map(item => <div key={item.id} className={styles.messageRow} data-own={item.sender_role === "customer"}>
+          <span aria-hidden="true">{item.initials || (item.sender_role === "support" ? "GS" : "Y")}</span>
+          <div className={item.sender_role === "support" ? styles.reply : styles.mine}>
+            <strong>{item.sender_role === "support" ? "Growvelt Support" : "You"}</strong>
+            <SupportBody body={item.body} />
+            <small>{new Date(item.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
+          </div>
         </div>)}
       </div>
       <form className={styles.compose} onSubmit={submit}>

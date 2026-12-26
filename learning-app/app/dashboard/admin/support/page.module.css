@@ -1,3 +1,4 @@
+main.inbox { padding-top: 0; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .stats article { display: grid; gap: 8px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-xs); }
 .stats span { color: var(--muted); font-size: 14px; }
