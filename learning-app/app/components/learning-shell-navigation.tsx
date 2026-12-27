@@ -87,10 +87,10 @@ function AccountMenu({ userEmail, displayName, avatarUrl, open, onToggle, onNavi
   </div>;
 }
 
-export function LearningShellNavigation({ children, accountId, initialSidebarCollapsed, isInstructor, isAdmin, isSupport, isCompany, showSubscriptionPlans, userEmail, displayName, avatarUrl }: { children: React.ReactNode; accountId?: string; initialSidebarCollapsed: boolean; userEmail: string; displayName: string | null; avatarUrl: string | null } & WorkspaceAccess) {
+export function LearningShellNavigation({ children, showResources, accountId, initialSidebarCollapsed, isInstructor, isAdmin, isSupport, isCompany, showSubscriptionPlans, userEmail, displayName, avatarUrl }: { children: React.ReactNode; showResources?: boolean; accountId?: string; initialSidebarCollapsed: boolean; userEmail: string; displayName: string | null; avatarUrl: string | null } & WorkspaceAccess) {
   const { locale, setLocale, t } = useLanguage();
   const pathname = internalLearningPath(usePathname());
-  const updatesLink = useUpdatesLink(accountId);
+  const renderUpdates = useUpdatesLink(accountId);
   const [collapsed, setCollapsed] = useState(initialSidebarCollapsed);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [notificationItems, setNotificationItems] = useState<Notice[]>([]);
@@ -105,6 +105,16 @@ export function LearningShellNavigation({ children, accountId, initialSidebarCol
   const closeDrawer = useCallback(() => setOpenPanel(null), []);
   useDashboardDrawer(openPanel === "mobile", drawerRef, closeDrawer);
   const isActive = (href: string) => isDashboardNavigationCurrent(pathname, href);
+  const updatesLink = (onNavigate?: () => void) => {
+    const href = "/dashboard/resources";
+    const active = isActive(href);
+    return <>
+      {showResources && <Link href={href} prefetch={false} onClick={onNavigate}
+        className={active ? "active" : undefined} aria-current={active ? "page" : undefined}
+        data-tooltip="Digital resources"><LearningIcon name="courses" /><span>Digital resources</span></Link>}
+      {renderUpdates(onNavigate)}
+    </>;
+  };
   const bottomNavigation = isInstructor ? mobileInstructorNavigation : isCompany ? [...mobileNavigation.slice(0, 4), mobileCompanyNavigation] : mobileNavigation;
   const isBottomActive = isActive;
 

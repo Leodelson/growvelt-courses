@@ -1,3 +1,4 @@
+import { resourceAccess } from "@/app/lib/resources/access";
 import { LearningShellNavigation } from "@/app/components/learning-shell-navigation";
 import { cookies } from "next/headers";
 import { isLearningAdmin } from "@/app/lib/admin/authorization";
@@ -16,5 +17,5 @@ export async function LearningShell({ children }: { children: React.ReactNode })
   const displayName = profile?.fullName ?? (typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null);
   const initialSidebarCollapsed = cookieStore.get("growvelt-learning-sidebar-collapsed")?.value === "true";
   const isCompany = companyWorkspaces.some((workspace) => workspace.membership_status === "active" && workspace.workspace_status === "active");
-  return <><WelcomeEmailTrigger /><LearningShellNavigation accountId={user?.id} initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isSupport={staff.data === true} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
+  return <><WelcomeEmailTrigger /><LearningShellNavigation showResources={Boolean(user?.email_confirmed_at && resourceAccess(user.id))} accountId={user?.id} initialSidebarCollapsed={initialSidebarCollapsed} isInstructor={isInstructor} isAdmin={isAdmin} isSupport={staff.data === true} isCompany={isCompany} showSubscriptionPlans={areLearningSubscriptionPlansEnabled()} userEmail={email} displayName={displayName} avatarUrl={profile?.avatarUrl ?? null}>{children}</LearningShellNavigation></>;
 }

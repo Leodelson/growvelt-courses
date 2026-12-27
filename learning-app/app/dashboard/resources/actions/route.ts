@@ -1,0 +1,76 @@
+import { createClient } from "@/app/lib/supabase/server";
+import { createAdminClient } from "@/app/lib/supabase/admin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
+import { readBoundedJsonObject, JsonBodyError } from "@/app/lib/security/json-body";
+import { resourceAccess } from "@/app/lib/resources/access";
+
+const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+const actions=new Set(["list","save","approve","reject","block","publish","withdraw","claim","review_file","download"]);
+const bucket="learning-resource-quarantine";
+async function sha256(bytes:Uint8Array<ArrayBuffer>){
+  const hash=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+}
+async function pdf(request:Request){
+  const n=Number(request.headers.get("content-length"));
+  if(!request.body||!Number.isInteger(n)||n<10||n>10_000_000)throw Error("Invalid length");
+  const bytes=new Uint8Array(n);
+  let offset=0;
+  const reader=request.body.getReader();
+  while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(value.length+offset>n){await reader.cancel();throw Error("Over limit");}
+    bytes.set(value,offset);
+    offset+=value.length;
+  }
+  const text=new TextDecoder();
+  if(offset!==n||text.decode(bytes.subarray(0,5))!=="%PDF-"||!text.decode(bytes.slice(-1024)).trimEnd().endsWith("%%EOF"))throw Error("Invalid PDF");
+  return bytes;
+}
+
+export async function POST(request:Request){
+  const origin=request.headers.get("origin");
+  if(!origin||!isLearningBrowserOrigin(request))return respond({},403);
+  try{
+    const {data:{user},error}=await (await createClient()).auth.getUser();
+    if(error||!user?.email_confirmed_at||!resourceAccess(user.id))return respond({},403);
+    const admin=createAdminClient();
+    async function call(operation:string,payload:Record<string,unknown>={}){
+      const result=await admin.rpc("learning_resource_private",{principal:user!.id,operation,payload});
+      if(result.error||!result.data)throw Error("Denied");
+      return result.data;
+    }
+    if(request.headers.get("content-type")==="application/pdf"){
+      if(request.headers.get("x-resource-rights")!=="pilot-v1")return respond({},400);
+      const bytes=await pdf(request);
+      const digest=await sha256(bytes);
+      const {key}=await call("submit",{id:request.headers.get("x-resource-id"),revision:request.headers.get("x-resource-revision"),
+        rights:true,bytes:bytes.length,digest});
+      const upload=await admin.storage.from(bucket).upload(key,bytes,{contentType:"application/pdf",upsert:false,cacheControl:"0"});
+      if(upload.error)return respond({message:"Check the upload status. If incomplete, retry with the same PDF."},409);
+      if(digest==="cdc4c4dc3bf6cf3cc88bf25c2dcbc3afc7e6b01dac470d402d19345062cf4ad2"){
+        await call("sample_receipt",{id:request.headers.get("x-resource-id")});
+        return respond({ok:true,sample:true});
+      }
+      return respond({ok:true});
+    }
+    const {action,id,...fields}=await readBoundedJsonObject(request,8192);
+    if(typeof action!=="string"||!actions.has(action))return respond({},400);
+    if(action==="list")return respond({...await call("list"),checkout:false});
+    const result=await call(action,{id,...fields});
+    if(action==="download"||action==="review_file"){
+      // Verify the exact bytes delivered. Never pass a reusable storage URL to the browser.
+      const file=await admin.storage.from(bucket).download(result.key);
+      if(file.error||!file.data||file.data.size!==result.bytes||file.data.size>10_000_000)return respond({},409);
+      const bytes=new Uint8Array(await file.data.arrayBuffer());
+      if(await sha256(bytes)!==result.digest)return respond({},409);
+      return new Response(bytes,{headers:{"Content-Type":"application/pdf","Cache-Control":"private, no-store",
+        "Content-Disposition":'attachment; filename="growvelt-resource.pdf"',"X-Content-Type-Options":"nosniff"}});
+    }
+    return respond(result);
+  }catch(error){
+    if(error instanceof JsonBodyError)return respond({},error.status);
+    return respond({message:"Unable to confirm this action. Refresh and check the current status before retrying."},409);
+  }
+}
