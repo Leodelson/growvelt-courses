@@ -1,6 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
 import styles from "./workspace.module.css";
+import dashboard from "@/app/components/learning/workspace.module.css";
+import { EmptyState } from "@/app/components/ui/empty-state";
+import ResourceLoading from "./loading";
 
 type Item={id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
@@ -25,9 +28,9 @@ async function send(action:string,fields:Record<string,unknown>={},file?:File){
   return result;
 }
 
-export default function ResourceWorkspace(){
+export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Review"}){
   const [data,setData]=useState<Listing>();
-  const [tab,setTab]=useState("Explore");
+  const [tab,setTab]=useState<string>(view??"Explore");
   const [search,setSearch]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -40,7 +43,7 @@ export default function ResourceWorkspace(){
       const ref=params.get("reference")||params.get("trxref");
       const pending=value.catalogue.filter(x=>x.pending);
       const order=ref?pending.find(x=>"GR-"+x.pending===ref):pending.length===1?pending[0]:undefined;
-      if(value.checkout&&order){
+      if((!view||view==="Explore")&&value.checkout&&order){
         try{
           await send("verify",{id:order.pending});
           value=await send("list");
@@ -54,7 +57,7 @@ export default function ResourceWorkspace(){
       if(active)setData(value);
     }).catch(()=>{if(active)setNotice("Unable to load resources. Check your access or refresh.");});
     return ()=>{active=false;};
-  },[]);
+  },[view]);
   async function run(action:string,fields:Record<string,unknown>={},file?:File){
     if(busy)return;
     setBusy(true);setNotice("");
@@ -72,31 +75,47 @@ export default function ResourceWorkspace(){
     }
   }
   const studio=tab==="Studio",review=tab==="Review";
+  const tabs=view==="Review"?["Review","Published"]:view==="Studio"?[]:
+    ["Explore","My Resources",...(!view&&data?.instructor?["Studio"]:[]),...(!view&&data?.reviewer?["Review"]:[])];
+  if(data&&((view==="Studio"&&!data.instructor)||(view==="Review"&&!data.reviewer)))return <p role="alert">This workspace is unavailable for your account.</p>;
   const list=data?(studio||review?data.studio.filter(x=>studio?x.mine:!x.mine&&x.status==="Review"):
-    data.catalogue.filter(x=>tab==="Explore"?x.published||x.pending:x.owned)):[];
+    data.catalogue.filter(x=>tab==="Explore"?x.published||x.pending:tab==="Published"?x.published:x.owned)):[];
   const results=list.filter(x=>[x.title,x.kind,x.summary].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  return <section className={styles.shell}>
-    <small>Growvelt · Private test</small><h1>Digital resources</h1>
-    <p>Standalone PDFs. Your classroom files are still included with your courses. No live payments.</p>
-    <p role="status">{notice||(!data?"Loading…":!data.active?"New purchases and uploads are paused.":"")}</p>
+  if(!data&&!notice)return <ResourceLoading/>;
+  const empty=search.trim()?["No matching resources","Try a different title, format or keyword."]:
+    studio?["Create your first resource","Start with a worksheet, guide or ebook. You can save a draft before uploading a PDF."]:
+    review?["No resources awaiting review","Submissions appear here after they pass the file checks."]:
+    tab==="My Resources"?["Your library is empty","Add a resource from Explore to download it here."]:
+    ["No resources published yet","Check back for worksheets, guides and ebooks. Your course files are still in the classroom."];
+  return <section className={dashboard.page+" "+styles.shell}>
+    <header className={dashboard.header}><div><p className="eyebrow">Private preview</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Resources"}</h1>
+      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":"Find and save free study materials. Payments are off."}</p></div>
+      {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
+    </header>
+    {(notice||data?.active===false)&&<p role="status">{notice||"New uploads are paused."}</p>}
+    {!data&&<button onClick={()=>location.reload()}>Try again</button>}
     {data&&<fieldset disabled={busy}>
-      <nav>{["Explore","My Resources",...(data.instructor?["Studio"]:[]),...(data.reviewer?["Review"]:[])].map(t=>
-        <button key={t} aria-pressed={t===tab} onClick={()=>{setTab(t);setSearch("");setEdit(undefined);setNotice("");}}>{t}</button>)}</nav>
-      <input type="search" aria-label="Search resources" placeholder="Search resources" value={search} onChange={e=>setSearch(e.target.value)}/>
-      {studio&&!data.checkout&&<p>Only free resources can be published. To try the full review process, save the <a href="/dashboard/resources/sample" download>sample worksheet</a> and upload it unchanged. Other PDFs wait for a manual scan.</p>}
-      {studio&&data.active&&edit===undefined&&<button onClick={()=>setEdit(null)}>New resource</button>}
+      {edit===undefined&&tabs.length>0&&<nav aria-label="Resource views">{tabs.map(t=>
+        <button key={t} aria-pressed={t===tab} onClick={()=>{setTab(t);setSearch("");setEdit(undefined);setNotice("");}}>{t==="Review"&&view?"Awaiting review":t}</button>)}</nav>
+      }
+      {edit===undefined&&list.length>0&&<div className={dashboard.toolbar+" "+styles.search}>
+        <label>Search resources<input type="search" maxLength={120} placeholder="Search by title, format or keyword" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <button type="button" onClick={()=>setSearch("")}>Reset</button>
+      </div>}
+      {studio&&!data.checkout&&<p className={styles.sample}>Only free resources can be published. <a href="/dashboard/resources/sample" download>Download sample worksheet</a> and upload it unchanged for review. Other PDFs wait for a manual scan.</p>}
       {studio&&edit!==undefined&&<form key={edit?.id||"new"} onSubmit={e=>{
         e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));
         void run("save",{...fields,id:edit?.id,revision:edit?.revision,naira:Number(fields.naira)});
       }}>
+        <h2>{edit?"Edit draft":"New resource"}</h2>
         <label>Title<input name="title" defaultValue={edit?.title} required maxLength={120}/></label>
         <label>Description<textarea name="summary" defaultValue={edit?.summary} required maxLength={800}/></label>
         <label>Format<select name="kind" defaultValue={edit?.kind}>{["Worksheet","Ebook","Template","Guide","Study notes"].map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Price in naira · 0 for free<input name="naira" type="number" required min="0" max="1000000" defaultValue={edit?.naira??0}/></label>
         <button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button>
       </form>}
-      {!results.length&&<p>No resources to show here yet.</p>}
-      <div className={styles.cards}>{results.map(x=>{
+      {edit===undefined&&!results.length&&<EmptyState titleId="resource-empty" icon="courses" title={empty[0]} description={empty[1]}/>}
+      <div className={styles.cards}>{edit===undefined&&results.map(x=>{
         const identity={id:x.id,revision:x.revision};
         const button=(op:string,label:string)=><button onClick={()=>run(op,identity)}>{label}</button>;
         return <article key={x.id}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small><h2>{x.title}</h2>
@@ -115,14 +134,14 @@ export default function ResourceWorkspace(){
           {studio&&data.active&&x.status==="Approved"&&(!x.naira||data.checkout)&&button("publish","Publish to private group")}
           {studio&&data.active&&x.status==="Published"&&button("withdraw","Withdraw")}
           {review&&data.active&&<>{button("review_file","Inspect scanned PDF")}{button("approve","Approve")}{button("reject","Reject")}</>}
-          {!studio&&!review&&<>
+          {!studio&&!review&&tab!=="Published"&&<>
             {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{button("download","Download PDF")}{x.receipt&&<p>Test receipt · {x.receipt}</p>}</>:
              x.pending?<><button disabled={!data.checkout} onClick={()=>run("verify",{id:x.pending})}>Verify test payment</button>
              {data.active&&x.published&&data.checkout&&<button onClick={()=>run("resume",{id:x.pending})}>Resume test checkout</button>}</>:
              !data.active||x.mine?null:!x.naira?button("claim","Add to My Resources"):data.checkout?button("start","Test checkout"):<p>Checkout unavailable</p>}
             {!x.owned&&x.naira>0&&data.checkout&&<p>Paystack may add a processing fee. Review the total before confirming.</p>}
-            {data.reviewer&&<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}>Block access</button>}
           </>}
+          {data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))&&<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}>Block access</button>}
         </article>;
       })}</div>
     </fieldset>}

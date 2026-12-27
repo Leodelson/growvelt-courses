@@ -1,17 +1,46 @@
-.shell{min-width:0;overflow-wrap:anywhere;padding-bottom:36px}
-.shell h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em;margin:6px 0}
-.shell h2{font-size:21px;margin:6px 0}
-.shell small{font-weight:700;color:var(--purple)}
-.shell p{line-height:1.55;margin:10px 0}
-.shell fieldset{border:0;min-width:0;margin:0;padding:0}
-.shell nav{display:flex;flex-wrap:wrap}
-.shell button,.shell :is(input:not([type=checkbox]),textarea,select){box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:44px;font:inherit;max-width:100%;color:inherit;background:transparent}
-.shell :is(input:not([type=checkbox]),textarea,select){width:100%;margin:6px 0 12px}
-.shell button{background:#7315bb;color:white;margin:6px 6px 6px 0;cursor:pointer;font-weight:600}
-.shell button[aria-pressed=false]{background:transparent;color:inherit}
-.shell button:disabled{opacity:.55;cursor:wait}
-.shell :focus-visible{outline:2px solid var(--purple);outline-offset:2px}
-.shell form,.shell article{min-width:0;border:1px solid var(--line);padding:clamp(14px,2vw,24px);border-radius:18px}
-.shell article form{padding:10px 0 0;border:0}
-.shell label,.shell strong{display:block;margin:8px 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start;gap:16px;margin-top:18px}
+.shell, .loading { min-width: 0; overflow-wrap: anywhere; padding-bottom: 36px; }
+.loading { display: grid; gap: 18px; }
+.shell fieldset { border: 0; min-width: 0; margin: 0; padding: 0; width: 100%; }
+.shell nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0; }
+.shell fieldset button, .shell > button {
+  border: 1px solid transparent; border-radius: 12px; padding: 10px 14px;
+  min-height: 44px; max-width: 100%; font: inherit; font-size: 14px;
+  cursor: pointer; font-weight: 650; background: #7315bb; color: white;
+}
+.shell nav button[aria-pressed=false], .shell form button[type=button], .shell .search button {
+  border-color: var(--line); background: var(--surface); color: var(--ink);
+}
+.shell button:not(:disabled):hover { border-color: var(--purple); }
+.shell button:disabled { opacity: .55; cursor: wait; }
+.shell :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.shell .search { grid-template-columns: minmax(0,1fr) auto; align-items: end; margin: 0 0 18px; }
+.shell .search label:first-child { grid-column: auto; min-width: 0; }
+.shell .search button { min-height: 46px; }
+.sample, .shell [role=status] { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
+.sample a { color: var(--purple); font-weight: 650; text-decoration: underline; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); align-items: start; gap: 16px; }
+.cards:empty { display: none; }
+.shell fieldset > form, .cards article {
+  min-width: 0; background: var(--surface); border: 1px solid var(--line);
+  padding: clamp(16px,2vw,26px); border-radius: 20px;
+}
+.cards small { font-weight: 700; color: var(--purple); }
+.cards p { color: var(--muted); line-height: 1.55; margin: 10px 0; }
+.cards strong { display: block; margin: 12px 0; }
+.shell form h2, .cards h2 { font-size: 21px; margin: 6px 0; }
+.shell form label { display: block; margin: 16px 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
+.shell form :is(input:not([type=checkbox]),textarea,select) {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; margin-top: 6px;
+  font: inherit; font-size: 16px; font-weight: 400; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: inherit;
+}
+.shell form textarea { min-height: 112px; resize: vertical; }
+.shell form :is(input:not([type=checkbox]),textarea,select):focus {
+  outline: 1px solid var(--purple); outline-offset: 0; box-shadow: none;
+}
+.shell form button, .cards article > button { margin: 4px 8px 4px 0; }
+@media(max-width: 480px) {
+  .shell nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .shell nav button { padding-inline: 6px; }
+  .shell .search { grid-template-columns: minmax(0,1fr); }
+}
