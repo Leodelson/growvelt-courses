@@ -91,7 +91,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     ["No resources published yet","Check back for worksheets, guides and ebooks. Your course files are still in the classroom."];
   return <section className={dashboard.page+" "+styles.shell}>
     <header className={dashboard.header}><div><p className="eyebrow">Private preview</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
-      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p></div>
+      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p>
+      {view==="Explore"&&tab==="Explore"&&<p>USD payments coming soon.</p>}</div>
       {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
     </header>
     {(notice||data?.active===false)&&<p role="status">{notice||"New uploads are paused."}</p>}
@@ -113,7 +114,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         <label>Title<input name="title" defaultValue={edit?.title} required maxLength={120}/></label>
         <label>Description<textarea name="summary" defaultValue={edit?.summary} required maxLength={800}/></label>
         <label>Format<select name="kind" defaultValue={edit?.kind}>{["Worksheet","Ebook","Template","Guide","Study notes"].map(k=><option key={k}>{k}</option>)}</select></label>
-        <label>Price in naira · 0 for free<input name="naira" type="number" required min="0" max="1000000" defaultValue={edit?.naira??0}/></label>
+        <label>Price in naira (NGN) · 0 for free<input name="naira" type="number" required min="0" max="1000000" defaultValue={edit?.naira??0} aria-describedby="resource-currency"/></label>
+        <small id="resource-currency">USD payments coming soon.</small>
         <button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button>
       </form>}
       {edit===undefined&&!results.length&&<EmptyState titleId="resource-empty" icon="courses" title={empty[0]} description={empty[1]}/>}
