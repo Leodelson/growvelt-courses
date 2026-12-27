@@ -5,7 +5,7 @@ import dashboard from "@/app/components/learning/workspace.module.css";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
-import { Ban, Check, EyeOff, Pencil, Send, X } from "lucide-react";
+import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
 
 type Item={id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
@@ -120,6 +120,11 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       <div className={styles.cards}>{edit===undefined&&results.map(x=>{
         const identity={id:x.id,revision:x.revision};
         const button=(op:string,label:string)=><button onClick={()=>run(op,identity)}>{label}</button>;
+        const learner=!studio&&!review&&tab!=="Published";
+        const libraryAction=!learner||x.paymentState?null:x.owned?
+          <button onClick={()=>run("download",identity)}><Download size={16}/>Download PDF</button>:
+          data.active&&!x.mine&&!x.pending&&!x.naira?
+          <button onClick={()=>run("claim",identity)}><BookPlus size={16}/>Add to My Resources</button>:null;
         const actions=studio&&data.active?(
           x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
           x.status==="Published"?<button onClick={()=>run("withdraw",identity)}><EyeOff size={16}/>Withdraw</button>:
@@ -128,7 +133,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
           <button onClick={()=>run("reject",identity)}><X size={16}/>Reject</button></>:
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
         return <article key={x.id}><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
-          {actions&&<CardActionMenu label={"Actions for "+x.title}>{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
+          {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
           <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
           {studio&&data.active&&(x.status==="Draft"||x.status==="Upload incomplete")&&<>
             {x.status==="Upload incomplete"&&<p>Choose the same PDF to finish your upload.</p>}
@@ -142,11 +147,11 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
               <button>Submit for review</button>
             </form></>}
           {review&&data.active&&button("review_file","Inspect scanned PDF")}
-          {!studio&&!review&&tab!=="Published"&&<>
-            {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{button("download","Download PDF")}{x.receipt&&<p>Test receipt · {x.receipt}</p>}</>:
+          {learner&&<>
+            {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Test receipt · {x.receipt}</p>}</>:
              x.pending?<><button disabled={!data.checkout} onClick={()=>run("verify",{id:x.pending})}>Verify test payment</button>
              {data.active&&x.published&&data.checkout&&<button onClick={()=>run("resume",{id:x.pending})}>Resume test checkout</button>}</>:
-             !data.active||x.mine?null:!x.naira?button("claim","Add to My Resources"):data.checkout?button("start","Test checkout"):<p>Checkout unavailable</p>}
+             !data.active||x.mine||!x.naira?null:data.checkout?button("start","Test checkout"):<p>Checkout unavailable</p>}
             {!x.owned&&x.naira>0&&data.checkout&&<p>Paystack may add a processing fee. Review the total before confirming.</p>}
           </>}
         </article>;
