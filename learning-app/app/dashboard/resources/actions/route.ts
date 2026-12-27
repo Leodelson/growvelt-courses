@@ -56,10 +56,18 @@ export async function POST(request:Request){
       return respond({ok:true});
     }
     const {action,id,...fields}=await readBoundedJsonObject(request,8192);
-    if(typeof action!=="string"||!actions.has(action))return respond({},400);
+    const trial=action==="trial-status"||action==="trial-download"||action==="trial-reverse";
+    let trialFile;
+    if(trial){
+      const receipt=await admin.rpc("learning_resource_trial",{principal:user.id,operation:action.slice(6)});
+      if(receipt.error||!receipt.data)return respond({},403);
+      if(action!=="trial-download")return respond(receipt.data);
+      trialFile=receipt.data;
+    }
+    if(typeof action!=="string"||(!trial&&!actions.has(action)))return respond({},400);
     if(action==="list")return respond({...await call("list"),checkout:false});
-    const result=await call(action,{id,...fields});
-    if(action==="download"||action==="review_file"){
+    const result=trialFile??await call(action,{id,...fields});
+    if(action==="download"||action==="review_file"||action==="trial-download"){
       // Verify the exact bytes delivered. Never pass a reusable storage URL to the browser.
       const file=await admin.storage.from(bucket).download(result.key);
       if(file.error||!file.data||file.data.size!==result.bytes||file.data.size>10_000_000)return respond({},409);

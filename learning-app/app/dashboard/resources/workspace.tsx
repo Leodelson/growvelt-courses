@@ -4,6 +4,8 @@ import styles from "./workspace.module.css";
 import dashboard from "@/app/components/learning/workspace.module.css";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import ResourceLoading from "./loading";
+import { CardActionMenu } from "@/app/components/ui/card-action-menu";
+import { Ban, Check, EyeOff, Pencil, Send, X } from "lucide-react";
 
 type Item={id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
@@ -88,8 +90,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     tab==="My Resources"?["Your library is empty","Add a resource from Explore to download it here."]:
     ["No resources published yet","Check back for worksheets, guides and ebooks. Your course files are still in the classroom."];
   return <section className={dashboard.page+" "+styles.shell}>
-    <header className={dashboard.header}><div><p className="eyebrow">Private preview</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Resources"}</h1>
-      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":"Find and save free study materials. Payments are off."}</p></div>
+    <header className={dashboard.header}><div><p className="eyebrow">Private preview</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
+      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p></div>
       {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
     </header>
     {(notice||data?.active===false)&&<p role="status">{notice||"New uploads are paused."}</p>}
@@ -118,10 +120,18 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       <div className={styles.cards}>{edit===undefined&&results.map(x=>{
         const identity={id:x.id,revision:x.revision};
         const button=(op:string,label:string)=><button onClick={()=>run(op,identity)}>{label}</button>;
-        return <article key={x.id}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small><h2>{x.title}</h2>
+        const actions=studio&&data.active?(
+          x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
+          x.status==="Published"?<button onClick={()=>run("withdraw",identity)}><EyeOff size={16}/>Withdraw</button>:
+          x.status==="Approved"&&(!x.naira||data.checkout)?<button onClick={()=>run("publish",identity)}><Send size={16}/>Publish to private group</button>:null
+        ):review&&data.active?<><button onClick={()=>run("approve",identity)}><Check size={16}/>Approve</button>
+          <button onClick={()=>run("reject",identity)}><X size={16}/>Reject</button></>:
+          data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
+        return <article key={x.id}><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
+          {actions&&<CardActionMenu label={"Actions for "+x.title}>{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
           <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
           {studio&&data.active&&(x.status==="Draft"||x.status==="Upload incomplete")&&<>
-            {x.status==="Draft"?<button onClick={()=>setEdit(x)}>Edit draft</button>:<p>Choose the same PDF to finish your upload.</p>}
+            {x.status==="Upload incomplete"&&<p>Choose the same PDF to finish your upload.</p>}
             <form onSubmit={e=>{
               e.preventDefault();const file=new FormData(e.currentTarget).get("pdf");
               if(!(file instanceof File)||file.size>10000000||!file.name.toLowerCase().endsWith(".pdf"))return setNotice("Choose a PDF up to 10 MB.");
@@ -131,9 +141,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
               <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files.</label>
               <button>Submit for review</button>
             </form></>}
-          {studio&&data.active&&x.status==="Approved"&&(!x.naira||data.checkout)&&button("publish","Publish to private group")}
-          {studio&&data.active&&x.status==="Published"&&button("withdraw","Withdraw")}
-          {review&&data.active&&<>{button("review_file","Inspect scanned PDF")}{button("approve","Approve")}{button("reject","Reject")}</>}
+          {review&&data.active&&button("review_file","Inspect scanned PDF")}
           {!studio&&!review&&tab!=="Published"&&<>
             {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{button("download","Download PDF")}{x.receipt&&<p>Test receipt · {x.receipt}</p>}</>:
              x.pending?<><button disabled={!data.checkout} onClick={()=>run("verify",{id:x.pending})}>Verify test payment</button>
@@ -141,7 +149,6 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
              !data.active||x.mine?null:!x.naira?button("claim","Add to My Resources"):data.checkout?button("start","Test checkout"):<p>Checkout unavailable</p>}
             {!x.owned&&x.naira>0&&data.checkout&&<p>Paystack may add a processing fee. Review the total before confirming.</p>}
           </>}
-          {data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))&&<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}>Block access</button>}
         </article>;
       })}</div>
     </fieldset>}
