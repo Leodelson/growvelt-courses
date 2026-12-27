@@ -1,7 +1,8 @@
 .shell, .loading { min-width: 0; overflow-wrap: anywhere; padding-bottom: 36px; }
 .loading { display: grid; gap: 18px; }
 .shell fieldset { border: 0; min-width: 0; margin: 0; padding: 0; width: 100%; }
-.shell nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0; }
+.shell > header + :is(fieldset, [role=status]) { margin-top: 18px; }
+.shell nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
 .shell fieldset button, .shell > button {
   border: 1px solid transparent; border-radius: 12px; padding: 10px 14px;
   min-height: 44px; max-width: 100%; font: inherit; font-size: 14px;
