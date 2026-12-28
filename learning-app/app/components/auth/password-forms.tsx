@@ -28,6 +28,10 @@ export function ForgotPasswordForm() {
 
     const verification = await verifyTurnstileToken(turnstileToken, "password_recovery");
     if (!verification.ok) {
+      if (turnstileToken) {
+        setTurnstileToken(null);
+        setTurnstileResetKey((value) => value + 1);
+      }
       setMessage(verification.message);
       setIsBusy(false);
       pendingRef.current = false;

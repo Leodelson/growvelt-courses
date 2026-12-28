@@ -20,7 +20,8 @@ function load(file) {
     if(id.endsWith('/auth/redirect')) return load('app/lib/auth/redirect.ts');
     if(id.endsWith('/auth/session-check')) return load('app/lib/auth/session-check.ts');
     if(id==='next/link') return function MockLink({children,...props}) { return React.createElement('a',props,children); };
-    if(id.endsWith('/language-provider')) return {useLanguage:()=>({t:key=>key})};
+    if(id.endsWith('/back-label')) return {BackLabel:({children})=>children};
+    if(id.endsWith('/language-provider')) return {useLanguage:()=>({locale:'en',t:key=>key})};
     if(id.endsWith('/turnstile-widget')) return {TurnstileWidget:()=>null};
     if(id.endsWith('/turnstile')) return {verifyTurnstileToken:()=>{throw Error('No external requests');}};
     if(id.endsWith('/supabase/browser')) return {createClient:()=>{throw Error('No external requests');}};
@@ -41,16 +42,17 @@ assert.equal((await proxy(new NextRequest('https://learning.invalid/teach/apply'
 assert.equal(new URL((await proxy(new NextRequest('https://learning.invalid/sign-up?next=%2Fteach%2Fapply'))).headers.get('location')).pathname,'/teach/apply');
 const {AuthForm}=load('app/components/auth/auth-form.tsx');
 const html=renderToStaticMarkup(React.createElement(AuthForm,{mode:'sign-up',next:'/teach/apply'}));
-assert.match(html,/intent-teach is-selected/);assert.match(html,/auth\.learn/);assert.match(html,/auth\.teach/);
+assert.match(html,/href="\/sign-up\?next=%2Fteach%2Fapply"/);
 assert.match(html,/href="\/sign-in\?next=%2Fteach%2Fapply"/);
 const ordinary=renderToStaticMarkup(React.createElement(AuthForm,{mode:'sign-up',next:'/dashboard'}));
-assert.match(ordinary,/intent-learn is-selected/);
+assert.match(ordinary,/href="\/sign-up\?next=%2F(?:learning%2F)?dashboard"/);
+assert.doesNotMatch(ordinary,/teach%2Fapply/);
 const {ApplicationStatus}=load('app/components/instructor/application-status.tsx');
-for(const [status,expectedHref] of [[null,'/teach/apply'],['pending',null],['rejected',null],['approved','/dashboard/instructor']]){
+for(const [status,expectedHref] of [[null,'/teach/apply'],['pending','/dashboard'],['rejected','/teach/apply'],['approved','/dashboard/instructor']]){
   const application=status===null?null:{approval_status:status};
   const statusHtml=renderToStaticMarkup(React.createElement(ApplicationStatus,{application}));
   assert.equal((statusHtml.match(/<h1\b/g)||[]).length,1,`one heading for ${status??'new'} status`);
   const statusHrefs=[...statusHtml.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
   assert.deepEqual(statusHrefs,expectedHref?[expectedHref]:[],`status-specific action for ${status??'new'} application`);
 }
-console.log('PASS: teaching guests enter Create account; existing users continue without signup; other protected routes still use sign-in; both intent choices visible, Teach preselected, safe next preserved. No external requests.');
+console.log('PASS: teaching guests enter Create account; existing users continue without signup; other protected routes still use sign-in; reapplication and pending actions correct, safe next preserved. No external requests.');

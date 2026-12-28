@@ -80,7 +80,7 @@ shared["@/app/lib/security/request-origin"] = load("app/lib/security/request-ori
 shared["@/app/lib/security/json-body"] = load("app/lib/security/json-body.ts");
 shared["@/app/lib/support/chat-config"] = load("app/lib/support/chat-config.ts");
 shared["@/app/lib/email/admin-submission-runtime"] = {scheduleAdminSubmissionAlerts(){scheduledAlerts++;},async drainAdminSubmissionAlerts(){alertDrains++;return{state:"checked",accepted:0};}};
-shared["@/app/lib/email/email-center"] = load("app/lib/email/email-center.ts");
+shared["@/app/lib/email/email-center"] = load("app/lib/email/email-center.ts", {"./email-rich": load("app/lib/email/email-rich.ts")});
 shared["@/app/lib/email/email-center-authorization"] = load("app/lib/email/email-center-authorization.ts", {"server-only":{}});
 shared["@/app/lib/email/email-center-render"] = { renderEmailCenterMessage: () => "fixture email preview" };
 shared["@/app/lib/email/email-center-runtime"] = { emailCenterSenderAddress: () => undefined, emailCenterRelease: () => ({enabled:false}) };
@@ -118,6 +118,14 @@ shared["@/app/lib/payments/paystack"] = {
   createPaystackTestTransferRecipient: async () => { throw new Error("No transfers allowed"); },
   resolvePaystackTestAccount: async () => { throw new Error("No bank requests allowed"); },
 };
+shared["@/app/lib/payments/currency-quote"] = load("app/lib/payments/currency-quote.ts");
+const forbidFinancialCall = () => { throw new Error("Unexpected financial operation in boundary test"); };
+shared["@/app/lib/payments/usd-reference-rate"] = { getUsdReferenceRate: forbidFinancialCall };
+shared["@/app/lib/payments/test-usd-reconciliation"] = { ownTestUsdOrder: forbidFinancialCall, reconcileTestUsdOrder: forbidFinancialCall };
+shared["@/app/lib/resources/market"] = { resourceEvent: async payload => {
+  assert.deepEqual(Object.keys(payload), ["padding"]);
+  return null;
+} };
 shared["@/app/lib/payments/paystack-config"] = { paystackCallbackForRequest: (_url, callback) => callback };
 shared["@/app/lib/payments/company-reversal-plan"] = {
   planCompanySeatReversal: async () => { throw new Error("Invalid request body must be rejected before reversal planning"); },

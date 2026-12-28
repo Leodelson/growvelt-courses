@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -40,6 +40,7 @@ function loadTurnstile() {
 }
 
 export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWidgetProps) {
+  const [notice, setNotice] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -49,19 +50,26 @@ export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWi
     if (!siteKey || isLocalDevelopment || !containerRef.current) return;
     let cancelled = false;
     onTokenChange(null);
+    function report(token: string | null, message: string) {
+      if (cancelled) return;
+      onTokenChange(token);
+      setNotice(message);
+    }
+    const failed = () => report(null, "Security check unavailable. Check your connection and refresh the page.");
 
     void loadTurnstile().then(() => {
-      if (cancelled || !containerRef.current || !window.turnstile) return;
+      if (cancelled || !containerRef.current) return;
+      if (!window.turnstile) return failed();
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         action,
         theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
         size: window.matchMedia("(max-width: 420px)").matches ? "compact" : "flexible",
-        callback: (token: string) => onTokenChange(token),
-        "expired-callback": () => onTokenChange(null),
-        "error-callback": () => onTokenChange(null),
+        callback: (token: string) => report(token, ""),
+        "expired-callback": () => report(null, "Your security check expired. Please complete it again."),
+        "error-callback": failed,
       });
-    }).catch(() => onTokenChange(null));
+    }).catch(failed);
 
     return () => {
       cancelled = true;
@@ -71,5 +79,5 @@ export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWi
   }, [action, isLocalDevelopment, onTokenChange, resetKey, siteKey]);
 
   if (!siteKey || isLocalDevelopment) return null;
-  return <div className="turnstile-field"><span>Security check</span><div className="turnstile-widget" ref={containerRef} /></div>;
+  return <div className="turnstile-field"><span>Security check</span><div className="turnstile-widget" ref={containerRef} />{notice && <span role="status">{notice}</span>}</div>;
 }

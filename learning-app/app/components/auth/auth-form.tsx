@@ -48,12 +48,15 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
         return;
       }
       await action();
-      setTurnstileToken(null);
-      setTurnstileResetKey((value) => value + 1);
     } catch {
-      setMessage("Authentication is not configured on this environment yet. Please try again later.");
+      setMessage("We couldn't connect to the sign-in service. Please try again.");
       setIsBusy(false);
       pendingRef.current = false;
+    } finally {
+      if (turnstileToken) {
+        setTurnstileToken(null);
+        setTurnstileResetKey((value) => value + 1);
+      }
     }
   }
 
@@ -77,7 +80,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
         const postAuthDestination = getPostAuthDestination();
         const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, growvelt_learning_welcome_email_pending: true, ...(form.get("marketing_opt_in") === "on" ? { growvelt_learning_signup_opt_in: true } : {}) }, emailRedirectTo: learningAuthCallbackUrl(window.location.origin, postAuthDestination) } });
         if (error) {
-          setMessage(friendlyAuthError);
+          setMessage(error.status === 429 ? "Too many attempts. Please wait a moment and try again." : friendlyAuthError);
           setIsBusy(false);
           pendingRef.current = false;
           return;

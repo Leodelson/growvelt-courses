@@ -8,14 +8,14 @@ const source=fs.readFileSync('app/components/auth/learning-google-one-tap.tsx','
 assert.doesNotMatch(source,/chooseIntent|showRoleChoice|updateUser|growvelt_learning_intent|role="dialog"/);
 for(const existing of [false,true]){
   const callbacks=[], routes=[], removed=[], requests=[];
-  const module={exports:{}};
-  const window={sessionStorage:{removeItem:key=>removed.push(key)},google:{accounts:{id:{initialize:options=>callbacks.push(options),prompt(){}}}}};
+  const fixture={exports:{}};
+  const window={location:{origin:"https://www.growvelt.com"},sessionStorage:{removeItem:key=>removed.push(key)},google:{accounts:{id:{initialize:options=>callbacks.push(options),prompt(){}}}}};
   vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{
-    exports:module.exports,window,crypto:globalThis.crypto,TextEncoder,btoa,Uint8Array,AbortSignal,
+    exports:fixture.exports,window,crypto:globalThis.crypto,TextEncoder,btoa,Uint8Array,AbortSignal,
     process:{env:{NEXT_PUBLIC_GOOGLE_CLIENT_ID:'fixture-client'}},fetch:async(...args)=>requests.push(args),
-    require:id=>id==='react'?{useRef:value=>({current:value}),useState:value=>[value,()=>{}],useCallback:fn=>fn}:id==='next/navigation'?{useRouter:()=>({replace:path=>routes.push(path)})}:id==='next/script'?()=>null:id.endsWith('site-urls.mjs')?{learningPath:path=>path}:id.endsWith('/supabase/browser')?{createClient:()=>({auth:{getSession:async()=>({data:{session:existing?{}:null}}),signInWithIdToken:async()=>({data:{user:{user_metadata:{growvelt_learning_intent:'teach'}}},error:null})}})}:id.endsWith('.css')?{}:require(id)
+    require:id=>id==='react'?{useRef:value=>({current:value}),useState:value=>[value,()=>{}],useCallback:fn=>fn}:id==='next/navigation'?{useRouter:()=>({replace:path=>routes.push(path)})}:id==='next/script'?()=>null:id.endsWith('site-urls.mjs')?{learningPath:path=>path,getLearningOrigin:()=>"https://www.growvelt.com"}:id.endsWith('/supabase/browser')?{createClient:()=>({auth:{getSession:async()=>({data:{session:existing?{}:null}}),signInWithIdToken:async()=>({data:{user:{user_metadata:{growvelt_learning_intent:'teach'}}},error:null})}})}:id.endsWith('.css')?{}:require(id)
   });
-  const tree=module.exports.LearningGoogleOneTap();
+  const tree=fixture.exports.LearningGoogleOneTap();
   const script=tree.props.children[0];
   script.props.onReady();
   await Promise.resolve();
