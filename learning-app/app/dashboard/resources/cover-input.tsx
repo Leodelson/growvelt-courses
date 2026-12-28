@@ -56,7 +56,7 @@ export function CoverInput({initial,onCancel}:{initial?:string;onCancel:()=>void
           try{setCover(await thumbnail(file));}catch{setError(true);}finally{setPending(false);}
         }}/>
     </label>
-    <small id="cover-help">Choose a JPG or PNG up to 5 MB. Portrait works best. Leave blank for a Growvelt cover. Your PDF stays unchanged.</small>
+    <small id="cover-help">Recommended size <strong>1,200 × 1,600 px</strong> (portrait, 3:4). JPG or PNG up to 5 MB. Leave blank for a Growvelt cover. Your PDF stays unchanged.</small>
     {pending&&<p role="status">Preparing cover…</p>}
     {error&&<p role="alert">Could not use that image. Try a smaller JPG or PNG, or continue with the current cover.</p>}
     {cover&&<div style={{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap",marginTop:12}}>
