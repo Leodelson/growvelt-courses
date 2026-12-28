@@ -1,0 +1,65 @@
+const resources = {
+  en: {
+    title: "Ebooks and resources",
+    learner: [
+      ["Where can I find ebooks and worksheets?","Browse Ebooks and Resources on Growvelt. Sign in or create an account to continue. In your dashboard, Explore shows published resources and My Resources shows your library."],
+      ["Do I have to buy the PDFs in my course again?","No. Files included in your course stay in the classroom under your course access. Standalone resources have their own listings and prices."],
+      ["How do I get a free or paid PDF?","For a free PDF, open the three-dot menu and choose Add to My Resources. For a paid PDF, check the naira price and follow the Paystack checkout. USD payments are coming soon."],
+      ["How do I download my PDF again?","Open Ebooks and Resources, select My Resources and choose Download PDF from the three-dot menu. Use the same account you used to add or buy it."],
+      ["What if I was charged but the PDF is missing?","Return to Growvelt and refresh My Resources so the payment can be verified. If the PDF is still missing, contact support with the title and payment reference before paying again. Never share a PIN, password or one-time code."],
+      ["How do refunds affect access?","Contact Growvelt support with the resource title and payment reference to request a review. A confirmed refund ends access through that purchase. Withdrawing a listing does not automatically refund buyers."],
+    ],
+    instructor: [
+      ["Who can sell ebooks on Growvelt?","Approved instructors invited to the resource pilot can open My Resources in the Instructor workspace and select New resource. Paid sales also require an active naira payout profile."],
+      ["How do I submit a resource?","Enter a title, description, format and price. Use ₦0 for free or at least ₦100 for paid resources. Save the draft, check that the PDF matches the listing and submit it for review. Upload only material you have the right to distribute, up to 10 MB."],
+      ["Why does my PDF say Quarantined?","The file is waiting for a security check. This status alone does not mean it contains a virus. After a clean scan, an independent admin reviews the PDF. Once approved, use Publish to marketplace to make it visible in Explore."],
+      ["What happens if I withdraw an ebook?","In the Instructor workspace, open My Resources and choose Withdraw from the published item’s three-dot menu. It disappears from public listings and new sales stop. Existing buyers keep access unless the purchase is refunded or access is blocked for safety. Withdrawal does not delete the file."],
+      ["How are earnings and payouts calculated?","The standard split on a verified resource sale is 75% for the instructor and 25% for Growvelt. For a ₦500 sale, that is ₦375 and ₦125 respectively. The standard 14-day hold applies before payout eligibility. Payout is not automatic on day 14. Refunds reverse both shares."],
+    ],
+  },
+  fr: {
+    title: "Livres numériques et ressources",
+    learner: [
+      ["Où trouver les livres numériques et les fiches ?","Parcourez le catalogue de ressources de Growvelt. Connectez-vous ou créez un compte pour continuer. Dans le tableau de bord, Explore affiche les publications et My Resources regroupe vos fichiers."],
+      ["Dois-je racheter les PDF inclus dans mon cours ?","Non. Les fichiers du cours restent accessibles dans la salle de classe selon vos droits d’accès. Les ressources vendues séparément ont leur propre fiche et leur propre prix."],
+      ["Comment obtenir un PDF gratuit ou payant ?","Pour un PDF gratuit, ouvrez le menu à trois points et choisissez Add to My Resources. Pour un PDF payant, vérifiez le prix en nairas et payez via Paystack. Le paiement en dollars américains sera proposé prochainement."],
+      ["Comment télécharger à nouveau mon PDF ?","Dans Ebooks and Resources, ouvrez My Resources et choisissez Download PDF dans le menu à trois points. Utilisez le compte qui a servi à ajouter ou à acheter le fichier."],
+      ["Mon compte a été débité, mais le PDF est introuvable. Que faire ?","Revenez sur Growvelt et actualisez My Resources pour vérifier le paiement. Si le PDF manque toujours, contactez l’assistance avec le titre et la référence du paiement avant de payer à nouveau. Ne communiquez jamais vos codes ni votre mot de passe."],
+      ["Que devient mon accès en cas de remboursement ?","Demandez un examen à l’assistance en précisant le titre et la référence du paiement. Un remboursement confirmé met fin à l’accès lié à cet achat. Le retrait du catalogue ne déclenche aucun remboursement automatique."],
+    ],
+    instructor: [
+      ["Qui peut vendre des livres numériques sur Growvelt ?","Les formateurs agréés invités au programme pilote peuvent choisir My Resources puis New resource dans leur espace formateur. Un profil de versement actif en nairas est également nécessaire pour les ventes payantes."],
+      ["Comment soumettre une ressource ?","Indiquez le titre, la description, le format et le prix. Saisissez 0 ₦ pour une ressource gratuite ou au moins 100 ₦ pour une vente. Enregistrez le brouillon, vérifiez que le PDF correspond à la fiche et soumettez-le. Limite de 10 Mo. Vous devez détenir les droits de diffusion."],
+      ["Pourquoi mon PDF est-il en quarantaine ?","Le fichier attend un contrôle de sécurité. Ce statut seul ne signifie pas qu’un virus a été détecté. Après une analyse sans alerte, un administrateur indépendant examine le PDF. Après approbation, choisissez Publish to marketplace pour le rendre visible dans Explore."],
+      ["Que se passe-t-il si je retire un livre numérique ?","Dans My Resources de l’espace formateur, ouvrez le menu à trois points et choisissez Withdraw. La fiche disparaît du catalogue et les ventes cessent. Les acheteurs conservent leur accès sauf en cas de remboursement ou de blocage de sécurité. Le retrait ne supprime pas le fichier."],
+      ["Comment sont calculés les revenus et les versements ?","Le partage habituel d’une vente vérifiée est de 75 % pour le formateur et 25 % pour Growvelt. Sur 500 ₦, cela représente respectivement 375 ₦ et 125 ₦. Le délai habituel de 14 jours précède l’admissibilité au versement, sans paiement automatique à cette date. Un remboursement annule les deux parts."],
+    ],
+  },
+  es: {
+    title: "Libros electrónicos y recursos",
+    learner: [
+      ["¿Dónde encuentro libros electrónicos y hojas de trabajo?","Explora el catálogo de recursos de Growvelt. Inicia sesión o crea una cuenta para continuar. En tu panel, Explore muestra los recursos publicados y My Resources reúne tu biblioteca."],
+      ["¿Tengo que volver a comprar los PDF incluidos en mi curso?","No. Los archivos incluidos siguen disponibles en el aula según tu acceso al curso. Los recursos independientes tienen su propia ficha y precio."],
+      ["¿Cómo obtengo un PDF gratuito o de pago?","Para un PDF gratuito, abre el menú de tres puntos y elige Add to My Resources. Para uno de pago, comprueba el precio en nairas y paga mediante Paystack. Los pagos en dólares estadounidenses estarán disponibles próximamente."],
+      ["¿Cómo vuelvo a descargar mi PDF?","En Ebooks and Resources, abre My Resources y elige Download PDF en el menú de tres puntos. Usa la cuenta con la que añadiste o compraste el archivo."],
+      ["¿Qué hago si me cobraron pero no aparece el PDF?","Vuelve a Growvelt y actualiza My Resources para verificar el pago. Si el PDF sigue sin aparecer, contacta con soporte e indica el título y la referencia del pago antes de volver a pagar. Nunca compartas tu PIN, contraseña ni códigos de un solo uso."],
+      ["¿Cómo afecta un reembolso a mi acceso?","Solicita una revisión a soporte indicando el título y la referencia del pago. Un reembolso confirmado cancela el acceso asociado a esa compra. Retirar el producto del catálogo no genera un reembolso automático."],
+    ],
+    instructor: [
+      ["¿Quién puede vender libros electrónicos en Growvelt?","Los instructores aprobados e invitados al programa piloto pueden abrir My Resources en su espacio de instructor y elegir New resource. Para vender también necesitan un perfil de cobro activo en nairas."],
+      ["¿Cómo envío un recurso?","Indica el título, la descripción, el formato y el precio. Introduce ₦0 si es gratuito o al menos ₦100 si es de pago. Guarda el borrador, verifica que el PDF coincida con la ficha y envíalo a revisión. El archivo no debe superar los 10 MB y debes tener los derechos de distribución."],
+      ["¿Por qué mi PDF está en cuarentena?","El archivo espera una comprobación de seguridad. Este estado por sí solo no indica que tenga un virus. Tras un análisis sin alertas, un administrador independiente revisa el PDF. Cuando se apruebe, elige Publish to marketplace para que aparezca en Explore."],
+      ["¿Qué ocurre si retiro un libro electrónico?","En My Resources de tu espacio de instructor, abre el menú de tres puntos del recurso publicado y elige Withdraw. Desaparece del catálogo y se detienen las ventas. Los compradores conservan el acceso salvo reembolso o bloqueo de seguridad. Retirar el recurso no borra el archivo."],
+      ["¿Cómo se calculan las ganancias y los pagos?","El reparto habitual de una venta verificada es del 75 % para el instructor y del 25 % para Growvelt. De ₦500 corresponden ₦375 y ₦125, respectivamente. El periodo habitual de retención es de 14 días antes de poder recibir el pago. El pago no se realiza automáticamente ese día. Un reembolso revierte ambas partes."],
+    ],
+  },
+} as const;
+
+export function resourceTopic(locale: keyof typeof resources) {
+  const group = resources[locale];
+  return [group.title, [...group.learner, ...group.instructor]] as const;
+}
+
+export function instructorResourceFaqs(locale: keyof typeof resources) {
+  return resources[locale].instructor.map(([title, copy]) => ({ title, copy }));
+}

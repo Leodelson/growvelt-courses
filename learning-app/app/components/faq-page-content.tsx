@@ -6,6 +6,8 @@ import { ArrowUpRight, BookOpen, BriefcaseBusiness, LifeBuoy, MessageCircle, Sea
 import { useLanguage } from "@/app/components/language-provider";
 import styles from "./faq-page-content.module.css";
 
+import { resourceTopic } from "../lib/resource-faqs";
+
 const additionalLearningGroups = [
   ["Accounts and access", [
     ["Why should I create a Growvelt account?", "An account lets you enroll in courses, save courses, track lesson progress, access eligible certificates, manage preferences, and use approved teaching or company features."],
@@ -304,9 +306,9 @@ const liveSessionAnswers = [
 
 const localizedContent = {
   ...content,
-  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0], currencyAnswers[0], liveSessionAnswers[0]] },
-  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1], currencyAnswers[1], liveSessionAnswers[1]] },
-  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2], currencyAnswers[2], liveSessionAnswers[2]] },
+  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0], currencyAnswers[0], liveSessionAnswers[0], resourceTopic("en")] },
+  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1], currencyAnswers[1], liveSessionAnswers[1], resourceTopic("fr")] },
+  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2], currencyAnswers[2], liveSessionAnswers[2], resourceTopic("es")] },
 };
 
 const discoveryCopy = {
