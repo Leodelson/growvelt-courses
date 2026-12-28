@@ -43,6 +43,15 @@ export function createFullTrafficDeploymentArgs(workerName, versionId) {
   ];
 }
 
+// Permit only the initial resource configuration on the verified pre-launch version.
+export function isResourceBootstrap(diff, candidate) {
+  return diff.activeVersionId === "be1b14a8-1c78-45c4-a161-e651ec4953a8" &&
+    diff.added.length === 3 &&
+    [["RESOURCE_MARKET_MODE", "live"], ["RESOURCE_PUBLIC_CATALOG", "enabled"], ["RESOURCE_NGN_SALES", "enabled"]]
+      .every(([name, value]) => diff.added.includes(name) &&
+        candidate.get(name)?.type === "plain_text" && candidate.get(name).text === value);
+}
+
 // One-time migration from the pre-chat Learning deployment only.
 export function isLearningChatBootstrap(diff, candidate) {
   return diff.activeVersionId.startsWith("631406af-") &&

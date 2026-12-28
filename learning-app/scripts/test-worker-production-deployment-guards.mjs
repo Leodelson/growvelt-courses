@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   createFullTrafficDeploymentArgs,
   isLearningChatBootstrap,
+  isResourceBootstrap,
   findVersionTraffic,
   isSingleVersionAtFullTraffic,
 } from "./worker-production-deployment-guards.mjs";
@@ -52,4 +53,13 @@ assert.equal(isLearningChatBootstrap({...diff, activeVersionId}, candidate), fal
 assert.equal(isLearningChatBootstrap({...diff, added: [chat, shared, "OTHER"]}, candidate), false);
 assert.equal(isLearningChatBootstrap(diff, new Map(candidate).set(shared, {type: "plain_text", text: "true"})), false);
 assert.equal(isLearningChatBootstrap(diff, new Map(candidate).set(chat, {type: "secret_text", text: "true"})), false);
+const launch = { activeVersionId: "be1b14a8-1c78-45c4-a161-e651ec4953a8", added: ["RESOURCE_MARKET_MODE","RESOURCE_PUBLIC_CATALOG","RESOURCE_NGN_SALES"] };
+const flags = new Map(launch.added.map((name,i)=>[name,{type:"plain_text",text:i===0?"live":"enabled"}]));
+assert.equal(isResourceBootstrap(launch, flags), true);
+assert.equal(isResourceBootstrap({...launch,activeVersionId}, flags), false);
+assert.equal(isResourceBootstrap({...launch,added:[...launch.added,"OTHER"]}, flags), false);
+for (const name of launch.added) {
+  assert.equal(isResourceBootstrap(launch,new Map(flags).set(name,{type:"plain_text",text:"other"})), false);
+  assert.equal(isResourceBootstrap(launch,new Map(flags).set(name,{...flags.get(name),type:"secret_text"})), false);
+}
 process.stdout.write("Learning production deployment guards passed.\n");
