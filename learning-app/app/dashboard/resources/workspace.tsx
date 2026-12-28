@@ -6,6 +6,7 @@ import { EmptyState } from "@/app/components/ui/empty-state";
 import { DashboardSpotlightArt } from "@/app/components/learning/dashboard-spotlight-art";
 import { useLanguage } from "@/app/components/language-provider";
 import home from "@/app/components/learning/dashboard-home.module.css";
+import { ResourceCover } from "@/app/resources/resource-cover";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
@@ -82,7 +83,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       if(result.downloaded){setNotice("Download started.");return;}
       setEdit(undefined);
       if(action==="verify"||action==="claim"){setTab("My Resources");setSearch("");}
-      setNotice(result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.");
+      const message=result.published?"Approved and published.":action==="reject"?"Submission rejected.":result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.";
+      setNotice(message+(result.notified===false?" Email delivery was not confirmed. Do not repeat the action.":""));
     }catch(error){setNotice(error instanceof Error?error.message:"Request failed.");}
     finally{
       try{setData(await send("list"));}catch{setData(undefined);setNotice("Refresh to check your current access.");}
@@ -135,7 +137,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         <button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button>
       </form>}
       {edit===undefined&&!results.length&&<EmptyState titleId="resource-empty" icon="courses" title={empty[0]} description={empty[1]}/>}
-      <div className={styles.cards}>{edit===undefined&&results.map(x=>{
+      <div className={styles.cards+" "+styles.library}>{edit===undefined&&results.map(x=>{
         const identity={id:x.id,revision:x.revision};
         const button=(op:string,label:string)=><button onClick={()=>run(op,identity)}>{label}</button>;
         const learner=!studio&&!review&&tab!=="Published";
@@ -147,10 +149,10 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
           x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
           x.status==="Published"?<button onClick={()=>run("withdraw",identity)}><EyeOff size={16}/>Withdraw</button>:
           x.status==="Approved"&&(!x.naira||data.checkout)?<button onClick={()=>run("publish",identity)}><Send size={16}/>{data.publicCatalog?"Publish to marketplace":"Publish to private group"}</button>:null
-        ):review&&data.active?<><button onClick={()=>run("approve",identity)}><Check size={16}/>Approve</button>
+        ):review&&data.active?<><button onClick={()=>run("approve",identity)}><Check size={16}/>{data.publicCatalog?"Approve & publish":"Approve"}</button>
           <button onClick={()=>run("reject",identity)}><X size={16}/>Reject</button></>:
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
-        return <article key={x.id}><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
+        return <article key={x.id}><ResourceCover title={x.title} kind={x.kind}/><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
           {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
           <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
           {studio&&x.status==="Quarantined"&&<p>Waiting for a security scan. Your PDF stays private until it passes scanning, review and publication.</p>}
@@ -162,10 +164,10 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
               void run("submit",{...identity,consent:data.market?"market-v1":"pilot-v1"},file);
             }}>
               <label>PDF up to 10 MB<input type="file" name="pdf" required accept=".pdf,application/pdf"/></label>
-              <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files. {data.market==="live"?"I authorize public distribution after review and publication. Growvelt receives 25% of each sale and I receive 75% before refunds.":""}</label>
+              <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files. {data.market==="live"?"I authorize automatic publication on approval. Growvelt receives 25% of each sale and I receive 75% before refunds.":""}</label>
               <button>Submit for review</button>
             </form></>}
-          {review&&data.active&&button("review_file","Inspect scanned PDF")}
+          {review&&data.active&&<>{data.publicCatalog&&<p>Check the title, PDF and price. Approval publishes this resource immediately.</p>}{button("review_file","Inspect scanned PDF")}</>}
           {learner&&<>
             {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Receipt · {x.receipt}</p>}</>:
              x.pending?<><button disabled={!data.checkout&&!data.market} onClick={()=>run("verify",{id:x.pending})}>Verify payment</button>

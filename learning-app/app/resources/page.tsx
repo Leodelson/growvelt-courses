@@ -7,6 +7,7 @@ import { resourceMarket } from "@/app/lib/resources/access";
 import { publicPageMetadata } from "@/app/lib/seo";
 import styles from "@/app/components/public/public-experience.module.css";
 import css from "./resources.module.css";
+import { ResourceCover } from "./resource-cover";
 
 export const dynamic = "force-dynamic";
 export const metadata = publicPageMetadata({
@@ -40,6 +41,7 @@ export default async function Resources() {
           const next = "/dashboard/resources?resource=" + encodeURIComponent(item.id);
           return <Link key={item.id} className={css.card} prefetch={false}
             href={signedIn ? next : "/sign-up?next=" + encodeURIComponent(next)}>
+            <ResourceCover title={item.title} kind={item.kind}/>
             <span className={styles.eyebrow}>{item.kind} · PDF</span>
             <h2>{item.title}</h2><p>{item.summary}</p>
             <strong>{item.naira ? "₦"+item.naira.toLocaleString("en-NG") : "Free"}</strong>

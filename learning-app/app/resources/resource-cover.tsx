@@ -1,0 +1,17 @@
+import { BookOpen, FileText, LayoutTemplate, NotebookPen, ScrollText } from "lucide-react";
+import styles from "./resources.module.css";
+
+const formats = {
+  Ebook: BookOpen, Worksheet: NotebookPen, Template: LayoutTemplate, Guide: ScrollText,
+};
+export function ResourceCover({title,kind}:{title:string;kind:string}) {
+  const Icon=Object.hasOwn(formats,kind)?formats[kind as keyof typeof formats]:FileText;
+  const tone=Array.from(title).reduce((n,c)=>n+c.charCodeAt(0),0)%5;
+  return <div className={styles.cover} data-tone={tone} aria-hidden="true">
+    <div className={styles.book}>
+      <Icon size={21} strokeWidth={1.6}/>
+      <div>{title}</div>
+      <footer>{kind}</footer>
+    </div>
+  </div>;
+}
