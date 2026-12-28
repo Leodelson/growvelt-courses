@@ -25,3 +25,10 @@
 .card h2,.card p,.card span { margin:0; }
 .card p { color:var(--muted); line-height:1.6; }
 .card > span:last-child { color:var(--purple); font-weight:700; }
+.detail { overflow-wrap:anywhere; }
+.detail .cover { min-height:260px; }
+.detail :global(.published-course-description) { white-space:pre-line; }
+.detail :global(.published-course-aside) { gap:14px; }
+.detail :global(.published-course-aside) > * { min-width:0; white-space:normal; }
+.detail :global(.published-course-aside) button { width:100%; }
+@media(max-width:620px) { .detail .cover { min-height:210px; } }

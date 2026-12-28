@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
+import Link from "next/link";
+import { ResourceDetail, viewLabel, type Resource } from "@/app/resources/resource-detail";
 import styles from "./workspace.module.css";
 import dashboard from "@/app/components/learning/workspace.module.css";
 import { EmptyState } from "@/app/components/ui/empty-state";
@@ -10,10 +12,10 @@ import { CoverInput } from "./cover-input";
 import { ResourceCover } from "@/app/resources/resource-cover";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
-import { ResourcePrice, type Feedback } from "@/app/resources/resource-price";
-import { Ban, Plus, Star, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
+import { ResourcePrice } from "@/app/resources/resource-price";
+import { Ban, Plus, Star, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
 
-type Item=Feedback & {cover?:string;id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
+type Item=Resource & {status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
 type Sale={id:string;title:string;state:string;earning:number;price:number;payout:string;transfer?:string;recipient?:string;transaction_id?:string;release:string;charged:number};
 type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
@@ -37,7 +39,7 @@ async function send(action:string,fields:Record<string,unknown>={},file?:File){
   return result;
 }
 
-export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Review"}){
+export default function ResourceWorkspace({view,detailId}:{detailId?:string;view?:"Explore"|"Studio"|"Review"}){
   const [data,setData]=useState<Listing>();
   const [tab,setTab]=useState<string>(view??"Explore");
   const {locale}=useLanguage();
@@ -57,7 +59,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       }
       const ref=params.get("reference")||params.get("trxref");
       const pending=value.catalogue.filter(x=>x.pending);
-      const order=ref?pending.find(x=>"GRES-"+x.pending?.replaceAll("-","").toUpperCase()===ref||"GR-"+x.pending===ref):pending.length===1?pending[0]:undefined;
+      const order=ref?pending.find(x=>"GRES-"+x.pending?.replaceAll("-","").toUpperCase()===ref||"GR-"+x.pending===ref):detailId?undefined:pending.length===1?pending[0]:undefined;
       if((!view||view==="Explore")&&(value.checkout||value.market)&&order){
         try{
           await send("verify",{id:order.pending});
@@ -75,7 +77,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       }
     }).catch(()=>{if(active)setNotice("Unable to load resources. Check your access or refresh.");});
     return ()=>{active=false;};
-  },[view]);
+  },[view,detailId]);
   async function run(action:string,fields:Record<string,unknown>={},file?:File){
     if(busy)return;
     setBusy(true);setNotice("");
@@ -85,9 +87,9 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       if(result.downloaded){setNotice("Download started.");return;}
       setEdit(undefined);
       if(action==="verify"||action==="claim"){setTab("My Resources");setSearch("");}
-      const message=action==="rate"?"Rating saved.":action==="like"?(fields.liked?"Liked.":"Like removed."):result.published?"Approved and published.":action==="reject"?"Submission rejected.":result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.";
+      const message=action==="claim"?"Added to My Resources.":action==="rate"?"Rating saved.":action==="like"?(fields.liked?"Liked.":"Like removed."):result.published?"Approved and published.":action==="reject"?"Submission rejected.":result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.";
       setNotice(message+(result.notified===false?" Email delivery was not confirmed. Do not repeat the action.":""));
-    }catch(error){setNotice(error instanceof Error?error.message:"Request failed.");}
+    }catch(error){setNotice(action==="verify"?"Payment not confirmed. If you were charged, contact support before trying again.":error instanceof Error?error.message:"Request failed.");}
     finally{
       try{setData(await send("list"));}catch{setData(undefined);setNotice("Refresh to check your current access.");}
       setBusy(false);
@@ -102,6 +104,27 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     data.catalogue.filter(x=>tab==="Explore"?x.published||x.pending:tab==="Published"?x.published:x.owned)):[];
   const results=list.filter(x=>[x.title,x.kind,x.summary].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   if(!data&&!notice)return <ResourceLoading/>;
+  if(detailId){
+    const item=data?.catalogue.find(x=>x.id===detailId&&(x.published||x.owned||x.pending||x.paymentState));
+    if(!item)return <section className={styles.shell}>
+      <Link href="/dashboard/resources">← Back to Ebooks & Resources</Link>
+      <p role="status">{notice||"This resource is no longer available."}</p>
+    </section>;
+    const action=(op:string,label:string,id=item.id)=><button type="button" disabled={busy}
+      className="button button-primary" onClick={()=>run(op,{id})}>{busy?"Please wait…":label}</button>;
+    return <ResourceDetail item={item} back="/dashboard/resources">
+      {notice&&<p role="status">{notice}</p>}
+      {item.paymentState?<p>{item.paymentState}</p>:item.owned?<>{action("download","Download PDF")}
+        {item.receipt&&<p>Receipt · {item.receipt}</p>}</>:item.mine?<p>This is your resource.</p>:
+        item.pending?<>
+          {data?.active&&item.published&&data.checkout&&action(data.market?"start":"resume","Resume checkout",data.market?item.id:item.pending)}
+          {!item.published&&<p>This resource is no longer for sale.</p>}
+          {(data?.checkout||data?.market)&&action("verify","Verify payment",item.pending)}
+        </>:!data?.active?<p>Resource access is temporarily paused.</p>:
+          !item.naira?action("claim","Add to My Resources"):
+          data.checkout?action("start",data.market==="live"?"Buy for "+amount(item.naira):"Test checkout"):<p>Checkout unavailable</p>}
+    </ResourceDetail>;
+  }
   const empty=search.trim()?["No matching resources","Try a different title, format or keyword."]:
     studio?["Create your first resource","Start with a worksheet, guide or ebook. You can save a draft before uploading a PDF."]:
     review?["No resources awaiting review","Submissions appear here after they pass the file checks."]:
@@ -145,10 +168,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         const identity={id:x.id,revision:x.revision};
         const button=(op:string,label:string)=><button onClick={()=>run(op,identity)}>{label}</button>;
         const learner=!studio&&!review&&tab!=="Published";
-        const libraryAction=!learner||x.paymentState?null:x.owned?
-          <button onClick={()=>run("download",identity)}><Download size={16}/>Download PDF</button>:
-          data.active&&!x.mine&&!x.pending&&!x.naira?
-          <button onClick={()=>run("claim",identity)}><BookPlus size={16}/>Add to My Resources</button>:null;
+        const libraryAction=learner&&x.owned&&!x.paymentState?
+          <button onClick={()=>run("download",identity)}><Download size={16}/>Download PDF</button>:null;
         const actions=studio&&data.active?(
           x.status==="Rejected"&&data.publicCatalog?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit rejected resource</button>:
           x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
@@ -159,7 +180,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
         return <article key={x.id}><ResourceCover cover={x.cover} title={x.title} kind={x.kind}/><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
           {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
-          <p>{x.summary}</p>
+          {learner?<p>By {x.instructorName || "Growvelt instructor"}</p>:<p>{x.summary}</p>}
           <ResourcePrice price={amount(x.naira)} item={x} show={!!data.publicCatalog&&(x.published||x.status==="Published")}
             onLike={learner&&data.active&&x.owned&&!x.mine&&x.published&&!x.paymentState?()=>run("like",{id:x.id,liked:!x.liked}):undefined}/>
           {learner&&data.active&&data.publicCatalog&&x.owned&&!x.mine&&x.published&&!x.paymentState&&
@@ -183,12 +204,9 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
               <button>Submit for review</button>
             </form></>}
           {review&&data.active&&<>{data.publicCatalog&&<p>Check the cover, title, PDF and price. Approval publishes this resource immediately.</p>}{button("review_file","Inspect scanned PDF")}</>}
-          {learner&&<>
-            {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Receipt · {x.receipt}</p>}</>:
-             x.pending?<><button disabled={!data.checkout&&!data.market} onClick={()=>run("verify",{id:x.pending})}>Verify payment</button>
-             {data.active&&x.published&&data.checkout&&<button onClick={()=>run(data.market?"start":"resume",{id:data.market?x.id:x.pending})}>Resume checkout</button>}</>:
-             !data.active||x.mine||!x.naira?null:data.checkout?button("start",data.market==="live"?"Buy for "+amount(x.naira):"Test checkout"):<p>Checkout unavailable</p>}
-          </>}
+          {learner&&<Link className="button button-primary" prefetch={false} href={"/dashboard/resources/"+x.id}>
+            {viewLabel(x.kind)} <span aria-hidden="true">→</span>
+          </Link>}
         </article>;
       })}</div>
       {edit===undefined&&(view==="Studio"||view==="Review")&&!!data.sales?.length&&<details className={styles.sales}>

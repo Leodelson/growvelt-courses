@@ -97,6 +97,11 @@ export async function POST(request:Request){
     if(typeof action!=="string"||(!trial&&!actions.has(action)))return respond({},400);
     if((action==="like"||action==="rate")&&(domain!=="live"||!storefront))return respond({},403);
     if(action==="list"){
+      if(domain==="live"&&storefront){
+        const {data,error}=await admin.rpc("resource_catalogue_with_authors",{principal:user.id});
+        if(error||!data)throw Error("Listing unavailable");
+        return respond({...data,checkout:Boolean(selling&&data.checkout)});
+      }
       const data=await call("list");
       return respond({...data,checkout:Boolean(selling&&data.checkout)});
     }

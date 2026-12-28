@@ -14,5 +14,6 @@ export default async function ResourceManagementPage({params}:{params:Promise<{v
   const {view}=await params;
   if(view==="studio" && await isApprovedInstructor()) return <ResourceWorkspace view="Studio"/>;
   if(view==="review" && await isLearningAdmin()) return <ResourceWorkspace view="Review"/>;
+  if(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(view))return <ResourceWorkspace key={view} view="Explore" detailId={view}/>;
   notFound();
 }
