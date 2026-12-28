@@ -48,7 +48,6 @@ export default async function Resources() {
         })}</div> : <p className={css.card}>{items ? "No resources are available yet. Check back soon." : "Resources are temporarily unavailable. Please try again shortly."}</p>}
         <div className={styles.heroActions}>
           <Link className={styles.primary} href={signedIn ? "/dashboard/resources" : "/sign-in?next=%2Fdashboard%2Fresources"}>{signedIn ? "My resources" : "Sign in"}</Link>
-          <Link className={styles.quiet} href="/teach">Teach on Growvelt →</Link>
         </div>
       </section>
     </main><FooterWrapper/>
