@@ -188,7 +188,6 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
              x.pending?<><button disabled={!data.checkout&&!data.market} onClick={()=>run("verify",{id:x.pending})}>Verify payment</button>
              {data.active&&x.published&&data.checkout&&<button onClick={()=>run(data.market?"start":"resume",{id:data.market?x.id:x.pending})}>Resume checkout</button>}</>:
              !data.active||x.mine||!x.naira?null:data.checkout?button("start",data.market==="live"?"Buy for "+amount(x.naira):"Test checkout"):<p>Checkout unavailable</p>}
-            {!x.owned&&x.naira>0&&data.checkout&&<p>Paystack may add a processing fee. Review the total before confirming.</p>}
           </>}
         </article>;
       })}</div>

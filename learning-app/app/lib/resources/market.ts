@@ -22,10 +22,12 @@ async function provider(domain:Domain,path:string,body?:Fields){
   if(!key?.startsWith("sk_"+domain+"_"))throw Error("Checkout disabled");
   const res=await fetch("https://api.paystack.co/"+path,{
     method:body?"POST":"GET",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
-    body:body?JSON.stringify(body):undefined,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000)
+    body:body?JSON.stringify(body):undefined,redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(12000)
   });
+  // Workers supports manual redirects. Never forward the provider credentials.
+  if(!res.ok)throw Error("Provider unavailable");
   const result=await res.json();
-  if(!res.ok||result?.status!==true||!result.data)throw Error("Provider unavailable");
+  if(result?.status!==true||!result.data)throw Error("Provider unavailable");
   return object(result.data);
 }
 
