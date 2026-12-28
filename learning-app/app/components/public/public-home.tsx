@@ -29,6 +29,11 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
     es: ["¿Tienes dudas sobre una lección?", "Una vez inscrito, habla en privado con tu instructor en las preguntas del curso. Cuando organice una sesión grupal en vivo, podrás unirte por vídeo, hacer más preguntas y recibir comentarios sobre tu trabajo.", "Crear una cuenta"],
   }[locale];
   const copy = publicExperienceCopy[locale];
+  const books = {
+    en: ["Ebooks and resources","Turn your expertise into an ebook","Approved instructors in our pilot can sell original PDF guides, ebooks and worksheets on Growvelt. Find a resource for your next project or learn how to become an instructor.","Browse resources","Become an instructor"],
+    fr: ["Livres numériques et ressources","Partagez votre expertise dans un livre numérique","Les formateurs agréés du programme pilote peuvent vendre leurs guides, livres et fiches PDF sur Growvelt.","Voir les ressources","Devenir formateur"],
+    es: ["Libros y recursos","Convierte tu experiencia en un libro digital","Los instructores aprobados del programa piloto pueden vender guías, libros y hojas de trabajo en PDF en Growvelt.","Explorar recursos","Ser instructor"],
+  }[locale];
   const home = copy.home;
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ before: false, after: false });
@@ -105,6 +110,21 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className={`${styles.wrap} ${styles.hero}`} aria-labelledby="books-title">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.eyebrow}><BookOpen aria-hidden="true" size={18}/>{books[0]}</p>
+            <h2 id="books-title">{books[1]}</h2>
+            <p className={styles.lede}>{books[2]}</p>
+            <div className={styles.heroActions}>
+              <Link className={styles.primary} href="/resources" prefetch={false}>{books[3]}</Link>
+              <Link className={styles.quiet} href="/teach">{books[4]}<ArrowUpRight aria-hidden="true" size={18}/></Link>
+            </div>
+          </div>
+        </div>
+        <Image src="/images/resource-author.webp" width={1080} height={720} alt="" unoptimized style={{width:"100%",height:"auto",borderRadius:24}}/>
       </section>
 
       {courses.length > 0 && <section className={`${styles.wrap} ${styles.section} ${styles.courseShelf}`} aria-labelledby="home-courses-title">

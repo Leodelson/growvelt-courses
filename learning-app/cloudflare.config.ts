@@ -70,6 +70,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       ...productionTextBindings,
+      RESOURCE_MARKET_MODE: bindings.text(process.env.RESOURCE_MARKET_MODE ?? "live"),
+      RESOURCE_PUBLIC_CATALOG: bindings.text(process.env.RESOURCE_PUBLIC_CATALOG ?? "enabled"),
+      RESOURCE_NGN_SALES: bindings.text(process.env.RESOURCE_NGN_SALES ?? "enabled"),
       LEARNING_HELP_CHAT_ENABLED: bindings.text(process.env.LEARNING_HELP_CHAT_ENABLED ?? "true"),
       LEARNING_SHARED_SUPPORT_ENABLED: bindings.text("false"),
       LEARNING_FORWARDING_TOKEN: bindings.secret(),

@@ -288,6 +288,11 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ code: "invalid_payload" }, { status: 400 });
   }
+  if (rawBody.includes("GRES-")||rawBody.includes("gres-")) {
+    const {resourceEvent}=await import("@/app/lib/resources/market");
+    const resource=await resourceEvent(payload,config.mode);
+    if(resource)return resource;
+  }
   if (config.mode === "test" && process.env.PAYMENTS_TEST_USD_CHECKOUT === "true"
     && process.env.PAYMENTS_TEST_USD_PREVIEW === "true") {
     const event = payload as { event?: unknown; data?: { currency?: unknown; reference?: unknown } } | null;

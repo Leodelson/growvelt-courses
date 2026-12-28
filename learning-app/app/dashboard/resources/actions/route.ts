@@ -2,7 +2,7 @@ import { createClient } from "@/app/lib/supabase/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { readBoundedJsonObject, JsonBodyError } from "@/app/lib/security/json-body";
-import { resourceAccess } from "@/app/lib/resources/access";
+import { resourceAccess,resourceMarket } from "@/app/lib/resources/access";
 
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 const actions=new Set(["list","save","approve","reject","block","publish","withdraw","claim","review_file","download"]);
@@ -36,20 +36,24 @@ export async function POST(request:Request){
     const {data:{user},error}=await (await createClient()).auth.getUser();
     if(error||!user?.email_confirmed_at||!resourceAccess(user.id))return respond({},403);
     const admin=createAdminClient();
+    const {domain,storefront,selling}=resourceMarket();
     async function call(operation:string,payload:Record<string,unknown>={}){
-      const result=await admin.rpc("learning_resource_private",{principal:user!.id,operation,payload});
+      const params={principal:user!.id,operation,payload};
+      const result=domain?await admin.rpc("resource_market",{...params,domain,storefront}):
+        await admin.rpc("learning_resource_private",params);
       if(result.error||!result.data)throw Error("Denied");
       return result.data;
     }
     if(request.headers.get("content-type")==="application/pdf"){
-      if(request.headers.get("x-resource-rights")!=="pilot-v1")return respond({},400);
+      const consent=request.headers.get("x-resource-rights");
+      if(consent!==(domain?"market-v1":"pilot-v1"))return respond({},400);
       const bytes=await pdf(request);
       const digest=await sha256(bytes);
       const {key}=await call("submit",{id:request.headers.get("x-resource-id"),revision:request.headers.get("x-resource-revision"),
-        rights:true,bytes:bytes.length,digest});
+        rights:true,consent,bytes:bytes.length,digest});
       const upload=await admin.storage.from(bucket).upload(key,bytes,{contentType:"application/pdf",upsert:false,cacheControl:"0"});
       if(upload.error)return respond({message:"Check the upload status. If incomplete, retry with the same PDF."},409);
-      if(digest==="cdc4c4dc3bf6cf3cc88bf25c2dcbc3afc7e6b01dac470d402d19345062cf4ad2"){
+      if(!domain&&digest==="cdc4c4dc3bf6cf3cc88bf25c2dcbc3afc7e6b01dac470d402d19345062cf4ad2"){
         await call("sample_receipt",{id:request.headers.get("x-resource-id")});
         return respond({ok:true,sample:true});
       }
@@ -58,6 +62,22 @@ export async function POST(request:Request){
     const {action,id,...fields}=await readBoundedJsonObject(request,8192);
     const trial=action==="trial-status"||action==="trial-download"||action==="trial-reverse";
     let trialFile;
+    if(domain&&trial)return respond({},403);
+    if(domain&&typeof action==="string"&&["start","verify","reserve","hold","reconcile"].includes(action)){
+      if(typeof id!=="string"||!id||(action==="start"&&!selling))return respond({},403);
+      const order=await call(action,{id});
+      if(action==="reserve"||action==="hold")return respond({ok:true});
+      const market=await import("@/app/lib/resources/market");
+      // The public Cloudflare forwarder uses an internal Worker URL. Origin
+      // has already passed the same-origin/production forwarder check above.
+      if(action==="start")return respond(await market.openOrder(domain,order,origin));
+      if(action==="verify"){
+        const result=await market.confirmOrder(domain,order.id);
+        return result.state==="paid"?respond({ok:true}):respond({message:"Payment under review. Please contact support."},409);
+      }
+      if(fields.refund)return respond(await market.checkRefund(domain,order.id,fields.refund));
+      return respond(await market.checkTransfer(domain,order.id,order.transfer));
+    }
     if(trial){
       const receipt=await admin.rpc("learning_resource_trial",{principal:user.id,operation:action.slice(6)});
       if(receipt.error||!receipt.data)return respond({},403);
@@ -65,7 +85,11 @@ export async function POST(request:Request){
       trialFile=receipt.data;
     }
     if(typeof action!=="string"||(!trial&&!actions.has(action)))return respond({},400);
-    if(action==="list")return respond({...await call("list"),checkout:false});
+    if(action==="list"){
+      const data=await call("list");
+      return respond({...data,checkout:Boolean(selling&&data.checkout)});
+    }
+    if(domain&&action==="publish"&&!selling)fields.freeOnly=true;
     const result=trialFile??await call(action,{id,...fields});
     if(action==="download"||action==="review_file"||action==="trial-download"){
       // Verify the exact bytes delivered. Never pass a reusable storage URL to the browser.

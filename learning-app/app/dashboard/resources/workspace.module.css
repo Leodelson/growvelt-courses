@@ -1,4 +1,7 @@
 .shell, .loading { min-width: 0; overflow-wrap: anywhere; padding-bottom: 36px; }
+.sales { margin-top: 20px; min-width: 0; }
+.sales summary { cursor: pointer; padding-block: 14px; font-weight: 650; }
+.sales article button { margin: 4px 6px 4px 0; }
 .loading { display: grid; gap: 18px; }
 .shell fieldset { border: 0; min-width: 0; margin: 0; padding: 0; width: 100%; }
 .shell > header + :is(fieldset, [role=status]) { margin-top: 18px; }

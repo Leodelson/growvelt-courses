@@ -9,11 +9,12 @@ import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-
 
 type Item={id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
-type Listing={active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
+type Sale={id:string;title:string;state:string;earning:number;price:number;payout:string;transfer?:string;recipient?:string;transaction_id?:string;release:string;charged:number};
+type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
 const amount=(n:number)=>n?"₦"+n.toLocaleString("en-NG"):"Free";
 async function send(action:string,fields:Record<string,unknown>={},file?:File){
   const res=await fetch("/dashboard/resources/actions",{method:"POST",cache:"no-store",headers:file?
-    {"Content-Type":"application/pdf","X-Resource-Id":String(fields.id),"X-Resource-Revision":String(fields.revision),"X-Resource-Rights":"pilot-v1"}:
+    {"Content-Type":"application/pdf","X-Resource-Id":String(fields.id),"X-Resource-Revision":String(fields.revision),"X-Resource-Rights":String(fields.consent||"pilot-v1")}:
     {"Content-Type":"application/json"},body:file||JSON.stringify({action,...fields})});
   if(res.ok&&(action==="download"||action==="review_file")&&res.headers.get("content-type")==="application/pdf"){
     const link=document.createElement("a");
@@ -42,21 +43,29 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     send("list").then(async(value:Listing)=>{
       if(!active)return;
       const params=new URLSearchParams(location.search);
+      const selected=params.get("resource");
+      if(view==="Explore"&&selected){
+        const item=value.catalogue.find(x=>x.id===selected&&x.published);
+        if(item)setSearch(item.title);
+      }
       const ref=params.get("reference")||params.get("trxref");
       const pending=value.catalogue.filter(x=>x.pending);
-      const order=ref?pending.find(x=>"GR-"+x.pending===ref):pending.length===1?pending[0]:undefined;
-      if((!view||view==="Explore")&&value.checkout&&order){
+      const order=ref?pending.find(x=>"GRES-"+x.pending?.replaceAll("-","").toUpperCase()===ref||"GR-"+x.pending===ref):pending.length===1?pending[0]:undefined;
+      if((!view||view==="Explore")&&(value.checkout||value.market)&&order){
         try{
           await send("verify",{id:order.pending});
           value=await send("list");
           if(!active)return;
           setTab("My Resources");
-          setNotice("Test payment verified.");
+          setNotice("Payment verified. Your PDF is ready.");
         }catch{
           if(active)setNotice("Payment not yet confirmed. Check the status before resuming checkout.");
         }
       }
-      if(active)setData(value);
+      if(active){
+        if(ref&&value.catalogue.some(x=>x.owned&&x.receipt&&"GRES-"+x.receipt.replaceAll("-","").toUpperCase()===ref))setTab("My Resources");
+        setData(value);
+      }
     }).catch(()=>{if(active)setNotice("Unable to load resources. Check your access or refresh.");});
     return ()=>{active=false;};
   },[view]);
@@ -69,7 +78,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       if(result.downloaded){setNotice("Download started.");return;}
       setEdit(undefined);
       if(action==="verify"||action==="claim"){setTab("My Resources");setSearch("");}
-      setNotice(result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Test payment verified.":"Saved.");
+      setNotice(result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.");
     }catch(error){setNotice(error instanceof Error?error.message:"Request failed.");}
     finally{
       try{setData(await send("list"));}catch{setData(undefined);setNotice("Refresh to check your current access.");}
@@ -79,7 +88,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
   const studio=tab==="Studio",review=tab==="Review";
   const tabs=view==="Review"?["Review","Published"]:view==="Studio"?[]:
     ["Explore","My Resources",...(!view&&data?.instructor?["Studio"]:[]),...(!view&&data?.reviewer?["Review"]:[])];
-  if(data&&((view==="Studio"&&!data.instructor)||(view==="Review"&&!data.reviewer)))return <p role="alert">This workspace is unavailable for your account.</p>;
+  if(data&&view==="Studio"&&!data.instructor)return <p role="status">Resource publishing is currently limited to invited instructors. Contact Growvelt support to request access.</p>;
+  if(data&&view==="Review"&&!data.reviewer)return <p role="alert">This workspace is unavailable for your account.</p>;
   const list=data?(studio||review?data.studio.filter(x=>studio?x.mine:!x.mine&&x.status==="Review"):
     data.catalogue.filter(x=>tab==="Explore"?x.published||x.pending:tab==="Published"?x.published:x.owned)):[];
   const results=list.filter(x=>[x.title,x.kind,x.summary].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
@@ -90,8 +100,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     tab==="My Resources"?["Your library is empty","Add a resource from Explore to download it here."]:
     ["No resources published yet","Check back for worksheets, guides and ebooks. Your course files are still in the classroom."];
   return <section className={dashboard.page+" "+styles.shell}>
-    <header className={dashboard.header}><div><p className="eyebrow">Private preview</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
-      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them for the private group.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p>
+    <header className={dashboard.header}><div><p className="eyebrow">{data?.publicCatalog?"Growvelt":data?.market==="test"?"Private test · No real payments":"Private preview"}</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
+      <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them.":data?.checkout&&data.market==="live"?"Buy study materials in naira and download them from My Resources.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p>
       {view==="Explore"&&tab==="Explore"&&<p>USD payments coming soon.</p>}</div>
       {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
     </header>
@@ -105,9 +115,10 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         <label>Search resources<input type="search" maxLength={120} placeholder="Search by title, format or keyword" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <button type="button" onClick={()=>setSearch("")}>Reset</button>
       </div>}
-      {studio&&!data.checkout&&<p className={styles.sample}>Only free resources can be published. <a href="/dashboard/resources/sample" download>Download sample worksheet</a> and upload it unchanged for review. Other PDFs wait for a manual scan.</p>}
+      {studio&&!data.checkout&&!data.market&&<p className={styles.sample}>Only free resources can be published. <a href="/dashboard/resources/sample" download>Download sample worksheet</a> and upload it unchanged for review. Other PDFs wait for a manual scan.</p>}
       {studio&&edit!==undefined&&<form key={edit?.id||"new"} onSubmit={e=>{
         e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));
+        if(data.market&&Number(fields.naira)>0&&Number(fields.naira)<100)return setNotice("Enter at least ₦100, or 0 for free.");
         void run("save",{...fields,id:edit?.id,revision:edit?.revision,naira:Number(fields.naira)});
       }}>
         <h2>{edit?"Edit draft":"New resource"}</h2>
@@ -115,7 +126,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         <label>Description<textarea name="summary" defaultValue={edit?.summary} required maxLength={800}/></label>
         <label>Format<select name="kind" defaultValue={edit?.kind}>{["Worksheet","Ebook","Template","Guide","Study notes"].map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Price in naira (NGN) · 0 for free<input name="naira" type="number" required min="0" max="1000000" defaultValue={edit?.naira??0} aria-describedby="resource-currency"/></label>
-        <small id="resource-currency">USD payments coming soon.</small>
+        <small id="resource-currency">{data.market&&"Use 0 for free or at least ₦100 for a paid resource. "}USD payments coming soon.</small>
         <button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button>
       </form>}
       {edit===undefined&&!results.length&&<EmptyState titleId="resource-empty" icon="courses" title={empty[0]} description={empty[1]}/>}
@@ -130,34 +141,58 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         const actions=studio&&data.active?(
           x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
           x.status==="Published"?<button onClick={()=>run("withdraw",identity)}><EyeOff size={16}/>Withdraw</button>:
-          x.status==="Approved"&&(!x.naira||data.checkout)?<button onClick={()=>run("publish",identity)}><Send size={16}/>Publish to private group</button>:null
+          x.status==="Approved"&&(!x.naira||data.checkout)?<button onClick={()=>run("publish",identity)}><Send size={16}/>{data.publicCatalog?"Publish to marketplace":"Publish to private group"}</button>:null
         ):review&&data.active?<><button onClick={()=>run("approve",identity)}><Check size={16}/>Approve</button>
           <button onClick={()=>run("reject",identity)}><X size={16}/>Reject</button></>:
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
         return <article key={x.id}><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
           {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
           <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
+          {studio&&x.status==="Quarantined"&&<p>Waiting for a security scan. Your PDF stays private until it passes scanning, review and publication.</p>}
           {studio&&data.active&&(x.status==="Draft"||x.status==="Upload incomplete")&&<>
             {x.status==="Upload incomplete"&&<p>Choose the same PDF to finish your upload.</p>}
             <form onSubmit={e=>{
               e.preventDefault();const file=new FormData(e.currentTarget).get("pdf");
               if(!(file instanceof File)||file.size>10000000||!file.name.toLowerCase().endsWith(".pdf"))return setNotice("Choose a PDF up to 10 MB.");
-              void run("submit",identity,file);
+              void run("submit",{...identity,consent:data.market?"market-v1":"pilot-v1"},file);
             }}>
               <label>PDF up to 10 MB<input type="file" name="pdf" required accept=".pdf,application/pdf"/></label>
-              <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files.</label>
+              <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files. {data.market==="live"?"I authorize public distribution after review and publication. Growvelt receives 25% of each sale and I receive 75% before refunds.":""}</label>
               <button>Submit for review</button>
             </form></>}
           {review&&data.active&&button("review_file","Inspect scanned PDF")}
           {learner&&<>
-            {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Test receipt · {x.receipt}</p>}</>:
-             x.pending?<><button disabled={!data.checkout} onClick={()=>run("verify",{id:x.pending})}>Verify test payment</button>
-             {data.active&&x.published&&data.checkout&&<button onClick={()=>run("resume",{id:x.pending})}>Resume test checkout</button>}</>:
-             !data.active||x.mine||!x.naira?null:data.checkout?button("start","Test checkout"):<p>Checkout unavailable</p>}
+            {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Receipt · {x.receipt}</p>}</>:
+             x.pending?<><button disabled={!data.checkout&&!data.market} onClick={()=>run("verify",{id:x.pending})}>Verify payment</button>
+             {data.active&&x.published&&data.checkout&&<button onClick={()=>run(data.market?"start":"resume",{id:data.market?x.id:x.pending})}>Resume checkout</button>}</>:
+             !data.active||x.mine||!x.naira?null:data.checkout?button("start",data.market==="live"?"Buy for "+amount(x.naira):"Test checkout"):<p>Checkout unavailable</p>}
             {!x.owned&&x.naira>0&&data.checkout&&<p>Paystack may add a processing fee. Review the total before confirming.</p>}
           </>}
         </article>;
       })}</div>
+      {edit===undefined&&(view==="Studio"||view==="Review")&&!!data.sales?.length&&<details className={styles.sales}>
+        <summary>{view==="Studio"?"Resource earnings":"Resource settlements"} · {data.market==="test"?"Test only":"NGN"}</summary>
+        <div className={styles.cards}>{data.sales.map(s=><article key={s.id}>
+          <small>{s.state} · {s.payout}</small><h2>{s.title}</h2>
+          <p>Receipt · {s.id}</p>
+          <strong>Instructor share · ₦{(s.earning/100).toLocaleString("en-NG")}</strong>
+          {s.release&&s.payout==="On hold"&&<p>Held until {new Date(s.release).toLocaleDateString()}</p>}
+          {view==="Review"&&<>
+            <p>Paystack transaction · {s.transaction_id||"Awaiting verification"}</p>
+            {s.charged>0&&<p>Charged · ₦{(s.charged/100).toFixed(2)}</p>}
+            {s.transfer&&<p>Transfer reference · {s.transfer}</p>}
+            {s.recipient&&<p>Verified recipient · {s.recipient}</p>}
+            {s.state!=="paid"&&s.transfer&&<p role="alert">Stop payout and check for funds already sent.</p>}
+            {s.payout==="Eligible"&&<button onClick={()=>{if(window.confirm("Reserve this sale for manual payout? No money will be sent."))void run("reserve",{id:s.id});}}>Reserve for manual payout</button>}
+            {s.transfer&&<button onClick={()=>run("reconcile",{id:s.id})}>Check transfer</button>}
+            {s.state==="paid"&&<button onClick={()=>{if(window.confirm("Pause downloads and unpaid earnings for review?"))void run("hold",{id:s.id});}}>Hold for review</button>}
+            {s.state==="review"&&<form onSubmit={e=>{e.preventDefault();void run("reconcile",{id:s.id,refund:new FormData(e.currentTarget).get("refund")});}}>
+              <label>Processed Paystack refund ID<input name="refund" required pattern="[0-9]+"/></label>
+              <button>Verify full refund</button>
+            </form>}
+          </>}
+        </article>)}</div>
+      </details>}
     </fieldset>}
   </section>;
 }
