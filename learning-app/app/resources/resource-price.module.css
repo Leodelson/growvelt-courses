@@ -1,0 +1,7 @@
+.row, .stats, .row .stats .heart { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; }
+.row { width:100%; justify-content:space-between; margin-top:auto; padding-block:8px; }
+.row > strong { font-size:1.18rem; }
+.stats { margin-left:auto; justify-content:flex-end; color:var(--muted); font-size:.84rem; }
+.row .stats .heart { gap:5px; min-height:44px; color:var(--muted); font-size:.88rem; }
+.row .stats button.heart { min-width:44px; justify-content:center; padding:0 4px; background:transparent; }
+.row .stats button.heart[aria-pressed=true] { color:var(--purple); }

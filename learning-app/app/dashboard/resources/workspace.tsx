@@ -10,9 +10,10 @@ import { CoverInput } from "./cover-input";
 import { ResourceCover } from "@/app/resources/resource-cover";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
-import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
+import { ResourcePrice, type Feedback } from "@/app/resources/resource-price";
+import { Ban, Plus, Star, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
 
-type Item={cover?:string;id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
+type Item=Feedback & {cover?:string;id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
 type Sale={id:string;title:string;state:string;earning:number;price:number;payout:string;transfer?:string;recipient?:string;transaction_id?:string;release:string;charged:number};
 type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
@@ -84,7 +85,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
       if(result.downloaded){setNotice("Download started.");return;}
       setEdit(undefined);
       if(action==="verify"||action==="claim"){setTab("My Resources");setSearch("");}
-      const message=result.published?"Approved and published.":action==="reject"?"Submission rejected.":result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.";
+      const message=action==="rate"?"Rating saved.":action==="like"?(fields.liked?"Liked.":"Like removed."):result.published?"Approved and published.":action==="reject"?"Submission rejected.":result.sample?"Sample ready for independent review.":action==="submit"?"PDF quarantined. Independent review follows scanning.":action==="verify"?"Payment verified. Your PDF is ready.":"Saved.";
       setNotice(message+(result.notified===false?" Email delivery was not confirmed. Do not repeat the action.":""));
     }catch(error){setNotice(error instanceof Error?error.message:"Request failed.");}
     finally{
@@ -110,7 +111,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     <header className={view==="Explore"?home.spotlight:dashboard.header}><div className={view==="Explore"?home.spotlightContent:undefined}><p className="eyebrow">{data?.publicCatalog?"Growvelt":data?.market==="test"?"Private test · No real payments":"Private preview"}</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
       <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them.":data?.checkout&&data.market==="live"?"Buy study materials in naira and download them from My Resources.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p>
       {view==="Explore"&&tab==="Explore"&&<p>USD payments coming soon.</p>}</div>
-      {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
+      {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}><Plus size={18} aria-hidden="true"/>New resource</button>}
       {view==="Explore"&&<DashboardSpotlightArt locale={locale} slides={["/images/resource-reader-0.webp","/images/resource-reader-1.webp","/images/resource-reader-2.webp"]}/>}
     </header>
     {(notice||data?.active===false)&&<p role="status">{notice||"New uploads are paused."}</p>}
@@ -129,7 +130,8 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         if(data.market&&Number(fields.naira)>0&&Number(fields.naira)<100)return setNotice("Enter at least ₦100, or 0 for free.");
         void run("save",{...fields,id:edit?.id,revision:edit?.revision,naira:Number(fields.naira)});
       }}>
-        <h2>{edit?"Edit draft":"New resource"}</h2>
+        <h2>{edit?.status==="Rejected"?"Edit rejected resource":edit?"Edit draft":"New resource"}</h2>
+        {edit?.status==="Rejected"&&<p>Save your changes, then upload the corrected PDF for a new scan and review.</p>}
         <small style={{gridColumn:"1 / -1"}}>Design your ebook or worksheet first. Save these details, then upload the finished PDF from its card.</small>
         <label>Title<input name="title" defaultValue={edit?.title} required maxLength={120}/></label>
         <label>Description<textarea name="summary" defaultValue={edit?.summary} required maxLength={800}/></label>
@@ -148,6 +150,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
           data.active&&!x.mine&&!x.pending&&!x.naira?
           <button onClick={()=>run("claim",identity)}><BookPlus size={16}/>Add to My Resources</button>:null;
         const actions=studio&&data.active?(
+          x.status==="Rejected"&&data.publicCatalog?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit rejected resource</button>:
           x.status==="Draft"?<button onClick={()=>setEdit(x)}><Pencil size={16}/>Edit draft</button>:
           x.status==="Published"?<button onClick={()=>run("withdraw",identity)}><EyeOff size={16}/>Withdraw</button>:
           x.status==="Approved"&&(!x.naira||data.checkout)?<button onClick={()=>run("publish",identity)}><Send size={16}/>{data.publicCatalog?"Publish to marketplace":"Publish to private group"}</button>:null
@@ -156,7 +159,17 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
         return <article key={x.id}><ResourceCover cover={x.cover} title={x.title} kind={x.kind}/><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
           {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
-          <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
+          <p>{x.summary}</p>
+          <ResourcePrice price={amount(x.naira)} item={x} show={!!data.publicCatalog&&(x.published||x.status==="Published")}
+            onLike={learner&&data.active&&x.owned&&!x.mine&&x.published&&!x.paymentState?()=>run("like",{id:x.id,liked:!x.liked}):undefined}/>
+          {learner&&data.active&&data.publicCatalog&&x.owned&&!x.mine&&x.published&&!x.paymentState&&
+            <div className={styles.stars} role="group" aria-label={"Rate "+x.title}>
+              <span>{x.myRating?"Your rating":"Rate this resource"}</span>
+              <div>{[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={n===1?"1 star":n+" stars"}
+                aria-pressed={x.myRating===n} onClick={()=>run("rate",{id:x.id,stars:n})}>
+                <Star aria-hidden="true" size={19} fill={n<=(x.myRating||0)?"currentColor":"none"}/>
+              </button>)}</div>
+            </div>}
           {studio&&x.status==="Quarantined"&&<p>Waiting for a security scan. Your PDF stays private until it passes scanning, review and publication.</p>}
           {studio&&data.active&&(x.status==="Draft"||x.status==="Upload incomplete")&&<>
             {x.status==="Upload incomplete"&&<p>Choose the same PDF to finish your upload.</p>}

@@ -7,7 +7,7 @@ import { validCover } from "@/app/lib/resources/cover";
 import { notifyResourceReview } from "@/app/lib/email/resource-review";
 
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
-const actions=new Set(["list","save","approve","reject","block","publish","withdraw","claim","review_file","download"]);
+const actions=new Set(["rate","like","list","save","approve","reject","block","publish","withdraw","claim","review_file","download"]);
 const bucket="learning-resource-quarantine";
 async function sha256(bytes:Uint8Array<ArrayBuffer>){
   const hash=await crypto.subtle.digest("SHA-256",bytes);
@@ -42,8 +42,8 @@ export async function POST(request:Request){
     async function call(operation:string,payload:Record<string,unknown>={}){
       const params={principal:user!.id,operation,payload};
       const release=domain==="live"&&storefront&&["submit","approve","reject"].includes(operation);
-      const covered=domain==="live"&&storefront&&(operation==="save"||operation==="list");
-      const result=covered?await admin.rpc("resource_cover_action",params):release?await admin.rpc("resource_release_action",{...params,checkout_enabled:selling}):
+      const covered=domain==="live"&&storefront&&["save","list","like","rate"].includes(operation);
+      const result=covered?await admin.rpc("resource_library_action",params):release?await admin.rpc("resource_release_action",{...params,checkout_enabled:selling}):
         domain?await admin.rpc("resource_market",{...params,domain,storefront}):
         await admin.rpc("learning_resource_private",params);
       if(result.error?.code==="P7101")throw new Error("Seller unavailable");
@@ -95,6 +95,7 @@ export async function POST(request:Request){
       trialFile=receipt.data;
     }
     if(typeof action!=="string"||(!trial&&!actions.has(action)))return respond({},400);
+    if((action==="like"||action==="rate")&&(domain!=="live"||!storefront))return respond({},403);
     if(action==="list"){
       const data=await call("list");
       return respond({...data,checkout:Boolean(selling&&data.checkout)});

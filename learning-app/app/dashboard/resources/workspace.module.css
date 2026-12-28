@@ -32,7 +32,10 @@
 @container (max-width:520px) { .cards.library { grid-template-columns:minmax(0,1fr); } }
 .library article { display:flex; flex-direction:column; }
 .library .cardTop { margin:12px 0 8px; }
-.library article strong { margin-top:auto; padding-top:12px; font-size:1.25rem; }
+.stars { margin-top:8px; font-size: .85rem; color:var(--muted); }
+.stars > div { display:flex; max-width:220px; }
+.shell fieldset .stars button { padding:0; flex:1; color:var(--purple); background:transparent; }
+.shell fieldset .stars button:has(svg[fill="currentColor"]) { color: #c78608; }
 .cards:empty { display: none; }
 .shell fieldset > form, .cards article {
   min-width: 0; background: var(--surface); border: 1px solid var(--line);
@@ -40,7 +43,7 @@
 }
 .cards small { font-weight: 700; color: var(--purple); }
 .cards p { color: var(--muted); line-height: 1.55; margin: 10px 0; }
-.cards strong { display: block; margin: 12px 0; }
+.cards article > strong { display: block; margin: 12px 0; }
 .shell form h2, .cards h2 { font-size: 21px; margin: 6px 0; }
 .shell form label { display: block; margin: 16px 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .shell form :is(input:not([type=checkbox]),textarea,select) {

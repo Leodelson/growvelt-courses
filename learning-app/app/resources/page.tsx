@@ -7,6 +7,7 @@ import { resourceMarket } from "@/app/lib/resources/access";
 import { publicPageMetadata } from "@/app/lib/seo";
 import styles from "@/app/components/public/public-experience.module.css";
 import css from "./resources.module.css";
+import { ResourcePrice, type Feedback } from "./resource-price";
 import { ResourceCover } from "./resource-cover";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const metadata = publicPageMetadata({
   description: "Discover ebooks, practical guides and printable worksheets from Growvelt instructors.",
   path: "/resources",
 });
-type Resource = {cover?:string;id:string;title:string;summary:string;kind:string;naira:number};
+type Resource = Feedback & {cover?:string;id:string;title:string;summary:string;kind:string;naira:number};
 
 async function listings() {
   const market = resourceMarket();
@@ -44,7 +45,7 @@ export default async function Resources() {
             <ResourceCover cover={item.cover} title={item.title} kind={item.kind}/>
             <span className={styles.eyebrow}>{item.kind} · PDF</span>
             <h2>{item.title}</h2><p>{item.summary}</p>
-            <strong>{item.naira ? "₦"+item.naira.toLocaleString("en-NG") : "Free"}</strong>
+            <ResourcePrice item={item} show price={item.naira ? "₦"+item.naira.toLocaleString("en-NG") : "Free"}/>
             <span>{signedIn ? "View resource" : "Sign up to continue"} →</span>
           </Link>;
         })}</div> : <p className={css.card}>{items ? "No resources are available yet. Check back soon." : "Resources are temporarily unavailable. Please try again shortly."}</p>}
