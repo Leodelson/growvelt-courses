@@ -123,7 +123,7 @@ export function PublicHome({ courses }: { courses: PublishedCourse[] }) {
             </div>
           </div>
         </div>
-        <Image src="/images/resource-author.webp?v=2" width={1080} height={720} alt="" unoptimized style={{width:"100%",height:"auto",borderRadius:24}}/>
+        <Image src="/images/resource-author.webp?v=3" width={756} height={502} alt="" unoptimized style={{width:"100%",height:"auto",borderRadius:24}}/>
       </section>
 
       {courses.length > 0 && <section className={`${styles.wrap} ${styles.section} ${styles.courseShelf}`} aria-labelledby="home-courses-title">

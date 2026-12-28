@@ -3,6 +3,9 @@ import {useEffect,useState} from "react";
 import styles from "./workspace.module.css";
 import dashboard from "@/app/components/learning/workspace.module.css";
 import { EmptyState } from "@/app/components/ui/empty-state";
+import { DashboardSpotlightArt } from "@/app/components/learning/dashboard-spotlight-art";
+import { useLanguage } from "@/app/components/language-provider";
+import home from "@/app/components/learning/dashboard-home.module.css";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
@@ -34,6 +37,7 @@ async function send(action:string,fields:Record<string,unknown>={},file?:File){
 export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Review"}){
   const [data,setData]=useState<Listing>();
   const [tab,setTab]=useState<string>(view??"Explore");
+  const {locale}=useLanguage();
   const [search,setSearch]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -99,11 +103,12 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
     review?["No resources awaiting review","Submissions appear here after they pass the file checks."]:
     tab==="My Resources"?["Your library is empty","Add a resource from Explore to download it here."]:
     ["No resources published yet","Check back for worksheets, guides and ebooks. Your course files are still in the classroom."];
-  return <section className={dashboard.page+" "+styles.shell}>
-    <header className={dashboard.header}><div><p className="eyebrow">{data?.publicCatalog?"Growvelt":data?.market==="test"?"Private test · No real payments":"Private preview"}</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
+  return <section className={dashboard.page+" "+styles.shell} style={view==="Explore"?{containerType:"inline-size"}:undefined}>
+    <header className={view==="Explore"?home.spotlight:dashboard.header}><div className={view==="Explore"?home.spotlightContent:undefined}><p className="eyebrow">{data?.publicCatalog?"Growvelt":data?.market==="test"?"Private test · No real payments":"Private preview"}</p><h1>{view==="Studio"?"My Resources":view==="Review"?"Resource Reviews":"Ebooks & Resources"}</h1>
       <p>{view==="Studio"?"Create and manage standalone PDFs.":view==="Review"?"Inspect scanned PDFs before approving them.":data?.checkout&&data.market==="live"?"Buy study materials in naira and download them from My Resources.":data?.checkout?"Try a sample purchase in Paystack test mode.":"Find and save free study materials. Payments are off."}</p>
       {view==="Explore"&&tab==="Explore"&&<p>USD payments coming soon.</p>}</div>
       {studio&&data?.active&&edit===undefined&&<button disabled={busy} className="button button-primary" onClick={()=>{setEdit(null);setSearch("");setNotice("");}}>New resource</button>}
+      {view==="Explore"&&<DashboardSpotlightArt locale={locale} slides={["/images/resource-reader-0.webp","/images/resource-reader-1.webp","/images/resource-reader-2.webp"]}/>}
     </header>
     {(notice||data?.active===false)&&<p role="status">{notice||"New uploads are paused."}</p>}
     {!data&&<button onClick={()=>location.reload()}>Try again</button>}
