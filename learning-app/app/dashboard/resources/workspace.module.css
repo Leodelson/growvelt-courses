@@ -26,9 +26,12 @@
 .sample, .shell [role=status] { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
 .sample a { color: var(--purple); font-weight: 650; text-decoration: underline; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,280px),1fr)); align-items: start; gap: 18px; }
-.cards.library { align-items:stretch; }
+.shell fieldset { container-type: inline-size; }
+.cards.library { align-items:stretch; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+@container (max-width:850px) { .cards.library { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width:520px) { .cards.library { grid-template-columns:minmax(0,1fr); } }
 .library article { display:flex; flex-direction:column; }
-.library .cardTop { margin-bottom:8px; }
+.library .cardTop { margin:12px 0 8px; }
 .library article strong { margin-top:auto; padding-top:12px; font-size:1.25rem; }
 .cards:empty { display: none; }
 .shell fieldset > form, .cards article {

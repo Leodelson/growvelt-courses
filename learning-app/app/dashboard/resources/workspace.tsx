@@ -6,12 +6,13 @@ import { EmptyState } from "@/app/components/ui/empty-state";
 import { DashboardSpotlightArt } from "@/app/components/learning/dashboard-spotlight-art";
 import { useLanguage } from "@/app/components/language-provider";
 import home from "@/app/components/learning/dashboard-home.module.css";
+import { CoverInput } from "./cover-input";
 import { ResourceCover } from "@/app/resources/resource-cover";
 import ResourceLoading from "./loading";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import { Ban, BookPlus, Check, Download, EyeOff, Pencil, Send, X } from "lucide-react";
 
-type Item={id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
+type Item={cover?:string;id:string;title:string;summary:string;naira:number;kind:string;status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
 type Sale={id:string;title:string;state:string;earning:number;price:number;payout:string;transfer?:string;recipient?:string;transaction_id?:string;release:string;charged:number};
 type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
@@ -19,7 +20,7 @@ const amount=(n:number)=>n?"₦"+n.toLocaleString("en-NG"):"Free";
 async function send(action:string,fields:Record<string,unknown>={},file?:File){
   const res=await fetch("/dashboard/resources/actions",{method:"POST",cache:"no-store",headers:file?
     {"Content-Type":"application/pdf","X-Resource-Id":String(fields.id),"X-Resource-Revision":String(fields.revision),"X-Resource-Rights":String(fields.consent||"pilot-v1")}:
-    {"Content-Type":"application/json"},body:file||JSON.stringify({action,...fields})});
+    {"Content-Type":"application/json",...(fields.cover?{"X-Resource-Cover":"1"}:{})},body:file||JSON.stringify({action,...fields})});
   if(res.ok&&(action==="download"||action==="review_file")&&res.headers.get("content-type")==="application/pdf"){
     const link=document.createElement("a");
     link.href=URL.createObjectURL(await res.blob());
@@ -129,12 +130,13 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         void run("save",{...fields,id:edit?.id,revision:edit?.revision,naira:Number(fields.naira)});
       }}>
         <h2>{edit?"Edit draft":"New resource"}</h2>
+        <small style={{gridColumn:"1 / -1"}}>Design your ebook or worksheet first. Save these details, then upload the finished PDF from its card.</small>
         <label>Title<input name="title" defaultValue={edit?.title} required maxLength={120}/></label>
         <label>Description<textarea name="summary" defaultValue={edit?.summary} required maxLength={800}/></label>
         <label>Format<select name="kind" defaultValue={edit?.kind}>{["Worksheet","Ebook","Template","Guide","Study notes"].map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Price in naira (NGN) · 0 for free<input name="naira" type="number" required min="0" max="1000000" defaultValue={edit?.naira??0} aria-describedby="resource-currency"/></label>
         <small id="resource-currency">{data.market&&"Use 0 for free or at least ₦100 for a paid resource. "}USD payments coming soon.</small>
-        <button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button>
+        {data.publicCatalog?<CoverInput initial={edit?.cover} onCancel={()=>setEdit(undefined)}/>:<><button>Save draft</button><button type="button" onClick={()=>setEdit(undefined)}>Cancel</button></>}
       </form>}
       {edit===undefined&&!results.length&&<EmptyState titleId="resource-empty" icon="courses" title={empty[0]} description={empty[1]}/>}
       <div className={styles.cards+" "+styles.library}>{edit===undefined&&results.map(x=>{
@@ -152,7 +154,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
         ):review&&data.active?<><button onClick={()=>run("approve",identity)}><Check size={16}/>{data.publicCatalog?"Approve & publish":"Approve"}</button>
           <button onClick={()=>run("reject",identity)}><X size={16}/>Reject</button></>:
           data.reviewer&&(tab==="Published"||(!view&&!studio&&!review))?<button onClick={()=>{if(window.confirm("Block new downloads of this PDF?"))void run("block",identity);}}><Ban size={16}/>Block access</button>:null;
-        return <article key={x.id}><ResourceCover title={x.title} kind={x.kind}/><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
+        return <article key={x.id}><ResourceCover cover={x.cover} title={x.title} kind={x.kind}/><div className={styles.cardTop}><small>{x.kind} · PDF {x.status&&"· "+x.status}</small>
           {(actions||libraryAction)&&<CardActionMenu label={"Actions for "+x.title}>{libraryAction}{actions}</CardActionMenu>}</div><h2>{x.title}</h2>
           <p>{x.summary}</p><strong>{amount(x.naira)}</strong>
           {studio&&x.status==="Quarantined"&&<p>Waiting for a security scan. Your PDF stays private until it passes scanning, review and publication.</p>}
@@ -167,7 +169,7 @@ export default function ResourceWorkspace({view}:{view?:"Explore"|"Studio"|"Revi
               <label><input type="checkbox" required/> I have the rights to distribute this standalone PDF. It is separate from course files. {data.market==="live"?"I authorize automatic publication on approval. Growvelt receives 25% of each sale and I receive 75% before refunds.":""}</label>
               <button>Submit for review</button>
             </form></>}
-          {review&&data.active&&<>{data.publicCatalog&&<p>Check the title, PDF and price. Approval publishes this resource immediately.</p>}{button("review_file","Inspect scanned PDF")}</>}
+          {review&&data.active&&<>{data.publicCatalog&&<p>Check the cover, title, PDF and price. Approval publishes this resource immediately.</p>}{button("review_file","Inspect scanned PDF")}</>}
           {learner&&<>
             {x.paymentState?<p>{x.paymentState}</p>:x.owned?<>{x.receipt&&<p>Receipt · {x.receipt}</p>}</>:
              x.pending?<><button disabled={!data.checkout&&!data.market} onClick={()=>run("verify",{id:x.pending})}>Verify payment</button>

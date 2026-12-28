@@ -15,7 +15,7 @@ export const metadata = publicPageMetadata({
   description: "Discover ebooks, practical guides and printable worksheets from Growvelt instructors.",
   path: "/resources",
 });
-type Resource = {id:string;title:string;summary:string;kind:string;naira:number};
+type Resource = {cover?:string;id:string;title:string;summary:string;kind:string;naira:number};
 
 async function listings() {
   const market = resourceMarket();
@@ -41,7 +41,7 @@ export default async function Resources() {
           const next = "/dashboard/resources?resource=" + encodeURIComponent(item.id);
           return <Link key={item.id} className={css.card} prefetch={false}
             href={signedIn ? next : "/sign-up?next=" + encodeURIComponent(next)}>
-            <ResourceCover title={item.title} kind={item.kind}/>
+            <ResourceCover cover={item.cover} title={item.title} kind={item.kind}/>
             <span className={styles.eyebrow}>{item.kind} · PDF</span>
             <h2>{item.title}</h2><p>{item.summary}</p>
             <strong>{item.naira ? "₦"+item.naira.toLocaleString("en-NG") : "Free"}</strong>

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { readBoundedJsonObject, JsonBodyError } from "@/app/lib/security/json-body";
 import { resourceAccess,resourceMarket } from "@/app/lib/resources/access";
+import { validCover } from "@/app/lib/resources/cover";
 import { notifyResourceReview } from "@/app/lib/email/resource-review";
 
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -41,7 +42,8 @@ export async function POST(request:Request){
     async function call(operation:string,payload:Record<string,unknown>={}){
       const params={principal:user!.id,operation,payload};
       const release=domain==="live"&&storefront&&["submit","approve","reject"].includes(operation);
-      const result=release?await admin.rpc("resource_release_action",{...params,checkout_enabled:selling}):
+      const covered=domain==="live"&&storefront&&(operation==="save"||operation==="list");
+      const result=covered?await admin.rpc("resource_cover_action",params):release?await admin.rpc("resource_release_action",{...params,checkout_enabled:selling}):
         domain?await admin.rpc("resource_market",{...params,domain,storefront}):
         await admin.rpc("learning_resource_private",params);
       if(result.error?.code==="P7101")throw new Error("Seller unavailable");
@@ -64,7 +66,10 @@ export async function POST(request:Request){
       }
       return respond({ok:true});
     }
-    const {action,id,...fields}=await readBoundedJsonObject(request,8192);
+    const withCover=request.headers.get("x-resource-cover")==="1";
+    const {action,id,...fields}=await readBoundedJsonObject(request,withCover?40960:8192);
+    if(withCover&&action!=="save")return respond({},400);
+    if("cover" in fields&&(action!=="save"||domain!=="live"||!storefront||(fields.cover!==""&&!validCover(fields.cover))))return respond({message:"Please choose a valid cover image."},400);
     const trial=action==="trial-status"||action==="trial-download"||action==="trial-reverse";
     let trialFile;
     if(domain&&trial)return respond({},403);
