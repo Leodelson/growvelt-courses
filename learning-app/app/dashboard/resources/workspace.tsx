@@ -18,7 +18,7 @@ import { Ban, Plus, Star, Check, Download, EyeOff, Pencil, Send, X } from "lucid
 type Item=Resource & {status:string;revision:number;
   owned:boolean;published:boolean;mine:boolean;pending?:string;receipt?:string;paymentState?:string};
 type Sale={id:string;title:string;state:string;earning:number;price:number;payout:string;transfer?:string;recipient?:string;transaction_id?:string;release:string;charged:number};
-type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
+export type Listing={market?:"test"|"live";publicCatalog?:boolean;sales?:Sale[];active:boolean;instructor:boolean;reviewer:boolean;checkout:boolean;catalogue:Item[];studio:Item[]};
 const amount=(n:number)=>n?"₦"+n.toLocaleString("en-NG"):"Free";
 async function send(action:string,fields:Record<string,unknown>={},file?:File){
   const res=await fetch("/dashboard/resources/actions",{method:"POST",cache:"no-store",headers:file?
@@ -39,8 +39,8 @@ async function send(action:string,fields:Record<string,unknown>={},file?:File){
   return result;
 }
 
-export default function ResourceWorkspace({view,detailId}:{detailId?:string;view?:"Explore"|"Studio"|"Review"}){
-  const [data,setData]=useState<Listing>();
+export default function ResourceWorkspace({view,detailId,initial}:{detailId?:string;view?:"Explore"|"Studio"|"Review";initial?:Listing}){
+  const [data,setData]=useState<Listing|undefined>(initial);
   const [tab,setTab]=useState<string>(view??"Explore");
   const {locale}=useLanguage();
   const [search,setSearch]=useState("");
@@ -48,6 +48,7 @@ export default function ResourceWorkspace({view,detailId}:{detailId?:string;view
   const [busy,setBusy]=useState(false);
   const [edit,setEdit]=useState<Item|null>();
   useEffect(()=>{
+    if(initial)return;
     let active=true;
     send("list").then(async(value:Listing)=>{
       if(!active)return;
@@ -77,7 +78,7 @@ export default function ResourceWorkspace({view,detailId}:{detailId?:string;view
       }
     }).catch(()=>{if(active)setNotice("Unable to load resources. Check your access or refresh.");});
     return ()=>{active=false;};
-  },[view,detailId]);
+  },[view,detailId,initial]);
   async function run(action:string,fields:Record<string,unknown>={},file?:File){
     if(busy)return;
     setBusy(true);setNotice("");
