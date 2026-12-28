@@ -24,7 +24,8 @@
 .card:hover { border-color:var(--purple); }
 .card h2,.card p,.card span { margin:0; }
 .card p { color:var(--muted); line-height:1.6; }
-.card > span:last-child { color:var(--purple); font-weight:700; }
+.card > span:last-child { align-self:stretch; }
+.detail .accessLayout { margin-top:clamp(18px,2vw,24px); }
 .detail { overflow-wrap:anywhere; }
 .detail .cover { min-height:260px; }
 .detail :global(.published-course-description) { white-space:pre-line; }

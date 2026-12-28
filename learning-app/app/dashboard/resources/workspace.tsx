@@ -205,7 +205,7 @@ export default function ResourceWorkspace({view,detailId}:{detailId?:string;view
             </form></>}
           {review&&data.active&&<>{data.publicCatalog&&<p>Check the cover, title, PDF and price. Approval publishes this resource immediately.</p>}{button("review_file","Inspect scanned PDF")}</>}
           {learner&&<Link className="button button-primary" prefetch={false} href={"/dashboard/resources/"+x.id}>
-            {viewLabel(x.kind)} <span aria-hidden="true">→</span>
+            {viewLabel(x.kind)}
           </Link>}
         </article>;
       })}</div>

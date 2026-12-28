@@ -36,7 +36,7 @@ export default async function Resources() {
             <span className={styles.eyebrow}>{item.kind} · PDF</span>
             <h2>{item.title}</h2><p>By {item.instructorName || "Growvelt instructor"}</p>
             <ResourcePrice item={item} show price={item.naira ? "₦"+item.naira.toLocaleString("en-NG") : "Free"}/>
-            <span>{viewLabel(item.kind)} →</span>
+            <span className="button button-primary">{viewLabel(item.kind)}</span>
           </Link>;
         })}</div> : <p className={css.card}>{items ? "No resources are available yet. Check back soon." : "Resources are temporarily unavailable. Please try again shortly."}</p>}
         <div className={styles.heroActions}>

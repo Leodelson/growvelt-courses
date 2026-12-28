@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLabel } from "@/app/components/back-label";
 import type { ReactNode } from "react";
 import { FileText, Download, BookOpen } from "lucide-react";
 import course from "@/app/components/course-detail.module.css";
@@ -17,7 +18,7 @@ export function viewLabel(kind:string) {
 
 export function ResourceDetail({item,back,children}:{item:Resource;back:string;children:ReactNode}) {
   return <section className={`published-course-page section-shell ${course.page} ${css.detail}`}>
-    <Link className={course.back} href={back}>← Back to Ebooks & Resources</Link>
+    <Link className={course.back} href={back}><BackLabel>Back to Ebooks & Resources</BackLabel></Link>
     <header className={course.hero}>
       <div className={course.heroCopy}>
         <p className="eyebrow">{item.kind} · PDF</p>
@@ -32,7 +33,7 @@ export function ResourceDetail({item,back,children}:{item:Resource;back:string;c
       <div><FileText aria-hidden/><span><strong>PDF</strong>File format</span></div>
       <div><Download aria-hidden/><span><strong>My Resources</strong>Download location</span></div>
     </div>
-    <div className="published-course-layout">
+    <div className={`published-course-layout ${css.accessLayout}`}>
       <article className="published-course-content">
         <section><p className="eyebrow">Resource overview</p><h2>About this resource</h2>
           <p className="published-course-description">{item.summary}</p></section>
