@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 1 deployed and user-tested.** Hosted Supabase review finished. Auth enforcement decision and fresh email signup evidence remain open. Phase 2 awaits approval.
+**Current milestone — Phase 1 signup fix deployed and user-tested.** Keep Growvelt verification active. Native enforcement is deferred. Fresh email signup and cross-browser confirmation remain open. Phase 2 awaits approval.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -28,6 +28,13 @@ Depends on 0A. Preserve CAPTCHA, email confirmation, anti-abuse controls and exi
 - [x] 1F. Pushed 88c3956e to the release branch. Confirmed updated signup client on www and HTTP 400 for the same empty challenge that previously returned 403. CAPTCHA remains required. Six local suites and TypeScript passed. Lint had two existing navigation warnings.
 - [x] 1G. User reported a successful test. Reviewed aggregate hosted Auth events. Keep fresh email confirmation separate from this report.
 - [ ] 1H. Confirm a new email/password registration, confirmation and /teach/apply landing. The snapshot about 55 minutes after the release commit showed zero new accounts since that commit. This does not identify the user's test method or prove failure.
+
+### Retry checkpoint
+
+- Supabase changes were cancelled and the Worker change was never deployed. Discard any remaining Worker draft. Do not save either switch independently.
+- All six local suites below plus `node scripts/test-phase6-login-email-recovery.mjs` passed. The public verification route rejected a dummy token from www with HTTP 400. This confirms rejection only. Cloudflare's missing Siteverify warning remains unresolved until a valid challenge is correlated with successful validation.
+- Before retrying native enforcement, verify production widget pairing, hostname scope and a coordinated rollback in isolation. Keep direct Auth coverage open. No plan upgrade.
+- Manual evidence needed with a fresh address on Teach. Confirm the email link returns the instructor to the application, then sign out and sign in again. Repeat on mobile and check learner signup, Google and password recovery separately. Record only browser, pass/fail and sanitized error.
 
 ### Supabase production review
 
