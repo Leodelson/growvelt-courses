@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { createClient } from "@/app/lib/supabase/server";
 
@@ -31,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const auth = await requireApprovedInstructor();
   if ("response" in auth) return auth.response;
   if (!requestFeatureEnabled()) return NextResponse.json({ code: "payout_requests_unavailable" }, { status: 503 });
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const auth = await requireApprovedInstructor();
   if ("response" in auth) return auth.response;
   if (!requestFeatureEnabled()) return NextResponse.json({ code: "payout_requests_unavailable" }, { status: 503 });
