@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 1 signup fix deployed and user-tested.** Keep Growvelt verification active. Native enforcement is deferred. Fresh email signup and cross-browser confirmation remain open. Phase 2 awaits approval.
+**Current milestone — Phase 2 research complete, external approvals pending.** User reported a successful Phase 1 retest and approved research. Native CAPTCHA remains deferred. Device-specific and fresh callback evidence remains separate. International payout launch is on hold.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -51,13 +51,42 @@ Local evidence from learning-app
 - Passed `node scripts/test-auth-no-role-choice.mjs` and `node scripts/test-auth-session-propagation.mjs`. Simulated successful and expired email callbacks return to the application and error page respectively.
 - Hosted baseline before release — /teach/apply preserved the signup destination. Public Supabase settings showed signup enabled, email and Google enabled and automatic confirmation off. An empty challenge from the public origin returned the reported 403 before challenge validation. Recheck for missing-token rejection (400) after deployment. No accounts created.
 
-## 2 · Provider eligibility — Awaiting approval | 1–2 days plus responses
+## 2 · Provider eligibility — In progress | 1–2 days plus responses
 
-Depends on Phase 1 sign-off. No transfers or new service purchases.
+Research only. No onboarding, provider contact, live transfers, new services or payment changes. No international route has been cleared for Growvelt.
+
+- [x] 2A.1. Compare public eligibility, bank coverage, costs and operations. See below.
+- [x] 2B.1. Record preliminary route decisions. These are policy recommendations, not live enforcement.
 
 - [ ] 2A. Obtain written Nigerian marketplace approval and compare Flutterwave dashboard/API and Zenith corporate transfer terms, FX, funding currencies, limits, fees, settlement and outbound IP requirements.
 - [ ] 2B. Build a residence × bank country × account type × currency matrix. Verify identity, ownership, sanctions screening and data retention with provider and compliance advisers. Russia residence with Moldova or Kyrgyzstan cards stays blocked absent explicit clearance.
 - [ ] 2C. Approve at least one viable route with a costed sample quote or record no-go. No assumption that USD merchant settlement enables transfers.
+
+### Eligibility and cost evidence
+
+Flutterwave's [Nigerian terms](https://www.flutterwave.com/ng/terms) list online marketplaces for pre-approval. Obtain written acceptance of a Nigerian education marketplace paying third-party instructors from externally collected Paystack proceeds. [Corporate verification](https://www.flutterwave.com/us/support/onboarding/onboarding-requirements-for-using-flutterwave-in-nigeria) alone does not establish that permission.
+
+| Residence | Destination and method | Decision |
+|---|---|---|
+| Eligible domestic instructor | Nigeria, verified NGN bank account | Keep existing Paystack path |
+| Ghana or Kenya | Own local bank in same country, GHS or KES | Candidate pilot only after written approval and demand |
+| Russia | Moldova, card | No verified card route. Hold |
+| Russia | Moldova, own EUR account at a participating SEPA bank | [SEPA membership](https://bnm.md/ro/node/69062) alone is insufficient. Hold for bank, provider and compliance clearance |
+| Russia | Kyrgyzstan, card or bank account | No documented route in the bank table. Hold |
+| All other combinations | Any new provider, destination or currency | Default closed until individually cleared |
+
+[Bank API table](https://developer.flutterwave.com/docs/payout-outflow/bank-account-transfer) lists Ghana GHS, Kenya KES, Malawi MWK, Nigeria NGN, Tanzania TZS, Uganda UGX, Cameroon XAF, Côte d’Ivoire and Senegal XOF, South Africa ZAR, Zambia ZMW, UK GBP, SEPA EUR, US USD and Nigerian USD domiciliary accounts. Sierra Leone is listed as SLL. Confirm the accepted currency code before use. Pricing, wallet conversion or mobile money listings alone do not establish bank API coverage.
+
+[Published bank fees](https://flutterwave.com/ng/support/pricing/pricing-for-transfers-and-payouts) include GHS 10, KES 100, ZAR 10, EUR 20 SEPA, GBP 20 UK and USD 40 US. A USD 100 withdrawal incurs 40% in base fees at that rate, versus 5% at USD 800. Illustrations only. Preserve existing shares and obtain agreement on fee allocation. Compare net received after FX spread, VAT, funding, intermediary, receiving and return charges. [Indicative processing](https://www.flutterwave.com/gb/support/payments/how-long-does-a-transfer-take) includes same-day Ghana and Kenya and three business days for US bank payouts. Reconcile final provider status independently.
+
+[Wallet matrix](https://flutterwave.com/ng/support/payments/what-currencies-can-you-transfer-to) includes NGN to USD, EUR, GBP, GHS and KES. Confirm actual funding rights, fee wallet, live rate and quote expiry. [Published FX limit](https://flutterwave.com/ng/support/payments/fx-conversion-limit-on-flutterwave) is USD 1,000 equivalent daily per wallet, subject to account confirmation. Paystack USD collection does not fund Flutterwave automatically.
+
+### Decision gate before Phase 3
+
+1. Ask Flutterwave for written marketplace and payout-only approval, business verification checklist, permitted funding source, exact country pairs, residence restrictions, eligible personal and business accounts, beneficiary ownership checks, screening and retention rules. Obtain explicit clearance for the residence and destination together. Do not collect card numbers or send identity documents in ordinary email.
+2. Obtain comparable written quotes from Flutterwave and [Zenith corporate banking](https://www.zenithbank.com/media/1468/foreign_funds_form.pdf) for the same recipient amount and destination. Confirm minimums, monthly charges, taxes, transfer limits, timing, reversals and disputes. Record dated evidence without personal data.
+3. Prefer low-volume, admin-approved dashboard transfers only if permitted, with one reserved withdrawal, unique reference, independent review and status reconciliation before marking paid. [API automation](https://developer.flutterwave.com/docs/payout-outflow/introduction) requires API transfer activation and IP allowlisting. Confirm stable outbound IP cost before committing. Never retry an uncertain transfer through another provider.
+4. Require a written go/no-go per route, a costed example and owner approval. Until then, avoid paid sales for unsupported instructors. Phase 3 must test blocked publishing and checkout, including previously published products. Leave existing balances payable and prevent duplicate withdrawals.
 
 ## 3 · Paid publishing controls — Not started | 2–4 days
 
