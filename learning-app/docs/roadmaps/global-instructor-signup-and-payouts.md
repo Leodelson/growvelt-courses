@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 1, release approved, hosted verification pending.** Phase 2 awaits approval.
+**Current milestone — Phase 1 deployed.** Confirmation-email journey and private settings checks pending. Phase 2 awaits approval.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -21,7 +21,8 @@ Depends on 0A. Preserve CAPTCHA, email confirmation, anti-abuse controls and exi
 - [x] 1C. Exercise the real form and route locally with simulated providers. Verify direct and forwarded requests, wrong actions and hosts, expired or used tokens, rate limits, connectivity, and the Teach email callback destination.
 - [ ] 1D. Verify hosted Turnstile hostnames, keys configured, Supabase email confirmation, redirect allowlist, rate limits and enforcement at the Auth boundary. Client preflight alone cannot enforce a direct Auth request. Never validate a single-use token twice. Stop for approval if server enforcement needs configuration or architecture changes.
 - [ ] 1E. In an approved isolated environment, test actual email confirmation through to /teach/apply on desktop, mobile Chrome and Safari. Verify Google, returning users, password recovery, learner signup and denial of invalid/replayed challenges. Check no sensitive logging.
-- [ ] 1F. Obtain release approval, verify the deployed revision, then confirm the forwarded journey and check sanitized error counts. Roll back the release on regressions. Never switch CAPTCHA off.
+- [x] 1F. Pushed 88c3956e to the release branch. Confirmed updated signup client on www and HTTP 400 for the same empty challenge that previously returned 403. CAPTCHA remains required. Six local suites and TypeScript passed. Lint had two existing navigation warnings.
+- [ ] 1G. Check sanitized error counts and confirm real signups after release. Roll back the release on regressions. Never switch CAPTCHA off.
 
 Local evidence from learning-app
 
