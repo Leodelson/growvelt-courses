@@ -21,9 +21,16 @@ export async function POST(request: Request) {
   if (!secret) return reject(503, "configuration", unavailable);
 
   try {
-    const { token, action } = await readBoundedJson(request, 8 * 1024) as { token?: unknown; action?: unknown };
-    if (typeof token !== "string" || !token || typeof action !== "string" || !actions.has(action)) {
+    const { token, action, supportsNative } = await readBoundedJson(request, 8 * 1024) as { token?: unknown; action?: unknown; supportsNative?: unknown };
+    if (typeof token !== "string" || !token.trim() || token.length > 2048 || typeof action !== "string" || !actions.has(action)) {
       return NextResponse.json({ ok: false, message: "Complete the security check and try again." }, { status: 400 });
+    }
+
+    // Only enable after the linked project's Auth service enforces Turnstile.
+    // This is a routing decision, never a successful verification response.
+    if (process.env.LEARNING_AUTH_CAPTCHA_VERIFIER === "supabase") {
+      if (supportsNative !== true) return reject(409, "stale_client", "Refresh the page to update your security check.");
+      return NextResponse.json({ verifier: "supabase" }, { headers: { "Cache-Control": "no-store" } });
     }
 
     const formData = new FormData();

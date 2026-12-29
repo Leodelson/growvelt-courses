@@ -7,7 +7,7 @@ import { InlineFeedback } from "@/app/components/ui/inline-feedback";
 import { TurnstileWidget } from "@/app/components/auth/turnstile-widget";
 import { BackLabel } from "@/app/components/back-label";
 import { getSafeNextPath } from "@/app/lib/auth/redirect";
-import { verifyTurnstileToken } from "@/app/lib/auth/turnstile";
+import { challengeError, verifyTurnstileToken } from "@/app/lib/auth/turnstile";
 import { createClient } from "@/app/lib/supabase/browser";
 import { learningAuthCallbackUrl, learningPath } from "@/app/lib/site-urls.mjs";
 import { useLanguage } from "@/app/components/language-provider";
@@ -34,7 +34,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
     return safeNext;
   }
 
-  async function begin(action: () => Promise<void>, turnstileAction: "sign_in" | "sign_up") {
+  async function begin(action: (captchaToken?: string) => Promise<void>, turnstileAction: "sign_in" | "sign_up") {
     if (pendingRef.current) return;
     pendingRef.current = true;
     setMessage("");
@@ -47,7 +47,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
         pendingRef.current = false;
         return;
       }
-      await action();
+      await action(verification.captchaToken);
     } catch {
       setMessage("We couldn't connect to the sign-in service. Please try again.");
       setIsBusy(false);
@@ -74,13 +74,13 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
       return;
     }
 
-    await begin(async () => {
+    await begin(async (captchaToken) => {
       const supabase = createClient();
       if (isSignUp) {
         const postAuthDestination = getPostAuthDestination();
-        const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, growvelt_learning_welcome_email_pending: true, ...(form.get("marketing_opt_in") === "on" ? { growvelt_learning_signup_opt_in: true } : {}) }, emailRedirectTo: learningAuthCallbackUrl(window.location.origin, postAuthDestination) } });
+        const { error } = await supabase.auth.signUp({ email, password, options: { captchaToken, data: { full_name: fullName, growvelt_learning_welcome_email_pending: true, ...(form.get("marketing_opt_in") === "on" ? { growvelt_learning_signup_opt_in: true } : {}) }, emailRedirectTo: learningAuthCallbackUrl(window.location.origin, postAuthDestination) } });
         if (error) {
-          setMessage(error.status === 429 ? "Too many attempts. Please wait a moment and try again." : friendlyAuthError);
+          setMessage(challengeError(error) ?? friendlyAuthError);
           setIsBusy(false);
           pendingRef.current = false;
           return;
@@ -89,9 +89,9 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next?: string | null 
         return;
       }
 
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
       if (error) {
-        setMessage("Your email or password was not accepted. Please try again.");
+        setMessage(challengeError(error) ?? "Your email or password was not accepted. Please try again.");
         setIsBusy(false);
         pendingRef.current = false;
         return;

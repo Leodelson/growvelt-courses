@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 1 deployed.** Confirmation-email journey and private settings checks pending. Phase 2 awaits approval.
+**Current milestone — Phase 1 deployed and user-tested.** Hosted Supabase review finished. Auth enforcement decision and fresh email signup evidence remain open. Phase 2 awaits approval.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -19,10 +19,21 @@ Depends on 0A. Preserve CAPTCHA, email confirmation, anti-abuse controls and exi
 - [x] 1A. In `app/api/auth/verify-turnstile/route.ts`, use the existing trusted Learning forwarder check and compare the CAPTCHA hostname to the validated public origin. Reject missing, unrelated and cross-site origins. Log only status and reason.
 - [x] 1B. In `app/lib/auth/turnstile.ts` and `app/components/auth/`, handle expiry, retry, missing production site key, provider and network failures. Discard submitted challenges.
 - [x] 1C. Exercise the real form and route locally with simulated providers. Verify direct and forwarded requests, wrong actions and hosts, expired or used tokens, rate limits, connectivity, and the Teach email callback destination.
-- [ ] 1D. Verify hosted Turnstile hostnames, keys configured, Supabase email confirmation, redirect allowlist, rate limits and enforcement at the Auth boundary. Client preflight alone cannot enforce a direct Auth request. Never validate a single-use token twice. Stop for approval if server enforcement needs configuration or architecture changes.
+- [x] 1D. Read production Supabase attack protection, hooks, signup providers, redirects, rate limits and audit settings. See findings below. No settings changed.
+- [x] 1D.1. Approved only on the existing free plans. Matched the public widget to Learning configuration. Tested native token handoff for signup, sign-in and recovery with isolated providers. Six local regression suites and TypeScript passed. No changes to Careers, OAuth or payments.
+- [ ] 1D.2. Confirm the Learning widget hostname restrictions and matching secret, then coordinate Supabase Turnstile activation and the Learning Worker setting LEARNING_AUTH_CAPTCHA_VERIFIER=supabase. Never select native routing before Supabase enforces it. Keep Growvelt verification as the default until cutover. Do not rotate credentials or upgrade plans.
+- [ ] 1D.3. Verify native enforcement, signup, email confirmation, password login and recovery with fresh challenges. Older open tabs must refresh. Never consume one token twice. If cutover fails, restore the previous verifier and provider settings together.
 - [ ] 1E. In an approved isolated environment, test actual email confirmation through to /teach/apply on desktop, mobile Chrome and Safari. Verify Google, returning users, password recovery, learner signup and denial of invalid/replayed challenges. Check no sensitive logging.
 - [x] 1F. Pushed 88c3956e to the release branch. Confirmed updated signup client on www and HTTP 400 for the same empty challenge that previously returned 403. CAPTCHA remains required. Six local suites and TypeScript passed. Lint had two existing navigation warnings.
-- [ ] 1G. Check sanitized error counts and confirm real signups after release. Roll back the release on regressions. Never switch CAPTCHA off.
+- [x] 1G. User reported a successful test. Reviewed aggregate hosted Auth events. Keep fresh email confirmation separate from this report.
+- [ ] 1H. Confirm a new email/password registration, confirmation and /teach/apply landing. The snapshot about 55 minutes after the release commit showed zero new accounts since that commit. This does not identify the user's test method or prove failure.
+
+### Supabase production review
+
+- New registrations, email and Google enabled. Email confirmation required. Anonymous login and manual identity linking disabled. Site URL and /auth/learning/callback with next on www.growvelt.com match the app. Review legacy, localhost, preview and pilot callback entries for retirement before removing any.
+- Signup, recovery and related endpoints each allow 30 requests per five minutes per IP. Token verification allows 30, password/PKCE sign-in and refresh 150. Minimum email interval is 60 seconds with custom SMTP. Hourly mail limit was masked.
+- Growvelt checks Turnstile at its application endpoint. Native Supabase CAPTCHA is off and no Auth hooks were listed. Direct Auth enforcement is therefore unconfirmed. Enabling the toggle alone could break existing flows. Leaked-password protection is also off.
+- Unified logs, Auth only, 60-minute sample — 96 successes, one client warning, zero server errors. The warning was not attributed to signup. Database audit-log writes are off. No raw user data retained in this document.
 
 Local evidence from learning-app
 

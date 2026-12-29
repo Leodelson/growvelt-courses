@@ -59,10 +59,10 @@ for (reply of [{ success: false }, { ...valid, action: "sign_in" }, { ...valid, 
 reply = null;
 assert.equal((await check()).status, 503);
 let transport = () => check();
-const client = load("app/lib/auth/turnstile.ts", {}, { fetch: () => transport() });
+const client = load("app/lib/auth/turnstile.ts", {}, { fetch: (...args) => transport(...args) });
 let signup, path;
 const noop = () => null;
-const { AuthForm } = load("app/components/auth/auth-form.tsx", {
+const formMocks = {
   react: { useRef: current => ({ current }), useState: value => [value === null ? "fixture-token" : value, noop] },
   "@/app/components/language-provider": { useLanguage: () => ({ t: key => key }) },
   "@/app/components/ui/action-button": { ActionButton: noop },
@@ -73,9 +73,11 @@ const { AuthForm } = load("app/components/auth/auth-form.tsx", {
   "@/app/lib/auth/turnstile": client,
   "@/app/lib/site-urls.mjs": urls,
   "@/app/lib/supabase/browser": { createClient: () => ({ auth: { signUp: async data => { signup = data; return {}; } } }) },
-}, { window: { location: { origin: www, assign: href => { path = href; } } }, FormData: class { get(key) {
+};
+const formGlobals = { window: { location: { origin: www, assign: href => { path = href; } } }, FormData: class { get(key) {
   return key === "email" ? "fixture@example.invalid" : "fixture";
-} } });
+} } };
+const { AuthForm } = load("app/components/auth/auth-form.tsx", formMocks, formGlobals);
 const submit = () => AuthForm({ mode: "sign-up", next: "/teach/apply" }).props.onSubmit({ preventDefault: noop });
 reply = { success: false, "error-codes": ["timeout-or-duplicate"] };
 await submit();
@@ -84,6 +86,44 @@ reply = valid;
 await submit();
 assert.equal(new URL(signup.options.emailRedirectTo).searchParams.get("next"), "/teach/apply");
 assert.equal(path, "/check-email?next=%2Fteach%2Fapply");
+assert.equal(signup.options.captchaToken, undefined);
+const beforeNative = calls;
+env.LEARNING_AUTH_CAPTCHA_VERIFIER = "supabase";
+assert.equal((await check()).status, 409);
+assert.equal((await check("https://wrong.invalid")).status, 403);
+transport = (_, options) => POST(new Request(worker + "/api/auth/verify-turnstile", {
+  ...options, headers: { ...options.headers, origin: www },
+}));
+await submit();
+assert.equal(signup.options.captchaToken, "fixture-token");
+const attempts = [];
+const denied = async options => {
+  attempts.push(options.captchaToken);
+  return { error: { code: "captcha_failed", status: 400 } };
+};
+const auth = {
+  signUp: data => denied(data.options),
+  signInWithPassword: data => denied(data.options),
+  resetPasswordForEmail: (_, options) => denied(options),
+};
+const messages = [];
+const mocks = { ...formMocks,
+  react: { ...formMocks.react, useState: value => [value === null ? "fixture-token" : value, v => messages.push(v)] },
+  "@/app/lib/supabase/browser": { createClient: () => ({ auth }) },
+};
+const deniedAuth = load("app/components/auth/auth-form.tsx", mocks, formGlobals);
+const recovery = load("app/components/auth/password-forms.tsx", mocks, formGlobals);
+path = undefined;
+for (const form of [deniedAuth.AuthForm({ mode: "sign-up" }), deniedAuth.AuthForm({ mode: "sign-in" }), recovery.ForgotPasswordForm()]) {
+  messages.length = 0;
+  await form.props.onSubmit({ preventDefault: noop });
+  assert.ok(messages.includes(client.challengeError({code:"captcha_failed"})));
+  assert.ok(messages.includes(null));
+  assert.equal(path, undefined);
+}
+assert.deepEqual(attempts, Array(3).fill("fixture-token"));
+assert.equal(calls, beforeNative, "Supabase mode must never consume a challenge at Growvelt first");
+delete env.LEARNING_AUTH_CAPTCHA_VERIFIER;
 const { GET } = load("app/auth/callback/route.ts", {
   "@/app/lib/auth/redirect": load("app/lib/auth/redirect.ts", { "../site-urls.mjs": urls }),
   "@/app/lib/site-urls.mjs": urls,

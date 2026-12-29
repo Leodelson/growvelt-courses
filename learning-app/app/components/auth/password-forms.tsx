@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { ActionButton } from "@/app/components/ui/action-button";
 import { InlineFeedback } from "@/app/components/ui/inline-feedback";
 import { TurnstileWidget } from "@/app/components/auth/turnstile-widget";
-import { verifyTurnstileToken } from "@/app/lib/auth/turnstile";
+import { challengeError, verifyTurnstileToken } from "@/app/lib/auth/turnstile";
 import { createClient } from "@/app/lib/supabase/browser";
 import { learningAuthCallbackUrl } from "@/app/lib/site-urls.mjs";
 import { useLanguage } from "@/app/components/language-provider";
@@ -38,16 +38,19 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    let failure: string | null = null;
     try {
       const supabase = createClient();
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: learningAuthCallbackUrl(window.location.origin, "/reset-password") });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken: verification.captchaToken, redirectTo: learningAuthCallbackUrl(window.location.origin, "/reset-password") });
+      failure = challengeError(error);
     } catch {
-      // Keep the outcome neutral to avoid account enumeration.
+      failure = "We couldn't connect. Please try again.";
     }
 
     setTurnstileToken(null);
     setTurnstileResetKey((value) => value + 1);
-    setSent(true);
+    setMessage(failure ?? "");
+    setSent(!failure);
     setIsBusy(false);
     pendingRef.current = false;
   }
