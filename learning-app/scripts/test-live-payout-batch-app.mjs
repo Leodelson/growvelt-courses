@@ -40,7 +40,7 @@ for (const route of [
   "../app/api/admin/commercial/payout-batches/recover-live/route.ts",
 ]) {
   const content = await readFile(new URL(route, import.meta.url), "utf8");
-  assert.match(content, /isSameOriginRequest/);
+  assert.match(content, /isLearningBrowserOrigin/);
   assert.match(content, /is_growvelt_learning_admin/);
   assert.match(content, /LEARNING_LIVE_PAYOUT_BATCH_/);
 }

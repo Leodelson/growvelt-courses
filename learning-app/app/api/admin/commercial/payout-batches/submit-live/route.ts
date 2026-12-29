@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { submitInstructorLivePayoutBatch } from "@/app/lib/admin/instructor-payout-transfer";
 import { PaystackLiveBalancePreflightError } from "@/app/lib/payments/paystack";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { createClient } from "@/app/lib/supabase/server";
 
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (process.env.LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED !== "true") {
     return NextResponse.json({ code: "live_payout_submission_disabled" }, { status: 503 });
   }
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ code: "unauthorized" }, { status: 401 });

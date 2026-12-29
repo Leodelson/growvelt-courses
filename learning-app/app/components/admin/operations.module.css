@@ -54,3 +54,10 @@
   .page :global(.commercial-live-payout-batch-earnings) label { grid-template-columns: auto minmax(0,1fr); }
   .page :global(.commercial-live-payout-batch-earnings) label > strong { grid-column: 2; }
 }
+
+.drawer { min-width:0; border:1px solid var(--line); border-radius:14px; padding:16px; background:var(--surface); }
+.drawer > summary { cursor:pointer; font-weight:650; }
+.drawer[open] > summary { margin-bottom:16px; }
+.page :global(.commercial-live-payout-batch-confirmation) :is(label,select,button) { min-width:0; width:100%; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.page :global(.commercial-live-payout-batch-confirmation) select { padding:10px; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+.page :global(.commercial-live-payout-batch-panel) h3 { scroll-margin-top:120px; }
