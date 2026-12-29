@@ -61,3 +61,20 @@
 .page :global(.commercial-live-payout-batch-confirmation) :is(label,select,button) { min-width:0; width:100%; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .page :global(.commercial-live-payout-batch-confirmation) select { padding:10px; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
 .page :global(.commercial-live-payout-batch-panel) h3 { scroll-margin-top:120px; }
+
+.page :global(.withdrawal-summary) {display:grid;gap:7px;min-width:0;margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.page :global(.withdrawal-summary) > div {display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.page :global(.withdrawal-summary) dd {margin:0;font-weight:650;overflow-wrap:anywhere}
+.page :global(.withdrawal-summary) > div:last-child {border-top:1px solid var(--line);padding-top:10px;font-size:16px;font-weight:750}
+.page :global(.commercial-live-payout-batch-history) > div:global(.withdrawal-tools) {display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.page :global(.withdrawal-tools .card-action-menu-panel) {width:min(210px,calc(100vw - 128px));min-width:0;right:0;left:auto}
+.page :global(.withdrawal-dialog) {width:min(420px,calc(100vw - 32px));box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,26px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;margin:auto;overflow:auto;box-shadow:0 24px 72px #0004}
+.page :global(.withdrawal-dialog)::backdrop {background:#0b071ab3}
+.page :global(.withdrawal-dialog) h3 {margin:0;font-size:21px}
+.page :global(.withdrawal-dialog) p {font-size:14px;line-height:1.5;color:var(--muted);margin:16px 0}
+.page :global(.withdrawal-dialog) footer {display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.page :global(.withdrawal-dialog) button {white-space:normal;max-width:100%}
+@media(max-width:700px){
+.page :global(.commercial-live-payout-batch-history) > div:global(.withdrawal-tools) {grid-row:1;justify-content:space-between}
+.page :global(.withdrawal-dialog) button {flex:1 0 100%}
+}

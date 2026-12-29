@@ -31,7 +31,11 @@ export function nextPaystackNgnWithdrawalGrossMinor(grossMinor: number) {
 }
 
 /** The immutable charge includes duty only on transfers of ₦10,000 or more. */
+export function withdrawalDuty(total: number) {
+  return total >= 7500 ? 5000 : 0;
+}
+
 export function withdrawalCharges(total: number) {
-  const duty = total >= 7500 ? 5000 : 0;
+  const duty = withdrawalDuty(total);
   return "Transfer fee ₦" + (total - duty) / 100 + (duty ? " · Stamp duty ₦50" : "");
 }
