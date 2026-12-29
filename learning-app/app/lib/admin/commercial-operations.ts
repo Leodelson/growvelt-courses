@@ -67,7 +67,7 @@ export type InstructorLivePayoutBatchCandidate = {
 export type InstructorLivePayoutBatch = {
   batch_id: number; batch_reference: string; instructor_id: string; instructor_name: string | null;
   instructor_email: string | null; payout_profile_id: number; bank_name: string; account_name: string;
-  account_last4: string; amount_minor: number; currency: "NGN"; status: string; member_count: number;
+  account_last4: string; amount_minor: number; transfer_fee_minor: number; currency: "NGN"; status: string; member_count: number;
   assembled_at: string; attempt_id: number | null; attempt_reference: string | null;
   attempt_status: string | null; provider_status: string | null; provider_transfer_code: string | null;
   attempted_at: string | null;
@@ -81,7 +81,7 @@ export type InstructorLivePayoutRequest = {
   request_id: number; request_reference: string; instructor_id: string;
   instructor_name: string | null; instructor_email: string | null; payout_profile_id: number;
   bank_name: string; account_name: string; account_last4: string;
-  requested_amount_minor: number; currency: "NGN";
+  requested_amount_minor: number; transfer_fee_minor: number; currency: "NGN";
   status: "pending" | "approved" | "processing" | "paid" | "needs_review" | "declined" | "cancelled";
   requested_at: string; batch_reference: string | null; batch_amount_minor: number | null;
   batch_status: string | null;
@@ -122,7 +122,7 @@ export async function listInstructorLivePayoutBatchCandidates(operatorId: string
 
 export async function listInstructorLivePayoutBatches(operatorId: string) {
   if (process.env.LEARNING_LIVE_PAYOUT_BATCH_APPROVAL_ENABLED !== "true") return [] as InstructorLivePayoutBatch[];
-  const { data, error } = await createAdminClient().rpc("list_learning_instructor_live_payout_batches", {
+  const { data, error } = await createAdminClient().rpc("list_learning_instructor_live_payout_batches_with_fee", {
     p_operator_id: operatorId, p_limit: 100,
   });
   if (error) throw new Error("Unable to load Live payout batch history.");
@@ -140,7 +140,7 @@ export async function listInstructorLivePayoutBatchFindings(operatorId: string) 
 
 export async function listInstructorLivePayoutRequests(operatorId: string) {
   if (process.env.LEARNING_LIVE_PAYOUT_BATCH_APPROVAL_ENABLED !== "true") return [] as InstructorLivePayoutRequest[];
-  const { data, error } = await createAdminClient().rpc("list_learning_instructor_live_payout_requests", {
+  const { data, error } = await createAdminClient().rpc("list_learning_instructor_live_payout_requests_with_fee", {
     p_operator_id: operatorId, p_limit: 100,
   });
   if (error) throw new Error("Unable to load instructor withdrawal requests.");

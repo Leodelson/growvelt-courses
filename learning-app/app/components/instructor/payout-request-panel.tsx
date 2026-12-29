@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { InstructorPayoutRequest, InstructorPayoutRequestState } from "@/app/lib/instructor/earnings";
+import { withdrawalCharges, nextPaystackNgnWithdrawalGrossMinor, quotePaystackNgnWithdrawal } from "@/app/lib/payments/paystack-ngn-withdrawal-fee";
 import styles from "@/app/dashboard/instructor/earnings/earnings.module.css";
 
 type Props = {
@@ -44,18 +45,22 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       setNotice({ text: "Add and verify your Paystack Live bank destination before requesting a withdrawal.", error: true });
       return;
     }
+    if (!quote) return;
     setBusy("request");
     setNotice(null);
     try {
       const response = await fetch("/api/instructor/payout-requests", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: `withdrawal-request:${crypto.randomUUID()}` }),
+        body: JSON.stringify({ gross: eligibleAmount, fee: quote.transferFeeMinor, profile: state.payout_profile_id, idempotencyKey: `withdrawal-request:${crypto.randomUUID()}` }),
       });
       const result = await response.json().catch(() => null) as { code?: string; request?: { request_reference?: string } } | null;
       if (!response.ok) {
+        if (result?.code === "quote_changed") throw new Error("Your withdrawal details changed. Refresh and check the amount and bank before trying again.");
         const message = result?.code === "minimum_not_met"
-          ? "Your eligible earnings have not reached ₦1,000 yet."
+          ? "Your eligible earnings have not reached ₦100 yet."
+          : result?.code === "fee_tier_gap"
+            ? "This total falls between Paystack transfer fee levels. Keep earning until your eligible total reaches the next fee level."
           : result?.code === "live_destination_required"
             ? "Add and verify a Live payout destination before requesting a withdrawal."
             : result?.code === "request_already_open"
@@ -95,7 +100,9 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
   }
 
   const eligibleAmount = Number(state?.eligible_amount_minor ?? 0);
-  const minimum = Number(state?.minimum_amount_minor ?? 100000);
+  const minimum = Number(state?.minimum_amount_minor ?? 10_000);
+  const quote = quotePaystackNgnWithdrawal(eligibleAmount);
+  const nextEligibleGross = nextPaystackNgnWithdrawalGrossMinor(eligibleAmount);
   const openRequest = state?.open_request_id ? state : null;
 
   return <section className={styles.payoutRequests} aria-labelledby="payout-requests-title">
@@ -103,6 +110,9 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       <p>Request a review of your eligible course earnings. Growvelt reviews each request before any transfer is approved.</p></div>
       <div className={styles.payoutBalance}><span>Eligible now</span><strong>{money(eligibleAmount)}</strong></div>
     </header>
+
+    {!openRequest && (quote ? <p className={styles.payoutDestination}>{withdrawalCharges(quote.transferFeeMinor)} · estimated bank payout: {money(quote.bankAmountMinor)}</p>
+      : eligibleAmount >= minimum && <p className={styles.payoutDestination}>This total is between Paystack fee levels. The next eligible total is {money(nextEligibleGross)}.</p>)}
 
     {!state?.payout_profile_id ? <div className={styles.payoutRequestNotice}>
       <p>Add and verify a Live bank destination before requesting a withdrawal.</p>
@@ -112,7 +122,7 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
     {openRequest ? <article className={styles.payoutOpenRequest}>
       <div><p className="eyebrow">Current request · {openRequest.open_request_reference}</p>
         <h3>{statusLabels[openRequest.open_request_status ?? "pending"]}</h3>
-        <p>Requested {money(Number(openRequest.open_request_amount_minor ?? 0))} on {openRequest.open_request_at ? date(openRequest.open_request_at) : "—"}.</p>
+        <p>Requested gross {money(Number(openRequest.open_request_amount_minor ?? 0))} on {openRequest.open_request_at ? date(openRequest.open_request_at) : "—"}.</p>
         {openRequest.linked_batch_reference && <p>{openRequest.linked_batch_reference} · {money(Number(openRequest.linked_batch_amount_minor ?? 0))} batch · {openRequest.linked_batch_status?.replaceAll("_", " ")}</p>}
         {openRequest.open_request_status === "approved" && <p>The earnings are reserved for payout, but the transfer has not been confirmed as paid.</p>}
         {openRequest.open_request_status === "needs_review" && <p>Please wait for the administrator to resolve the provider status. Do not submit another request.</p>}
@@ -136,7 +146,8 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       <ul>{requests.map(request => <li key={request.request_id}>
         <span><strong>{request.request_reference}</strong><small>{date(request.requested_at)} · {request.bank_name} · ending {request.account_last4}</small></span>
         <span className={styles.payoutHistoryStatus}><strong>{statusLabels[request.status ?? "pending"]}</strong>
-          <small>{request.batch_reference && request.batch_reference + " · "}<WithdrawalAmount request={request} /></small></span>
+          <small>{request.batch_reference && request.batch_reference + " · "}<WithdrawalAmount request={request} /></small>
+          <small>{withdrawalCharges(request.transfer_fee_minor)} · bank payout {money(Math.max(0, (request.batch_amount_minor ?? request.requested_amount_minor) - request.transfer_fee_minor))}</small></span>
       </li>)}</ul>
     </div>}
   </section>;

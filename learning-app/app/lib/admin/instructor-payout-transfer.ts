@@ -25,7 +25,7 @@ export async function approveInstructorLivePayoutBatch(input: {
     || !Array.isArray(input.earningIds) || input.earningIds.length < 1 || input.earningIds.length > 100
     || input.earningIds.some(id => !Number.isSafeInteger(id) || id <= 0)
     || new Set(input.earningIds).size !== input.earningIds.length
-    || !Number.isSafeInteger(input.confirmedAmountMinor) || input.confirmedAmountMinor < 100000
+      || !Number.isSafeInteger(input.confirmedAmountMinor) || input.confirmedAmountMinor < 10000
     || !/^[a-z][a-z0-9:_-]{2,120}$/.test(input.idempotencyKey)) {
     throw new Error("Live payout batch approval is unavailable.");
   }
@@ -81,7 +81,7 @@ export async function submitInstructorLivePayoutBatch(batchId: number, idempoten
   const preflight = (preflightRows as Array<{ amount_minor?: number; currency?: string }> | null)?.[0];
   const preflightAmount = preflight?.amount_minor;
   if (preflightError || typeof preflightAmount !== "number" || !Number.isSafeInteger(preflightAmount)
-    || preflightAmount < 100000 || preflight?.currency !== "NGN") {
+      || preflightAmount < 10000 || preflight?.currency !== "NGN") {
     throw new Error("Live payout batch is unavailable for balance preflight.");
   }
   // This is a read-only provider balance check. It runs before the database
@@ -95,7 +95,7 @@ export async function submitInstructorLivePayoutBatch(batchId: number, idempoten
   if (error || !attempt?.attempt_id || !attempt.attempt_reference
     || !/^lpb-live-batch-[0-9]+-a[0-9]+$/.test(attempt.attempt_reference)
     || !attempt.recipient_code || !Number.isSafeInteger(attempt.amount_minor)
-    || attempt.amount_minor! < 100000 || attempt.currency !== "NGN") {
+      || attempt.amount_minor! < 9000 || attempt.currency !== "NGN") {
     throw new Error("Live payout batch is not eligible for submission.");
   }
   if (attempt.transfer_submission_needed !== true) {

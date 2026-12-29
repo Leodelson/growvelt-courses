@@ -622,7 +622,7 @@ export class PaystackLiveBalancePreflightError extends Error {
 /** Read-only balance check before a separately gated Live transfer attempt. */
 export async function assertPaystackLiveBalanceCoversPayout(amountMinor: number) {
   const feeAllowanceMinor = 10000;
-  if (!Number.isSafeInteger(amountMinor) || amountMinor < 100000) throw new PaystackLiveBalancePreflightError();
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 10000) throw new PaystackLiveBalancePreflightError();
   const { secretKey } = getPaystackLiveConfig(false);
   let response: Response;
   try {
@@ -648,7 +648,7 @@ const isSupportedLiveInstructorPayoutReference = (reference: string) =>
 
 export async function initiatePaystackLivePayoutBatchTransfer(input: { recipientCode: string; amountMinor: number; reference: string }): Promise<PaystackLiveTransferSubmission> {
   if (!/^RCP_[A-Za-z0-9]+$/.test(input.recipientCode) || !Number.isSafeInteger(input.amountMinor)
-    || input.amountMinor < 100000 || !/^lpb-live-batch-[0-9]+-a[0-9]+$/.test(input.reference)) {
+    || input.amountMinor < 9000 || !/^lpb-live-batch-[0-9]+-a[0-9]+$/.test(input.reference)) {
     throw new Error("Invalid Live payout batch identity.");
   }
   const { secretKey } = getPaystackLiveConfig(false);

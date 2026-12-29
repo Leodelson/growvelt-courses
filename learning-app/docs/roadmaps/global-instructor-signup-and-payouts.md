@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 2 research complete, external approvals pending.** User reported a successful Phase 1 retest and approved research. Native CAPTCHA remains deferred. Device-specific and fresh callback evidence remains separate. International payout launch is on hold.
+**Current milestone — Phase 3 local prototype.** Phase 2 external approvals pending. User reported a successful Phase 1 retest. Native CAPTCHA remains deferred. Device-specific and fresh callback evidence remains separate. International payout launch is on hold.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -81,6 +81,12 @@ Flutterwave's [Nigerian terms](https://www.flutterwave.com/ng/terms) list online
 
 [Wallet matrix](https://flutterwave.com/ng/support/payments/what-currencies-can-you-transfer-to) includes NGN to USD, EUR, GBP, GHS and KES. Confirm actual funding rights, fee wallet, live rate and quote expiry. [Published FX limit](https://flutterwave.com/ng/support/payments/fx-conversion-limit-on-flutterwave) is USD 1,000 equivalent daily per wallet, subject to account confirmation. Paystack USD collection does not fund Flutterwave automatically.
 
+### Lower-cost shortlist — research only
+
+Set Flutterwave aside for small US withdrawals. No outreach requested. [Grey Business eligibility](https://business-support.grey.co/en/articles/17600355-which-countries-and-businesses-are-eligible-for-grey-business) includes Nigeria and education. [Published fees](https://business-support.grey.co/en/articles/17132838-grey-business-pricing-and-fees) list no setup or monthly account fee, USD 2 outbound ACH or FedNow at USD 100 or 500, and 0.5% with a minimum of 2 currency units for EUR SEPA and UK GBP (2 at 100, 2.50 at 500). Incoming ACH costs USD 2 separately. These figures exclude FX and other funding costs.
+
+Before selection confirm marketplace permission, Paystack proceeds, NGN conversion or Zenith USD funding, residence and bank eligibility, reconciliation and actual recipient net. No verified route for the Russia-resident prospect. [Wise account restrictions](https://wise.com/help/articles/1BiZug47g2xLksV6BoaO4I/i-cant-sign-up-for-wise-in-russia) and [Payoneer disclosures](https://investor.payoneer.com/static-files/5ef7d320-3bfe-4740-9054-212510feaa03#page=30) rule out relying on either for a new account there. Keep [Paystack domestic transfers](https://support.paystack.com/en/articles/2132866) unchanged.
+
 ### Decision gate before Phase 3
 
 1. Ask Flutterwave for written marketplace and payout-only approval, business verification checklist, permitted funding source, exact country pairs, residence restrictions, eligible personal and business accounts, beneficiary ownership checks, screening and retention rules. Obtain explicit clearance for the residence and destination together. Do not collect card numbers or send identity documents in ordinary email.
@@ -88,9 +94,19 @@ Flutterwave's [Nigerian terms](https://www.flutterwave.com/ng/terms) list online
 3. Prefer low-volume, admin-approved dashboard transfers only if permitted, with one reserved withdrawal, unique reference, independent review and status reconciliation before marking paid. [API automation](https://developer.flutterwave.com/docs/payout-outflow/introduction) requires API transfer activation and IP allowlisting. Confirm stable outbound IP cost before committing. Never retry an uncertain transfer through another provider.
 4. Require a written go/no-go per route, a costed example and owner approval. Until then, avoid paid sales for unsupported instructors. Phase 3 must test blocked publishing and checkout, including previously published products. Leave existing balances payable and prevent duplicate withdrawals.
 
-## 3 · Paid publishing controls — Not started | 2–4 days
+## 3 · Paid publishing controls — Local prototype only | 2–4 days
 
 Depends on approved eligibility policy. Add restricted payout corridors and a server-side eligibility service to course, resource and subscription publishing and checkout.
+
+- [x] Local policy simulation in `scripts/phase3-local`. Run `node scripts/phase3-local/check.mjs` from learning-app. 139 decisions passed using the original profile table definition and synthetic product and clearance fixtures. Existing access and drafts pass through to ordinary permissions. No production integration. Review missing residence and clearance data for existing sellers before enforcement.
+- [x] Small NGN simulation. Gross minimum ₦100, first tier ₦10 instructor-paid transfer fee, net ₦90 at minimum and ₦190 at ₦200. [Paystack minimum](https://support.paystack.com/en/articles/2132866) and [pricing](https://support.paystack.com/en/articles/2130370). Tested below threshold, held funds, suspension, duplicate requests, approval, pending state and simulated amount/reference matching.
+- [x] Local NGN withdrawal integration. A forward migration snapshots the fee on new requests and batches, sends gross minus fee, reconciles the exact provider net, and separates net transfer from allocated fee lines in the balanced settlement ledger. Instructor and admin views show gross, fee and net. Existing request/batch records default to zero fee; the ₦100 balance buffer remains unchanged. Regression tests cover fee tier boundaries/gaps, ₦200 gross request → ₦10 fee → ₦190 bank payout, admin review, duplicate processing, reversals, and settlement of a legacy zero-fee batch with nonzero ledger constraints. International payouts remain disabled.
+- [x] Local compatibility check. Simulated settlement preserved the full legacy amount and the new ₦200 request settled with ₦190 sent. Keep personal Grey accounts out of USD settlement. [Paystack requirements](https://support.paystack.com/en/articles/2130690).
+- [x] Isolated minimum withdrawal. ₦100 gross settled at ₦90 after ₦10. A changed balance, destination or fee rolls back the request. Same-key replay returns the original request and a second open request fails. TypeScript, targeted lint, provider simulation, refund, checkout and earnings boundary checks passed.
+- [x] Read-only linked database check found the ₦1,000 rule, no fee column, zero pending requests and zero active batches in the queried states. Repeat at cutover. Paystack lists separate [stamp duty](https://support.paystack.com/en/articles/7573314) for transfers from ₦10,000. Instructor pays transfer fee and applicable duty. Gross ₦10,075 covers ₦10,000 sent plus ₦25 fee and ₦50 duty. Fee gaps require a higher eligible total. Linked rollback rehearsal passed.
+- [ ] Release coordination. Temporarily pause new requests and approvals during migration and app switch. Refresh older clients. Verify grants and hosted RPCs before reopening. No Luna-authored revision identified in available history.
+- [ ] Hosted release and verification. Verify the new minimum and charged amounts after release. Before release, review the migration against the hosted schema, verify fee schedule freshness, and confirm payout feature flags. Then test ₦100 and ₦200 gross sandbox examples, a fee-tier gap, admin approval, exact net provider amount, repeat/replay protection, refund/reversal handling, and unchanged course/resource payment and withdrawal paths. Keep the Paystack balance buffer separate. Do not initiate real transfers during verification.
+- [ ] International USD disabled. Evaluate Grey Business first for eligible US payouts. No automatic NGN-equivalent threshold. Require the actual provider minimum, fees, verified funding and approved residence/bank combination.
 
 - [ ] 3A. Default new corridors off. Audit existing sellers and obligations before enforcement.
 - [ ] 3B. Test direct API and UI paths for unsupported, expired, suspended and verified sellers. Block unsupported new sales, preserve drafts, eligible free content and existing buyer access.

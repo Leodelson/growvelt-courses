@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!body || typeof body.instructorId !== "string" || !Number.isSafeInteger(body.payoutProfileId)
     || !Array.isArray(body.earningIds) || body.earningIds.length < 1 || body.earningIds.length > 100
     || !body.earningIds.every(id => Number.isSafeInteger(id) && Number(id) > 0)
-    || !Number.isSafeInteger(body.confirmedAmountMinor) || Number(body.confirmedAmountMinor) < 100000
+    || !Number.isSafeInteger(body.confirmedAmountMinor) || Number(body.confirmedAmountMinor) < 10000
     || typeof body.idempotencyKey !== "string" || !/^[a-z][a-z0-9:_-]{2,120}$/.test(body.idempotencyKey)
     || (body.requestId !== undefined && (!Number.isSafeInteger(body.requestId) || Number(body.requestId) <= 0))) {
     return NextResponse.json({ code: "invalid_request" }, { status: 400 });

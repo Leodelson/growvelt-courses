@@ -53,6 +53,7 @@ export type InstructorPayoutRequest = {
   request_id: number;
   request_reference: string;
   requested_amount_minor: number;
+  transfer_fee_minor: number;
   currency: "NGN";
   status: InstructorPayoutRequestState["open_request_status"];
   requested_at: string;
@@ -80,7 +81,7 @@ export async function getOwnInstructorPayoutRequests() {
   const supabase = await createClient();
   const [stateResult, requestsResult] = await Promise.all([
     supabase.rpc("get_own_learning_live_payout_request_state"),
-    supabase.rpc("list_own_learning_live_payout_requests", { p_limit: 20 }),
+    supabase.rpc("list_own_learning_live_payout_requests_with_fee", { p_limit: 20 }),
   ]);
   if (stateResult.error || requestsResult.error) throw new Error("Unable to load instructor payout requests.");
   return {

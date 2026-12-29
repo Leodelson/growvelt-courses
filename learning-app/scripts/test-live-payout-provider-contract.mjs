@@ -28,7 +28,10 @@ const success = data => ({ body: { status: true, data } });
 
 const batchReference = "lpb-live-batch-101-a1";
 const batchTransfer = { domain: "live", id: 12346, transfer_code: "TRF_batchfake", reference: batchReference,
-  amount: 100000, currency: "NGN" };
+  amount: 9000, currency: "NGN" };
+reply = { body: { status: true, data: [{ currency: "NGN", balance: 20000 }] } };
+assert.equal((await assertPaystackLiveBalanceCoversPayout(10000)).requiredAmountMinor, 20000);
+await assert.rejects(assertPaystackLiveBalanceCoversPayout(9999));
 reply = { body: { status: true, data: [{ currency: "NGN", balance: 110000 }] } };
 assert.equal((await assertPaystackLiveBalanceCoversPayout(100000)).requiredAmountMinor, 110000);
 assert.equal(lastRequest.url, "https://api.paystack.co/balance");
@@ -44,22 +47,22 @@ await assert.rejects(assertPaystackLiveBalanceCoversPayout(100000));
 
 reply = success({ ...batchTransfer, status: "otp" });
 assert.equal((await initiatePaystackLivePayoutBatchTransfer({ recipientCode: "RCP_localfake",
-  amountMinor: 100000, reference: batchReference })).status, "otp");
+  amountMinor: 9000, reference: batchReference })).status, "otp");
 assert.equal(JSON.parse(lastRequest.options.body).reference, batchReference);
 for (const bad of [
-  { ...batchTransfer, status: "otp", amount: 99999 },
+  { ...batchTransfer, status: "otp", amount: 8999 },
   { ...batchTransfer, status: "otp", domain: "test" },
   { ...batchTransfer, status: "success" },
 ]) {
   reply = success(bad);
   await assert.rejects(initiatePaystackLivePayoutBatchTransfer({ recipientCode: "RCP_localfake",
-    amountMinor: 100000, reference: batchReference }));
+    amountMinor: 9000, reference: batchReference }));
 }
 await assert.rejects(initiatePaystackLivePayoutBatchTransfer({ recipientCode: "RCP_localfake",
-  amountMinor: 99999, reference: batchReference }));
+  amountMinor: 8999, reference: batchReference }));
 
 reply = success({ ...batchTransfer, status: "pending" });
-assert.equal((await finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 100000, otp: "123456" })).status, "pending");
+assert.equal((await finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 9000, otp: "123456" })).status, "pending");
 assert.equal(lastRequest.url, "https://api.paystack.co/transfer/finalize_transfer");
 assert.deepEqual(JSON.parse(lastRequest.options.body), { transfer_code: batchTransfer.transfer_code, otp: "123456" });
 for (const bad of [
@@ -68,9 +71,9 @@ for (const bad of [
   { ...batchTransfer, status: "pending", reference: "lpb-live-batch-999-a1" },
 ]) {
   reply = success(bad);
-  await assert.rejects(finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 100000, otp: "123456" }));
+  await assert.rejects(finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 9000, otp: "123456" }));
 }
-await assert.rejects(finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 100000, otp: "12345" }));
+await assert.rejects(finalizePaystackLiveTransfer({ transferCode: batchTransfer.transfer_code, transferId: "12346", reference: batchReference, amountMinor: 9000, otp: "12345" }));
 
 reply = success({ ...batchTransfer, status: "success" });
 assert.equal((await verifyPaystackLiveTransfer(batchReference)).status, "succeeded");
