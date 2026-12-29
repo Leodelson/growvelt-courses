@@ -106,10 +106,10 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
     if (!approvalReady || !selectedIdentity) return;
     const amount = selectedAmount;
     if (!selectedQuote || !await ask({
-      title: "Reserve selected earnings?", action: "Confirm reservation",
+      title: submissionEnabled ? "Approve and send this payout?" : "Reserve selected earnings?", action: submissionEnabled ? "Approve and send" : "Confirm reservation",
       recipient: [selectedIdentity.instructor_name, selectedIdentity.bank_name, "ending " + selectedIdentity.account_last4].join(" · "),
       gross: amount, fee: selectedQuote.transferFeeMinor,
-      detail: "This reserves " + selectedCandidates.length + " earnings and does not initiate a provider transfer."
+      detail: submissionEnabled ? "Confirm the bank details and net amount. Approval submits a real transfer to Paystack." : "This reserves " + selectedCandidates.length + " earnings and does not initiate a provider transfer."
     })) return;
     setBusy("approve");
     setNotice(null);
@@ -121,14 +121,14 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
           payoutProfileId: selectedIdentity.payout_profile_id,
           earningIds: selectedCandidates.map(candidate => candidate.earning_id),
           ...(selectedRequestId ? { requestId: Number(selectedRequestId) } : {}),
-          confirmedAmountMinor: amount, idempotencyKey: `batch:approve:${crypto.randomUUID()}` }),
+          sendAfterApproval: submissionEnabled, confirmedAmountMinor: amount, idempotencyKey: `batch:approve:${crypto.randomUUID()}` }),
       });
-      const result = await response.json().catch(() => null) as { batch_reference?: string } | null;
+      const result = await response.json().catch(() => null) as { batch_reference?: string; status?: string } | null;
       if (!response.ok || !result?.batch_reference) throw new Error("The batch could not be approved. Refresh and review the latest eligibility.");
       setSelected([]);
       setAmountConfirmation("");
       setSelectedRequestId("");
-      setNotice({ key: "approve", text: `${result.batch_reference} is approved and its earnings are reserved. No transfer was initiated.` });
+      setNotice({ key: "approve", text: submissionEnabled ? (result.status === "otp" ? "Approved. Paystack requires a transfer code in Approved batches." : result.status === "pending" ? "Processing. Awaiting confirmation from Paystack." : "Approved. Check the transfer status in Approved batches before retrying.") : `${result.batch_reference} is approved and its earnings are reserved. No transfer was initiated.` });
       router.refresh();
     } catch (error) {
       setNotice({ key: "approve", text: error instanceof Error ? error.message : "Batch approval requires review.", error: true });
@@ -243,7 +243,7 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
 
     <section className="commercial-live-payout-batch-panel" aria-labelledby="live-batch-candidates-title">
       <header><p className="eyebrow">Step 2</p><h3 tabIndex={-1} id="live-batch-candidates-title">Select eligible earnings</h3>
-        <p>Choose one instructor and recipient. Minimum batch: ₦100 gross. Paystack’s transfer fee and applicable stamp duty are deducted from the instructor’s earnings. Approval only reserves earnings.</p></header>
+        <p>Choose one instructor and recipient. Minimum batch: ₦100 gross. Paystack’s transfer fee and applicable stamp duty are deducted from the instructor’s earnings. Review the bank payout before confirming.</p></header>
       {selectedRequest && <p role="status">Reviewing {selectedRequest.instructor_name} · {money(selectedRequest.requested_amount_minor)} · {selectedRequest.bank_name} ending {selectedRequest.account_last4} <button type="button" className="button" disabled={busy !== null} onClick={() => {setSelected([]); setSelectedRequestId(""); setAmountConfirmation(""); setNotice(null);}}>Clear selection</button></p>}
       {groups.length ? <div className="commercial-live-payout-batch-groups">{groups.filter(([, rows]) => !selectedRequest || (rows[0].instructor_id === selectedRequest.instructor_id && rows[0].payout_profile_id === selectedRequest.payout_profile_id)).map(([groupKey, rows]) => {
         const first = rows[0];
@@ -281,9 +281,9 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
         <label>Confirm the gross amount in naira ({(selectedAmount / 100).toFixed(2)}) to approve
           <input inputMode="decimal" autoComplete="off" value={amountConfirmation} onChange={event => setAmountConfirmation(event.target.value)} disabled={busy !== null} />
         </label>
-        <p role="status">{!requestLinkValid ? "Link the matching pending request before approval." : !exactAmount ? "Enter the selected total above, without commas or the currency symbol." : approvalReady ? "Ready to reserve. Sending money is a separate step." : ""}</p>
+        <p role="status">{!requestLinkValid ? "Link the matching pending request before approval." : !exactAmount ? "Enter the selected total above, without commas or the currency symbol." : approvalReady ? "Ready for confirmation. Review the net amount and recipient." : ""}</p>
         <button type="button" className="button button-primary" onClick={approve} disabled={!approvalReady}>
-          {busy === "approve" ? "Approving…" : "Approve and reserve selected earnings"}
+          {busy === "approve" ? "Approving…" : submissionEnabled ? "Approve and send payout" : "Approve and reserve selected earnings"}
         </button>
       </div>}
       {notice?.key === "approve" && <p className={`commercial-release-result${notice.error ? " is-error" : ""}`} role="status">{notice.text}</p>}

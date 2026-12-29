@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { approveInstructorLivePayoutBatch } from "@/app/lib/admin/instructor-payout-transfer";
+import { approveInstructorLivePayoutBatch, submitInstructorLivePayoutBatch } from "@/app/lib/admin/instructor-payout-transfer";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
 import { createClient } from "@/app/lib/supabase/server";
@@ -27,6 +27,10 @@ export async function POST(request: Request) {
     || (body.requestId !== undefined && (!Number.isSafeInteger(body.requestId) || Number(body.requestId) <= 0))) {
     return NextResponse.json({ code: "invalid_request" }, { status: 400 });
   }
+  const send = body.sendAfterApproval === true;
+  if (send && process.env.LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED !== "true") {
+    return NextResponse.json({ code: "live_payout_submission_disabled" }, {status: 503});
+  }
   try {
     const batch = await approveInstructorLivePayoutBatch({
       instructorId: body.instructorId, payoutProfileId: Number(body.payoutProfileId),
@@ -34,6 +38,14 @@ export async function POST(request: Request) {
       idempotencyKey: body.idempotencyKey,
       ...(body.requestId === undefined ? {} : { requestId: Number(body.requestId) }),
     }, user.id);
+    if (send && batch.batch_id) {
+      try {
+        const transfer = await submitInstructorLivePayoutBatch(batch.batch_id, "batch:approved:" + batch.batch_id, user.id);
+        return NextResponse.json({ ...batch, status: transfer.status }, { headers: { "Cache-Control": "no-store" } });
+      } catch {
+        return NextResponse.json({ ...batch, status: "check_transfer_status" }, { headers: { "Cache-Control": "no-store" } });
+      }
+    }
     return NextResponse.json({ status: "approved", ...batch }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ code: "live_payout_batch_approval_requires_review" }, { status: 409 });
