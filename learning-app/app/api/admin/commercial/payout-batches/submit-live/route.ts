@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof PaystackLiveBalancePreflightError) {
-      return NextResponse.json({ code: "live_batch_balance_preflight_failed" }, { status: 409 });
+      return NextResponse.json({ code: "live_batch_balance_preflight_failed", requiredMinor: error.requiredMinor }, { status: 409 });
     }
     return NextResponse.json({ code: "live_batch_transfer_requires_verification" }, { status: 409 });
   }

@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 3 NGN payout release checks.** Hosted receipt schema verified. Worker activation and delivery verification pending. International eligibility remains open. Native CAPTCHA is deferred.
+**Current milestone — Phase 3 NGN payout release checks.** Hosted receipt schema verified. Admin submission screen observed in production. Balance and receipt delivery verification pending. International eligibility remains open. Native CAPTCHA is deferred.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -123,6 +123,9 @@ Depends on approved eligibility policy. Add restricted payout corridors and a se
 - [x] Applied only the payout receipt constraint extension and verified server read permissions. Other local migrations are absent from hosted history. Avoid a bulk push.
 - [ ] Deploy the reviewed Worker and enable Paystack payout reconciliation only after the migration is confirmed. Submission is currently enabled in Worker settings, but reconciliation is absent/off. Do not submit the reserved payout while that mismatch remains.
 - [ ] Verify the deployed page exposes the action for an assembled batch, the in-page confirmation shows the right recipient and net amount, the provider status is reconciled without duplicate submission, and the instructor receipt is recorded/sent after success. Do not use a fake live payout; any real transfer must be an intentionally approved payment to the verified recipient.
+
+- [x] Simulate exact funding, one kobo short and unavailable balances. Use the gross when the recorded charge matches the server quote. Retain the allowance for legacy or unconfirmed fees.
+- [ ] Check both confirmations on mobile, cancel without submission, then separately authorize a real settlement and verify one receipt.
 
 The previously approved withdrawal remains a separate, already-reserved batch. A code release does not send it automatically. If its status is pending or recovery-required, check its existing provider reference and never create a replacement transfer.
 

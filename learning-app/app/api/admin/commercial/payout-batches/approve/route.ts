@@ -1,3 +1,4 @@
+import { PaystackLiveBalancePreflightError } from "@/app/lib/payments/paystack";
 import { NextResponse } from "next/server";
 import { approveInstructorLivePayoutBatch, submitInstructorLivePayoutBatch } from "@/app/lib/admin/instructor-payout-transfer";
 import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
@@ -42,7 +43,10 @@ export async function POST(request: Request) {
       try {
         const transfer = await submitInstructorLivePayoutBatch(batch.batch_id, "batch:approved:" + batch.batch_id, user.id);
         return NextResponse.json({ ...batch, status: transfer.status }, { headers: { "Cache-Control": "no-store" } });
-      } catch {
+      } catch (error) {
+        if (error instanceof PaystackLiveBalancePreflightError) {
+          return NextResponse.json({ ...batch, status: "balance_check_failed", requiredMinor: error.requiredMinor }, { headers: { "Cache-Control": "no-store" } });
+        }
         return NextResponse.json({ ...batch, status: "check_transfer_status" }, { headers: { "Cache-Control": "no-store" } });
       }
     }

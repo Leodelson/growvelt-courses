@@ -76,5 +76,6 @@
 .page :global(.withdrawal-dialog) button {white-space:normal;max-width:100%}
 @media(max-width:700px){
 .page :global(.commercial-live-payout-batch-history) > div:global(.withdrawal-tools) {grid-row:1;justify-content:space-between}
-.page :global(.withdrawal-dialog) button {flex:1 0 100%}
+.page :global(.withdrawal-dialog) button {flex:1 1 0;min-width:0;width:auto;padding:10px 6px;overflow-wrap:anywhere}
+.page :global(.withdrawal-dialog) footer {flex-wrap:nowrap}
 }

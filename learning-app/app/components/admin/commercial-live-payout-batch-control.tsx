@@ -25,6 +25,10 @@ const requestDate = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", time
 const money = (minor: number) => ngnFormatter.format(minor / 100);
 const date = (value: string) => requestDate.format(new Date(value));
 
+const balanceNotice = (required?: number) => required
+  ? "No transfer started. The available Paystack balance is below the required " + money(required) + "."
+  : "No transfer started. Growvelt could not read the Paystack balance. Check the connection before retrying.";
+
 type Summary = { gross: number; fee: number };
 function PayoutSummary({ gross, fee }: Summary) {
   const duty = withdrawalDuty(fee);
@@ -125,12 +129,12 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
           ...(selectedRequestId ? { requestId: Number(selectedRequestId) } : {}),
           sendAfterApproval: submissionEnabled, confirmedAmountMinor: amount, idempotencyKey: `batch:approve:${crypto.randomUUID()}` }),
       });
-      const result = await response.json().catch(() => null) as { batch_reference?: string; status?: string } | null;
+      const result = await response.json().catch(() => null) as { batch_reference?: string; requiredMinor?: number; status?: string } | null;
       if (!response.ok || !result?.batch_reference) throw new Error("The batch could not be approved. Refresh and review the latest eligibility.");
       setSelected([]);
       setAmountConfirmation("");
       setSelectedRequestId("");
-      setNotice({ key: "approve", text: submissionEnabled ? (result.status === "otp" ? "Approved. Paystack requires a transfer code in Approved batches." : result.status === "pending" ? "Processing. Awaiting confirmation from Paystack." : "Approved. Check the transfer status in Approved batches before retrying.") : `${result.batch_reference} is approved and its earnings are reserved. No transfer was initiated.` });
+      setNotice({ key: "approve", text: result.status === "balance_check_failed" ? "Approved. " + balanceNotice(result.requiredMinor) : submissionEnabled ? (result.status === "otp" ? "Approved. Paystack requires a transfer code in Approved batches." : result.status === "pending" ? "Processing. Awaiting confirmation from Paystack." : "Approved. Check the transfer status in Approved batches before retrying.") : `${result.batch_reference} is approved and its earnings are reserved. No transfer was initiated.` });
       router.refresh();
     } catch (error) {
       setNotice({ key: "approve", text: error instanceof Error ? error.message : "Batch approval requires review.", error: true });
@@ -165,9 +169,9 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
       if (action === "otp") setOtp(current => ({ ...current, [batch.batch_id]: "" }));
       const response = await fetch(endpoint, { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const result = await response.json().catch(() => null) as { status?: string; code?: string; receiptEmail?: string } | null;
+      const result = await response.json().catch(() => null) as { status?: string; code?: string; requiredMinor?: number; receiptEmail?: string } | null;
       if (!response.ok && result?.code === "live_batch_balance_preflight_failed") {
-        throw new Error("No transfer was started. Available balance could not be confirmed for this batch and its safety allowance. Check the transfer balance before trying again.");
+        throw new Error(balanceNotice(result?.requiredMinor));
       }
       if (!response.ok) throw new Error("The request needs review. Verify the batch reference before retrying.");
       const text = action === "recover" ? result?.status === "succeeded"

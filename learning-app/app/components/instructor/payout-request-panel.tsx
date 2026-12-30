@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { InstructorPayoutRequest, InstructorPayoutRequestState } from "@/app/lib/instructor/earnings";
-import { withdrawalCharges, nextPaystackNgnWithdrawalGrossMinor, quotePaystackNgnWithdrawal } from "@/app/lib/payments/paystack-ngn-withdrawal-fee";
+import { withdrawalDuty, withdrawalCharges, nextPaystackNgnWithdrawalGrossMinor, quotePaystackNgnWithdrawal } from "@/app/lib/payments/paystack-ngn-withdrawal-fee";
 import styles from "@/app/dashboard/instructor/earnings/earnings.module.css";
 
 type Props = {
@@ -35,7 +35,9 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
   const [busy, setBusy] = useState<"request" | number | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
 
-  async function submitRequest() {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  async function submitRequest(confirmed = false) {
     if (!enabled || busy !== null) return;
     if (eligibleAmount < minimum) {
       setNotice({ text: `Your eligible earnings are ${money(eligibleAmount)}. You need at least ${money(minimum)} in eligible earnings before you can request a withdrawal.`, error: true });
@@ -45,7 +47,12 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
       setNotice({ text: "Add and verify your Paystack Live bank destination before requesting a withdrawal.", error: true });
       return;
     }
-    if (!quote) return;
+    if (!quote || openRequest) return;
+    if (!confirmed) {
+      dialog.current?.showModal();
+      return;
+    }
+    dialog.current?.close();
     setBusy("request");
     setNotice(null);
     try {
@@ -107,7 +114,7 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
 
   return <section className={styles.payoutRequests} aria-labelledby="payout-requests-title">
     <header><div><p className="eyebrow">Instructor payouts</p><h2 id="payout-requests-title">Request a withdrawal</h2>
-      <p>Request a review of your eligible course earnings. Growvelt reviews each request before any transfer is approved.</p></div>
+      <p>Growvelt reviews your request before sending money.</p></div>
       <div className={styles.payoutBalance}><span>Eligible now</span><strong>{money(eligibleAmount)}</strong></div>
     </header>
 
@@ -133,11 +140,27 @@ export function PayoutRequestPanel({ state, requests, enabled }: Props) {
     </article> : <div className={styles.payoutRequestAction}>
       {!enabled
         ? <p>Withdrawal requests are temporarily unavailable. Your eligible earnings remain recorded.</p>
-        : <p>You can request earnings after the sale payment has cleared and any required financial review is complete. Your eligible balance is {money(eligibleAmount)}; the minimum request is {money(minimum)}.</p>}
-      <button type="button" className="button button-primary" onClick={submitRequest} disabled={busy !== null || !enabled}>
+        : <p>Minimum withdrawal is {money(minimum)}.</p>}
+      <button type="button" className="button button-primary" onClick={() => submitRequest()} disabled={busy !== null || !enabled || !quote || !state?.payout_profile_id}>
         {busy === "request" ? "Sending request…" : "Request withdrawal"}
       </button>
     </div>}
+
+    {!openRequest && quote && state?.payout_profile_id && <dialog ref={dialog} className={styles.withdrawalDialog} aria-labelledby="withdrawal-review-title">
+      <h3 id="withdrawal-review-title">Review withdrawal</h3>
+      <p>{state.bank_name} · {state.account_name} · ending {state.account_last4}</p>
+      <dl>
+        <div><dt>Gross amount</dt><dd>{money(eligibleAmount)}</dd></div>
+        <div><dt>Transfer fee</dt><dd>{money(quote.transferFeeMinor - withdrawalDuty(quote.transferFeeMinor))}</dd></div>
+        <div><dt>Stamp duty</dt><dd>{money(withdrawalDuty(quote.transferFeeMinor))}</dd></div>
+        <div><dt>Bank payout</dt><dd>{money(quote.bankAmountMinor)}</dd></div>
+      </dl>
+      <p>Withdraw submits this request for admin approval.</p>
+      <footer>
+        <button type="button" className="button" onClick={() => dialog.current?.close()}>Cancel</button>
+        <button type="button" className="button button-primary" disabled={busy !== null || !enabled} onClick={() => submitRequest(true)}>Withdraw</button>
+      </footer>
+    </dialog>}
 
     {notice && <p className={`${styles.payoutRequestResult}${notice.error ? ` ${styles.isError}` : ""}`} role="status">{notice.text}</p>}
 

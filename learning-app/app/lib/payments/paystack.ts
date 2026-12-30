@@ -616,12 +616,12 @@ export async function verifyPaystackTestTransfer(reference: string): Promise<Pay
 }
 
 export class PaystackLiveBalancePreflightError extends Error {
-  constructor() { super("Live payout balance preflight failed."); this.name = "PaystackLiveBalancePreflightError"; }
+  constructor(readonly requiredMinor?: number) { super("Live payout balance preflight failed."); this.name = "PaystackLiveBalancePreflightError"; }
 }
 
 /** Read-only balance check before a separately gated Live transfer attempt. */
-export async function assertPaystackLiveBalanceCoversPayout(amountMinor: number) {
-  const feeAllowanceMinor = 10000;
+export async function assertPaystackLiveBalanceCoversPayout(amountMinor: number, feesIncluded = false) {
+  const feeAllowanceMinor = feesIncluded ? 0 : 10000;
   if (!Number.isSafeInteger(amountMinor) || amountMinor < 10000) throw new PaystackLiveBalancePreflightError();
   const { secretKey } = getPaystackLiveConfig(false);
   let response: Response;
@@ -634,8 +634,8 @@ export async function assertPaystackLiveBalanceCoversPayout(amountMinor: number)
   const balances = Array.isArray(result?.data) ? result.data as Array<Record<string, unknown>> : [];
   const ngnRows = balances.filter(row => row.currency === "NGN");
   const balance = ngnRows.length === 1 ? ngnRows[0].balance : null;
-  if (!response.ok || result?.status !== true || !Number.isSafeInteger(balance) || Number(balance) < 0
-    || Number(balance) < amountMinor + feeAllowanceMinor) throw new PaystackLiveBalancePreflightError();
+  if (!response.ok || result?.status !== true || !Number.isSafeInteger(balance) || Number(balance) < 0) throw new PaystackLiveBalancePreflightError();
+  if (Number(balance) < amountMinor + feeAllowanceMinor) throw new PaystackLiveBalancePreflightError(amountMinor + feeAllowanceMinor);
   return { requiredAmountMinor: amountMinor + feeAllowanceMinor };
 }
 

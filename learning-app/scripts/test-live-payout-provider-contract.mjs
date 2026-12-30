@@ -26,6 +26,14 @@ const { assertPaystackLiveBalanceCoversPayout, initiatePaystackLivePayoutBatchTr
   finalizePaystackLiveTransfer, verifyPaystackLiveTransfer } = providerModule.exports;
 const success = data => ({ body: { status: true, data } });
 
+for (const gross of [10000, 16500, 1007500]) {
+  reply = success([{ currency: "NGN", balance: gross }]);
+  assert.equal((await assertPaystackLiveBalanceCoversPayout(gross, true)).requiredAmountMinor, gross);
+  reply = success([{ currency: "NGN", balance: gross - 1 }]);
+  await assert.rejects(assertPaystackLiveBalanceCoversPayout(gross, true), e => e.requiredMinor === gross);
+}
+reply = new Error("network unavailable");
+await assert.rejects(assertPaystackLiveBalanceCoversPayout(16500, true), e => e.requiredMinor === undefined);
 const batchReference = "lpb-live-batch-101-a1";
 const batchTransfer = { domain: "live", id: 12346, transfer_code: "TRF_batchfake", reference: batchReference,
   amount: 9000, currency: "NGN" };

@@ -1,3 +1,4 @@
+import { quotePaystackNgnWithdrawal } from "@/app/lib/payments/paystack-ngn-withdrawal-fee";
 import "server-only";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { sendInstructorPayoutReceiptEmail } from "@/app/lib/email/instructor-notifications";
@@ -88,7 +89,17 @@ export async function submitInstructorLivePayoutBatch(batchId: number, idempoten
   }
   // This is a read-only provider balance check. It runs before the database
   // attempt is created and before any transfer-initiation request is sent.
-  await assertPaystackLiveBalanceCoversPayout(preflightAmount);
+  // The stored gross includes charges on newer batches. Legacy batches pay out
+  // the full gross, so retain their existing allowance when the fee is unknown.
+  const { data: rows, error: feeError } = await admin.rpc("list_learning_instructor_live_payout_batches_with_fee", {
+    p_operator_id: actorUserId, p_limit: 100,
+  });
+  const batch = (rows as Array<{ batch_id: number; amount_minor: number; transfer_fee_minor: number; currency: string }> | null)
+    ?.find(row => row.batch_id === batchId);
+  const quote = quotePaystackNgnWithdrawal(preflightAmount);
+  const inclusive = !feeError && batch?.amount_minor === preflightAmount && batch.currency === "NGN"
+    && !!quote && batch.transfer_fee_minor === quote.transferFeeMinor;
+  await assertPaystackLiveBalanceCoversPayout(preflightAmount, inclusive);
   const { data, error } = await admin.rpc("begin_learning_instructor_live_payout_batch_transfer", {
     p_batch_id: batchId, p_actor_user_id: actorUserId, p_idempotency_key: idempotencyKey,
   });
