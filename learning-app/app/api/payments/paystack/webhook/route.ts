@@ -7,6 +7,7 @@ import { recordCompanyPaymentManualReview } from "@/app/lib/company/payment-exce
 import { parsePaystackLiveSubscriptionWebhook, parsePaystackTestSubscriptionWebhook, type PaystackSubscriptionWebhookEvent } from "@/app/lib/payments/paystack-subscription-core";
 import { canProcessLiveSubscriptionEvents, canProcessTestSubscriptionEvents } from "@/app/lib/subscriptions/feature";
 import { JsonBodyError, readBoundedText } from "@/app/lib/security/json-body";
+import { sendConfirmedInstructorLivePayoutReceipt } from "@/app/lib/admin/instructor-payout-transfer";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -338,6 +339,13 @@ export async function POST(request: Request) {
     const processFunction = isLiveBatchTransfer ? "process_paystack_live_instructor_payout_batch_event" : "process_learning_instructor_payout_provider_event";
     const { error: processError } = await admin.rpc(processFunction, { p_provider_event_id: receipt.provider_event_id });
     if (processError) console.error("payout.transfer_webhook_processing_deferred", { provider: "paystack", reference: transfer.reference, code: processError.code });
+    if (!processError && isLiveBatchTransfer && transfer.status === "succeeded") {
+      const receiptEmail = await sendConfirmedInstructorLivePayoutReceipt(transfer.reference);
+      if (receiptEmail !== "sent") {
+        console.error("payout.instructor_receipt_email_deferred", { reference: transfer.reference, status: receiptEmail });
+        return NextResponse.json({ code: "payout_receipt_email_deferred" }, { status: 503 });
+      }
+    }
     return NextResponse.json({ received: true, processing: processError ? "deferred" : "processed" });
   }
   if (isPaystackCompanyReversalEvent(payload)) {

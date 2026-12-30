@@ -1,5 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import { sendInstructorPayoutReceiptEmail } from "@/app/lib/email/instructor-notifications";
+import { learningAbsoluteUrl } from "@/app/lib/site-urls.mjs";
 import { assertPaystackLiveBalanceCoversPayout, finalizePaystackLiveTransfer, initiatePaystackLivePayoutBatchTransfer, initiatePaystackTestTransfer, verifyPaystackLiveTransfer, verifyPaystackTestTransfer } from "@/app/lib/payments/paystack";
 import { digestPaystackPayload } from "@/app/lib/payments/paystack-core";
 
@@ -197,7 +199,47 @@ export async function recoverInstructorLivePayoutBatch(attemptId: number, actorU
     p_provider_event_id: receipt.provider_event_id,
   });
   if (processError) throw new Error("Live payout batch evidence is retained for reconciliation.");
-  return { status: transfer.status };
+  const receiptEmail = transfer.status === "succeeded"
+    ? await sendConfirmedInstructorLivePayoutReceipt(transfer.reference)
+    : "not_applicable" as const;
+  return { status: transfer.status, receiptEmail };
+}
+
+export async function sendConfirmedInstructorLivePayoutReceipt(batchReference: string) {
+  if (!/^lpb-live-batch-[0-9]+-a[0-9]+$/.test(batchReference)) return "failed" as const;
+  const admin = createAdminClient();
+  const { data: attempt, error: attemptError } = await admin.from("learning_instructor_payout_batch_attempts")
+    .select("id,batch_id,status,provider_transfer_code,provider_received_at")
+    .eq("attempt_reference", batchReference).maybeSingle();
+  if (attemptError || !attempt || attempt.status !== "succeeded" || !attempt.provider_received_at) return "not_settled" as const;
+  const { data: batch, error: batchError } = await admin.from("learning_instructor_payout_batches")
+    .select("id,batch_reference,instructor_id,payout_profile_id,amount_minor,transfer_fee_minor,currency,status")
+    .eq("id", attempt.batch_id).maybeSingle();
+  if (batchError || !batch || batch.status !== "succeeded" || batch.currency !== "NGN") return "not_settled" as const;
+  const grossAmountMinor = Number(batch.amount_minor);
+  const transferFeeMinor = Number(batch.transfer_fee_minor);
+  if (!Number.isSafeInteger(grossAmountMinor) || grossAmountMinor <= 0
+    || !Number.isSafeInteger(transferFeeMinor) || transferFeeMinor < 0 || transferFeeMinor >= grossAmountMinor) return "failed" as const;
+  const [{ data: userResult, error: userError }, { data: profile, error: profileError }, { data: payoutProfile, error: payoutProfileError }] = await Promise.all([
+    admin.auth.admin.getUserById(batch.instructor_id),
+    admin.from("profiles").select("full_name").eq("id", batch.instructor_id).maybeSingle(),
+    admin.from("learning_instructor_payout_profiles").select("bank_name,account_last4").eq("id", batch.payout_profile_id).maybeSingle(),
+  ]);
+  const recipient = userResult?.user?.email?.trim();
+  if (userError || profileError || payoutProfileError || !recipient) return "failed" as const;
+  return sendInstructorPayoutReceiptEmail({
+    recipient,
+    recipientName: profile?.full_name ?? null,
+    instructorId: batch.instructor_id,
+    batchReference: batch.batch_reference,
+    grossAmountMinor,
+    transferFeeMinor,
+    bankName: payoutProfile?.bank_name || "your verified bank account",
+    accountLast4: payoutProfile?.account_last4 || "unavailable",
+    transferCode: attempt.provider_transfer_code ?? null,
+    settledAt: attempt.provider_received_at,
+    appBaseUrl: learningAbsoluteUrl("/"),
+  });
 }
 
 export async function recoverInstructorTestPayout(payoutItemId: number, actorUserId: string) {

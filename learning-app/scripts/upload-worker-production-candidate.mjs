@@ -252,7 +252,10 @@ if (upload.status !== 0) {
   if (missingAssets) {
     throw new Error("Candidate is missing the ASSETS binding. It remains inactive.");
   }
-  if (bindingDiffs.some((diff) => diff.missing.length || (diff.added.length && !isLearningChatBootstrap(diff, candidateMap) && !isResourceBootstrap(diff, candidateMap)) || diff.changedTypes.length || diff.changedPlainBindings.length)) {
+  const payoutSetup = diff => activePlainTextBindings.some(b => b.name === "LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED" && b.text === "true")
+    && diff.added.every(name => ["LEARNING_LIVE_PAYOUT_BATCH_RECONCILIATION_ENABLED", "LEARNING_LIVE_PAYOUT_BATCH_OTP_ENABLED"].includes(name)
+      && candidateMap.get(name)?.type === "plain_text" && candidateMap.get(name).text === "true");
+  if (bindingDiffs.some((diff) => diff.missing.length || (diff.added.length && !payoutSetup(diff) && !isLearningChatBootstrap(diff, candidateMap) && !isResourceBootstrap(diff, candidateMap)) || diff.changedTypes.length || diff.changedPlainBindings.length)) {
     throw new Error("Candidate runtime bindings differ from the active production version. It remains inactive.");
   }
   if (missingSecrets.length > 0) {

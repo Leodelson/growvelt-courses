@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 3 local prototype.** Phase 2 external approvals pending. User reported a successful Phase 1 retest. Native CAPTCHA remains deferred. Device-specific and fresh callback evidence remains separate. International payout launch is on hold.
+**Current milestone — Phase 3 NGN payout release checks.** Hosted receipt schema verified. Worker activation and delivery verification pending. International eligibility remains open. Native CAPTCHA is deferred.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -9,6 +9,13 @@ Use the checkboxes for verified outcomes. Record evidence, environment and remai
 - [x] 0A. Trace Teach, signup, CAPTCHA, callback and application. Reproduce the public-to-Worker rejection in isolation. No individual incident trace available.
 - [x] 0B. Inspect aggregate database evidence and source. Live NGN collections exist. Course earnings and resource entries use separate ledgers. No completed instructor settlement seen at audit time.
 - [ ] 0C. Confirm deployed flags, masked provider permissions, scheduled reconciliation and hosted auth configuration. Document unknowns separately from live evidence.
+
+### Cloudflare runtime checkpoint — Read-only evidence
+
+- [x] The current Worker metrics show 6.73k invocations in the last 24 hours, 0.19% exception rate, 0.53% HTTP 5xx rate, and 13 **Exceeded CPU limit** outcomes. The reported 1102 is consistent with those CPU-limit failures. This does not identify the responsible route.
+- [x] Workers Logs has no top-error data and Observability/issue detection are disabled. No runtime setting was changed. Memory is not established as the cause.
+- [x] The Turnstile widget list currently shows the Learning Authentication widget and its four configured hostnames with 0% “Likely human”; the earlier siteverify warning banner was not present on this read-only visit. The app source calls Cloudflare Siteverify unless the separate Supabase verifier flag is selected. Current request-level Siteverify correlation is still unknown.
+- [ ] Correlate one fresh challenge against the production Siteverify route and identify the CPU-heavy endpoint from bounded logs/traces before changing logging, limits, or deployment settings.
 
 Low complexity. Read-only access only. Keep secrets and personal records out of evidence.
 
@@ -107,6 +114,17 @@ Depends on approved eligibility policy. Add restricted payout corridors and a se
 - [ ] Release coordination. Temporarily pause new requests and approvals during migration and app switch. Refresh older clients. Verify grants and hosted RPCs before reopening. No Luna-authored revision identified in available history.
 - [ ] Hosted release and verification. Verify the new minimum and charged amounts after release. Before release, review the migration against the hosted schema, verify fee schedule freshness, and confirm payout feature flags. Then test ₦100 and ₦200 gross sandbox examples, a fee-tier gap, admin approval, exact net provider amount, repeat/replay protection, refund/reversal handling, and unchanged course/resource payment and withdrawal paths. Keep the Paystack balance buffer separate. Do not initiate real transfers during verification.
 - [ ] International USD disabled. Evaluate Grey Business first for eligible US payouts. No automatic NGN-equivalent threshold. Require the actual provider minimum, fees, verified funding and approved residence/bank combination.
+
+### 3C · NGN payout action and receipt release — Local checks complete; hosted verification pending
+
+- [x] Replace the batch-reference typing gate with an explicit Growvelt confirmation dialog and a pending spinner. Keep the existing idempotent transfer attempt, balance preflight, admin checks, and no-retry behavior for uncertain outcomes.
+- [x] Add an idempotent instructor payout receipt email. It is sent only after the signed Paystack event (or verified recovery result) is processed and both payout attempt and batch are recorded as succeeded. The message breaks out gross, transfer fee, stamp duty, bank amount, masked destination, and provider reference.
+- [x] Hosted retry confirmed the fee migration and the existing six notification types. The ₦165 batch is assembled with a ₦10 fee. Live bank verification and recipient creation from the separate workspace already exist in the release branch.
+- [x] Applied only the payout receipt constraint extension and verified server read permissions. Other local migrations are absent from hosted history. Avoid a bulk push.
+- [ ] Deploy the reviewed Worker and enable Paystack payout reconciliation only after the migration is confirmed. Submission is currently enabled in Worker settings, but reconciliation is absent/off. Do not submit the reserved payout while that mismatch remains.
+- [ ] Verify the deployed page exposes the action for an assembled batch, the in-page confirmation shows the right recipient and net amount, the provider status is reconciled without duplicate submission, and the instructor receipt is recorded/sent after success. Do not use a fake live payout; any real transfer must be an intentionally approved payment to the verified recipient.
+
+The previously approved withdrawal remains a separate, already-reserved batch. A code release does not send it automatically. If its status is pending or recovery-required, check its existing provider reference and never create a replacement transfer.
 
 - [ ] 3A. Default new corridors off. Audit existing sellers and obligations before enforcement.
 - [ ] 3B. Test direct API and UI paths for unsupported, expired, suspended and verified sellers. Block unsupported new sales, preserve drafts, eligible free content and existing buyer access.

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { CardActionMenu } from "@/app/components/ui/card-action-menu";
+import { ActionButton } from "@/app/components/ui/action-button";
 import { ClipboardCheck, CircleX } from "lucide-react";
 import { useRef, useEffect, useMemo, useState } from "react";
 import type { InstructorLivePayoutBatch, InstructorLivePayoutBatchCandidate, InstructorLivePayoutBatchFinding, InstructorLivePayoutRequest } from "@/app/lib/admin/commercial-operations";
@@ -54,7 +55,6 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
   }
   const [selected, setSelected] = useState<number[]>([]);
   const [amountConfirmation, setAmountConfirmation] = useState("");
-  const [referenceConfirmation, setReferenceConfirmation] = useState<Record<number, string>>({});
   const [selectedRequestId, setSelectedRequestId] = useState("");
   const [otp, setOtp] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -138,7 +138,6 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
   async function runBatchAction(batch: InstructorLivePayoutBatch, action: BatchAction) {
     const key = `${action}:${batch.batch_id}`;
     if (busy) return;
-    if (action === "submit" && referenceConfirmation[batch.batch_id] !== batch.batch_reference) return;
     const otpValue = otp[batch.batch_id] ?? "";
     if (action === "otp" && !/^\d{6}$/.test(otpValue)) return;
     if (!await ask({
@@ -164,12 +163,15 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
       if (action === "otp") setOtp(current => ({ ...current, [batch.batch_id]: "" }));
       const response = await fetch(endpoint, { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const result = await response.json().catch(() => null) as { status?: string; code?: string } | null;
+      const result = await response.json().catch(() => null) as { status?: string; code?: string; receiptEmail?: string } | null;
       if (!response.ok && result?.code === "live_batch_balance_preflight_failed") {
         throw new Error("No transfer was started. Available balance could not be confirmed for this batch and its safety allowance. Check the transfer balance before trying again.");
       }
       if (!response.ok) throw new Error("The request needs review. Verify the batch reference before retrying.");
-      const text = action === "recover" ? `Provider status check recorded: ${result?.status ?? "review required"}.`
+      const text = action === "recover" ? result?.status === "succeeded"
+        ? result.receiptEmail === "sent" ? "Paystack confirmed the payout. A receipt email was sent to the instructor."
+          : "Paystack confirmed the payout. The receipt email still needs attention."
+        : `Provider status check recorded: ${result?.status ?? "review required"}.`
         : action === "otp" ? "OTP response recorded. Wait for the provider outcome; do not submit another OTP."
           : result?.status === "verification_required"
             ? "This attempt already exists and was not re-submitted. Verify its reference before any action."
@@ -291,7 +293,9 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
 
     <section className="commercial-live-payout-batch-panel" aria-labelledby="live-batch-history-title">
       <header><p className="eyebrow">Step 3</p><h3 id="live-batch-history-title">Approved batches</h3>
-        <p>Transfer initiation is separate from approval. A submitted transfer is not yet a completed payout.</p></header>
+        <p>{submissionEnabled
+          ? "Approval submits one transfer to Paystack. A batch remains pending until Paystack confirms settlement."
+          : "Approval reserves earnings only. Live transfer submission is disabled."}</p></header>
       {batches.length ? <div className="commercial-live-payout-batch-groups">{batches.map(batch => {
         const allowSubmit = submissionEnabled && ["assembled", "failed"].includes(batch.status);
         const allowOtp = otpEnabled && batch.attempt_id !== null && batch.attempt_status === "pending" && batch.provider_status === "otp";
@@ -302,10 +306,7 @@ export function CommercialLivePayoutBatchControl({ candidates, batches, findings
           <div><PayoutSummary gross={batch.amount_minor} fee={batch.transfer_fee_minor} /><span>{batch.bank_name} · {batch.account_name} · account ending {batch.account_last4}</span></div>
           <div><span className={`admin-status is-${batch.status}`}>{displayStatus}</span><span>{batch.attempt_reference ? `${batch.attempt_reference} · ${batch.attempt_status}${batch.provider_status ? ` · provider ${batch.provider_status}` : ""}` : "No provider transfer submitted"}</span>{batch.attempted_at && <span>Last attempt {date(batch.attempted_at)}</span>}{batch.provider_transfer_code && <span>Provider transfer code {batch.provider_transfer_code}</span>}</div>
           {allowSubmit && <div className="commercial-live-payout-batch-actions">
-            <label>Type {batch.batch_reference} to initiate one Live transfer
-              <input autoComplete="off" spellCheck={false} value={referenceConfirmation[batch.batch_id] ?? ""} onChange={event => setReferenceConfirmation(current => ({ ...current, [batch.batch_id]: event.target.value }))} disabled={busy !== null} />
-            </label>
-            <button type="button" className="button button-primary" onClick={() => runBatchAction(batch, "submit")} disabled={busy !== null || referenceConfirmation[batch.batch_id] !== batch.batch_reference}>{busy === `submit:${batch.batch_id}` ? "Submitting…" : "Initiate Live transfer"}</button>
+            <ActionButton type="button" className="button button-primary" onClick={() => runBatchAction(batch, "submit")} isPending={busy === `submit:${batch.batch_id}`} pendingLabel="Sending payout…" disabled={busy !== null}>Send payout</ActionButton>
           </div>}
           {allowOtp && <div className="commercial-live-payout-batch-actions">
             <label>Transfer confirmation code

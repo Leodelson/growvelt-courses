@@ -1,9 +1,10 @@
 import "server-only";
 import { renderGrowveltEmail } from "@/app/lib/email/growvelt-email-template";
+import { withdrawalDuty } from "@/app/lib/payments/paystack-ngn-withdrawal-fee";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 
 type DeliveryStatus = "sent" | "not_configured" | "failed";
-type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved" | "course_published" | "course_question" | "course_question_reply";
+type NotificationType = "organization_invitation" | "organization_invitation_accepted" | "instructor_application_approved" | "course_published" | "course_question" | "course_question_reply" | "instructor_payout_receipt";
 
 export function sendCoursePublishedEmail(input: { recipient: string; recipientName: string | null; instructorId: string; courseId: number; title: string; appBaseUrl: string }) {
   const subject = "Your course is live on Growvelt";
@@ -66,18 +67,65 @@ export function sendCourseQuestionReplyEmail(input: { recipient: string; recipie
   });
 }
 
-async function sendInstructorEmail(input: { idempotencyKey: string; type: NotificationType; recipient: string; subject: string; html: string; category: string; invitationId?: number; instructorUserId?: string; learnerUserId?: string }): Promise<DeliveryStatus> {
+const formatNgn = (amountMinor: number) => new Intl.NumberFormat("en-NG", {
+  style: "currency", currency: "NGN", minimumFractionDigits: 2,
+}).format(amountMinor / 100);
+
+export function sendInstructorPayoutReceiptEmail(input: {
+  recipient: string; recipientName: string | null; instructorId: string; batchReference: string;
+  grossAmountMinor: number; transferFeeMinor: number; bankName: string; accountLast4: string;
+  transferCode: string | null; settledAt: string; appBaseUrl: string;
+}) {
+  const dutyMinor = withdrawalDuty(input.transferFeeMinor);
+  const netAmountMinor = input.grossAmountMinor - input.transferFeeMinor;
+  const subject = "Your Growvelt payout is confirmed";
+  return sendInstructorEmail({
+    idempotencyKey: `growvelt-learning-instructor-payout-${input.batchReference}`,
+    type: "instructor_payout_receipt",
+    category: "instructor_payout_receipt",
+    instructorUserId: input.instructorId,
+    retryFailed: true,
+    recipient: input.recipient,
+    subject,
+    html: renderGrowveltEmail({
+      baseUrl: input.appBaseUrl,
+      greeting: input.recipientName?.trim().split(/\s+/)[0] || "there",
+      title: subject,
+      paragraphs: [`Paystack confirmed your payout to ${input.bankName}, account ending ${input.accountLast4}.`, `Payout reference: ${input.batchReference}${input.transferCode ? ` · Paystack transfer: ${input.transferCode}` : ""}.`, `Confirmed ${new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(input.settledAt))} UTC.`],
+      highlights: [
+        `Gross earnings: ${formatNgn(input.grossAmountMinor)}`,
+        `Paystack transfer fee: ${formatNgn(input.transferFeeMinor - dutyMinor)}`,
+        `Stamp duty: ${formatNgn(dutyMinor)}`,
+        `Paid to your bank: ${formatNgn(netAmountMinor)}`,
+      ],
+      primaryAction: { label: "View instructor earnings", href: new URL("/dashboard/instructor/earnings", input.appBaseUrl).href },
+      reason: "You received this email because Paystack confirmed a Growvelt instructor payout to your bank account.",
+    }),
+  });
+}
+
+async function sendInstructorEmail(input: { idempotencyKey: string; type: NotificationType; recipient: string; subject: string; html: string; category: string; invitationId?: number; instructorUserId?: string; learnerUserId?: string; retryFailed?: boolean }): Promise<DeliveryStatus> {
   const admin = createAdminClient();
-  const { data: claimed, error: claimError } = await admin.from("learning_instructor_notifications").upsert({
+  const { data: initialClaim, error: claimError } = await admin.from("learning_instructor_notifications").upsert({
     idempotency_key: input.idempotencyKey, notification_type: input.type, organization_invitation_id: input.invitationId ?? null, instructor_user_id: input.instructorUserId ?? null, learner_user_id: input.learnerUserId ?? null, recipient_email: input.recipient.toLowerCase(), delivery_status: "pending",
   }, { onConflict: "idempotency_key", ignoreDuplicates: true }).select("id").maybeSingle();
   if (claimError) {
     console.error("instructor.notification_claim_failed", { category: input.category, code: claimError.code });
     return "failed";
   }
+  let claimed = initialClaim;
   if (!claimed) {
-    const { data: existing } = await admin.from("learning_instructor_notifications").select("delivery_status").eq("idempotency_key", input.idempotencyKey).maybeSingle();
-    return existing?.delivery_status === "sent" ? "sent" : existing?.delivery_status === "not_configured" ? "not_configured" : "failed";
+    const { data: existing, error: existingError } = await admin.from("learning_instructor_notifications").select("id,delivery_status").eq("idempotency_key", input.idempotencyKey).maybeSingle();
+    if (existingError || !existing) return "failed";
+    if (existing.delivery_status === "sent") return "sent";
+    if (!input.retryFailed || !["failed", "not_configured"].includes(existing.delivery_status)) {
+      return existing.delivery_status === "not_configured" ? "not_configured" : "failed";
+    }
+    const { data: retried, error: retryError } = await admin.from("learning_instructor_notifications")
+      .update({ delivery_status: "pending", last_error: null, last_attempted_at: new Date().toISOString() })
+      .eq("id", existing.id).eq("delivery_status", existing.delivery_status).select("id").maybeSingle();
+    if (retryError || !retried) return "failed";
+    claimed = retried;
   }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {

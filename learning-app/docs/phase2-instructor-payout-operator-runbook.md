@@ -1,8 +1,8 @@
 # Learning instructor Live payout operator runbook
 
-This runbook covers instructor Live payout batches in Growvelt Learning. It
-does not authorize a transfer or enable a production gate. Do not use a real
-transfer as a test.
+This runbook covers instructor Live payout batches in Growvelt. Production
+settings and code can be at different release stages. Never use a real
+transfer as a test, and do not retry an uncertain provider attempt.
 
 ## Current release state
 
@@ -11,13 +11,21 @@ transfer as a test.
   the UI check.
 - `LEARNING_LIVE_PAYOUT_PROFILE_SETUP_ENABLED` and
   `LEARNING_LIVE_PAYOUT_BATCH_APPROVAL_ENABLED` are enabled.
-- `LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED`,
-  `LEARNING_LIVE_PAYOUT_BATCH_OTP_ENABLED`, and
-  `LEARNING_LIVE_PAYOUT_BATCH_RECONCILIATION_ENABLED` are absent/disabled.
+- `LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED` is enabled. The OTP and
+  reconciliation settings are absent/disabled.
+- The current local candidate removes the required batch-reference text entry
+  and keeps a Growvelt confirmation dialog and sending spinner. This UI change
+  has not been deployed. The candidate also adds a receipt email and an
+  database constraint extension. Hosted history and the current constraint
+  confirm the receipt type was added in the isolated release. Isolate this change from older migrations.
+- Do not submit a payout until the receipt migration is confirmed/applied, the
+  Worker release is verified, and reconciliation is enabled. Submission alone
+  can send funds without a reliable settlement update or receipt.
 - The Learning production Supabase migrations page was checked on 27 November
-  2026. It shows the payout profile, eligibility, batch identity, approval,
-  submission/OTP, reconciliation, batch listing, refund foundation, and
-  fee-inclusive refund migrations applied.
+  2026. That historical check showed the payout profile, eligibility, batch
+  identity, approval, submission/OTP, reconciliation, batch listing, refund
+  foundation, and fee-inclusive refund migrations applied. It predates the
+  receipt migration and does not confirm the current migration ledger.
 - The owner directed that the ready refund gates be live; both
   `PAYMENTS_REFUNDS_ENABLED` and `PAYMENTS_LIVE_REFUNDS_ENABLED` are enabled.
   This is flag approval only: it does not submit a refund or authorize using a
@@ -29,15 +37,15 @@ transfer as a test.
 - The daily Learning Worker schedules are `0 4 * * *` for earnings release
   and `10 4 * * *` for admin submission alerts. Earnings release only moves
   eligible earnings to available status; it does not submit bank transfers.
-- No instructor transfer has been sent by this review.
+- No instructor transfer was sent during this review.
 - On 8 December 2026, Growvelt Learning’s Paystack preferences showed
   **Confirm transfers before sending** and **Send OTP via email** enabled.
   The live and test approval URL fields were disabled and empty. The check
   verified account settings only. Live OTP delivery and transfer settlement
   still require verification during the first approved payout.
 - No refund has been submitted by this review. Refund flags are not payout
-  switches; keep payout submission, OTP, and reconciliation disabled until
-  their own operator readiness and payout-window checks are complete.
+  switches. Keep the submission setting as-is, but do not use it until
+  reconciliation and the receipt path are ready.
 
 ## Preconditions before enabling a transfer
 
@@ -55,10 +63,11 @@ transfer as a test.
    batches.
 5. Independently confirm payee names, bank details, eligible earnings,
    currency, batch total, fees, and available merchant balance.
-6. Obtain separate approval to enable Live transfer submission. Approval alone
-   reserves earnings and does not send money.
+6. Before any Live submission, verify the migration and reconciliation gate.
+   The user has authorized the NGN rollout, but the current hosted mismatch is
+   a stop condition until verified.
 
-The application accepts NGN batches of at least ₦1,000 and at most 100 earning
+The application accepts NGN batches of at least ₦100 and at most 100 earning
 items for one instructor and one verified payout profile. Its read-only balance
 preflight requires the payout total plus a ₦100 allowance. This check does not
 replace the operator's review of provider fees or merchant availability.
@@ -67,13 +76,14 @@ replace the operator's review of provider fees or merchant availability.
 
 1. Open `/dashboard/admin/commercial` as an active Learning administrator.
 2. Review the candidate earnings and verified payout profile. Create a batch
-   only for one instructor/profile, confirm the exact total, and approve it
-   once. Approval reserves the included earnings; it does not call Paystack.
-3. Only during an approved payout window, enable
-   `LEARNING_LIVE_PAYOUT_BATCH_SUBMISSION_ENABLED` and submit the reviewed batch
-   once by typing its displayed `LPB-…` reference. The server checks the Live
-   balance before creating the immutable attempt and initiating the provider
-   transfer.
+   only for one instructor/profile and confirm the exact total. With submission
+   enabled, **Approve and send payout** creates the approved reservation and
+   submits one immutable Paystack attempt. **Send payout** is available for a
+   previously approved batch that has no attempt or a confirmed failed attempt following review. The in-page dialog must show
+   the destination and amounts.
+3. The server checks the Live balance before creating the immutable attempt.
+   If the result is uncertain, leave the attempt in review and use recovery on
+   that same provider reference; never submit a replacement transfer.
 4. If Paystack returns an OTP challenge, enable
    `LEARNING_LIVE_PAYOUT_BATCH_OTP_ENABLED` for the authorized operator and
    enter the provider's six-digit code once for that attempt. Never retry an
@@ -84,8 +94,8 @@ replace the operator's review of provider fees or merchant availability.
    exact stored reference against Paystack's Live API evidence.
 6. Confirm the final batch status and audit history. A transfer is complete
    only after authoritative provider evidence is processed and the financial
-   ledger reflects the same amount. Provider acceptance or `pending` is not
-   completion.
+   ledger reflects the same amount. The instructor receipt is sent once after
+   success is recorded. Provider acceptance or `pending` is not completion.
 
 ## Instructor withdrawal requests
 
@@ -94,7 +104,7 @@ system. It does not reserve earnings or call Paystack when the instructor
 submits a request.
 
 1. An approved instructor needs an active, verified Paystack Live destination
-   and at least ₦1,000 in earnings that pass the same Live payment, release,
+   and at least ₦100 in earnings that pass the same Live payment, release,
    reservation, and financial-protection checks as batch candidates.
 2. The instructor submits the eligible total from the Earnings page. The page
    keeps the request reference and status; a pending request can be cancelled
