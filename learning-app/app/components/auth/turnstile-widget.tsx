@@ -41,6 +41,7 @@ function loadTurnstile() {
 
 export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWidgetProps) {
   const [notice, setNotice] = useState("");
+  const [started, setStarted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -48,6 +49,23 @@ export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWi
 
   useEffect(() => {
     if (!siteKey || isLocalDevelopment || !containerRef.current) return;
+    const form = containerRef.current.closest("form");
+    if (!started && form) {
+      const start = () => setStarted(true);
+      const onField = (event: Event) => {
+        if (event.target instanceof HTMLInputElement) start();
+      };
+      // Include password managers, prefilled fields and keyboard submission.
+      form.addEventListener("focusin", onField);
+      form.addEventListener("input", onField);
+      form.addEventListener("submit", start);
+      if (form.querySelector("input:focus") || Array.from(form.querySelectorAll("input[type=email], input[type=password]")).some(field => (field as HTMLInputElement).value)) start();
+      return () => {
+        form.removeEventListener("focusin", onField);
+        form.removeEventListener("input", onField);
+        form.removeEventListener("submit", start);
+      };
+    }
     let cancelled = false;
     onTokenChange(null);
     function report(token: string | null, message: string) {
@@ -76,8 +94,8 @@ export function TurnstileWidget({ action, onTokenChange, resetKey }: TurnstileWi
       if (widgetIdRef.current && window.turnstile) window.turnstile.remove(widgetIdRef.current);
       widgetIdRef.current = null;
     };
-  }, [action, isLocalDevelopment, onTokenChange, resetKey, siteKey]);
+  }, [action, isLocalDevelopment, onTokenChange, resetKey, siteKey, started]);
 
   if (!siteKey || isLocalDevelopment) return null;
-  return <div className="turnstile-field"><span>Security check</span><div className="turnstile-widget" ref={containerRef} />{notice && <span role="status">{notice}</span>}</div>;
+  return <div className="turnstile-field"><span>Security check</span><div className="turnstile-widget" ref={containerRef} />{!started && <button type="button" onClick={() => setStarted(true)}>Start security check</button>}{notice && <span role="status">{notice}</span>}</div>;
 }

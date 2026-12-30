@@ -68,7 +68,9 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // Only public artwork. Keep video ranges, auth and downloads on the Worker.
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*",
+        "!/images/*", "!/logo/*", "!/partners/*", "!/support-reactions/*", "!/favicon.ico"],
     },
     env: {
       ASSETS: bindings.assets(),

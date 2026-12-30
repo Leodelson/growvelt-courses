@@ -8,7 +8,11 @@ import { listCommercialEarningsReleaseRuns, listCommercialOperations, listInstru
 import { createClient } from "@/app/lib/supabase/server";
 
 export const metadata = { title: "Commercial earnings review" };
-const money = (amountMinor: number, currency = "NGN") => new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 2 }).format(amountMinor / 100);
+const formatter = (currency: string) => new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 2 });
+const ngn = formatter("NGN");
+const usd = formatter("USD");
+const money = (amountMinor: number, currency = "NGN") =>
+  (currency === "NGN" ? ngn : currency === "USD" ? usd : formatter(currency)).format(amountMinor / 100);
 const date = (value: string | null) => reviewDate(value,"en");
 
 export default async function AdminCommercialPage() {

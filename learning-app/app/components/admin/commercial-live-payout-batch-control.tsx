@@ -18,10 +18,12 @@ type Props = {
   recoveryEnabled: boolean;
 };
 
-const money = (minor: number) => new Intl.NumberFormat("en-NG", {
+const ngnFormatter = new Intl.NumberFormat("en-NG", {
   style: "currency", currency: "NGN", minimumFractionDigits: 2,
-}).format(minor / 100);
-const date = (value: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+});
+const requestDate = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
+const money = (minor: number) => ngnFormatter.format(minor / 100);
+const date = (value: string) => requestDate.format(new Date(value));
 
 type Summary = { gross: number; fee: number };
 function PayoutSummary({ gross, fee }: Summary) {
