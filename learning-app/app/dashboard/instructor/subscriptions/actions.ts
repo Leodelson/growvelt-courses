@@ -107,6 +107,7 @@ export async function createOwnLiveSubscriptionPlan(
     p_amount_minor: amountMinor,
     p_course_ids: courseIds,
   });
+  if (claimError?.code === "P7301") return { status: "error", message: "Verify your payout eligibility before offering paid subscriptions.", planId: null };
   const claim = firstRow(claimData);
   const planId = typeof claim?.plan_id === "string" ? claim.plan_id : null;
   if (claimError || !claim || !planId) {

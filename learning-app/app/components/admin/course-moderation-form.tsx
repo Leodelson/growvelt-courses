@@ -46,7 +46,12 @@ export function CourseModerationForm({ courseId, companyTestModeOnly = false }: 
     setIsPending(false);
     if (!response?.ok) {
       setDecision(null);
-      setMessage(text.error);
+      const result = await response?.json().catch(() => null);
+      setMessage(result?.code === "seller_unavailable"
+        ? locale === "fr" ? "Vérifiez les informations de paiement du formateur avant la publication."
+          : locale === "es" ? "Verifica los datos de cobro del instructor antes de publicar."
+          : "Verify the instructor’s payout eligibility before publishing this paid course."
+        : text.error);
       return;
     }
     router.push("/dashboard/admin/courses");

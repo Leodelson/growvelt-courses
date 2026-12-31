@@ -29,6 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cou
 
   // The existing RPC enforces admin access and serializes the review decision.
   const { data, error } = await supabase.rpc("review_learning_course", { p_course_id: courseId, p_decision: decision, p_review_note: note || null });
+  if (error?.code === "P7301") return NextResponse.json({ code: "seller_unavailable" }, { status: 409 });
   if (error) return NextResponse.json({ code: "review_unavailable" }, { status: error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 409 });
 
   let notification = "not_applicable";

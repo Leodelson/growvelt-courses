@@ -1,4 +1,4 @@
-import { createClient } from "@/app/lib/supabase/server";
+import { createClient, dashboardClient } from "@/app/lib/supabase/server";
 import type { CourseStatus } from "@/app/lib/instructor/course-options";
 
 export type InstructorCourseListItem = {
@@ -31,16 +31,17 @@ export async function getOwnInstructorCourses() {
 }
 
 export async function searchOwnInstructorCourses(query: string, status: string, page: number) {
+  const pageSize = 6;
   const safePage = Number.isFinite(page) && page > 0 ? Math.min(page, 100000) : 1;
-  const { data, error } = await (await createClient()).rpc("search_own_instructor_courses", {
+  const { data, error } = await (await dashboardClient()).rpc("search_own_instructor_courses", {
     p_query: query || null,
     p_status: status || null,
-    p_limit: 12,
-    p_offset: (safePage - 1) * 12,
+    p_limit: pageSize,
+    p_offset: (safePage - 1) * pageSize,
   });
   if (error) throw new Error("Unable to search your courses.");
   const courses = (data ?? []) as InstructorCourseListItem[];
-  return { courses, total: courses[0]?.total_courses ?? 0, page: safePage, pageSize: 12 };
+  return { courses, total: courses[0]?.total_courses ?? 0, page: safePage, pageSize };
 }
 
 export async function getOwnInstructorCourse(courseId: number) {

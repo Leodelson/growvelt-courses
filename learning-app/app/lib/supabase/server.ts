@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -25,3 +26,6 @@ export async function createClient() {
     },
   });
 }
+
+// React scopes this client to one Server Component render. Mutations use createClient.
+export const dashboardClient = cache(createClient);

@@ -239,6 +239,8 @@ export async function POST(request: Request) {
     ? { p_learner_id: user.id, p_course_id: courseId, p_coupon_code: couponCode, p_reservation_key: body?.checkoutKey as string }
     : { p_learner_id: user.id, p_course_id: courseId };
   let { data, error } = await admin.rpc(initializeFunction, initializeArgs);
+  const sellerUnavailable = () => NextResponse.json({ code: "purchase_unavailable", message: "This course is currently unavailable for new purchases." }, { status: 409 });
+  if (error?.code === "P7301") return sellerUnavailable();
   let order = (data as OrderRow[] | null)?.[0];
   if (error || !order) {
     const duplicate = error?.code === "23505";
@@ -252,6 +254,7 @@ export async function POST(request: Request) {
       }
       if (recovery.kind === "released") {
         ({ data, error } = await admin.rpc(initializeFunction, initializeArgs));
+        if (error?.code === "P7301") return sellerUnavailable();
         order = (data as OrderRow[] | null)?.[0];
         if (error || !order) return checkoutPending();
       } else {

@@ -46,6 +46,7 @@ export async function POST(request:Request){
       const result=covered?await admin.rpc("resource_library_action",params):release?await admin.rpc("resource_release_action",{...params,checkout_enabled:selling}):
         domain?await admin.rpc("resource_market",{...params,domain,storefront}):
         await admin.rpc("learning_resource_private",params);
+      if(result.error?.code==="P7301")throw new Error("Payout eligibility");
       if(result.error?.code==="P7101")throw new Error("Seller unavailable");
       if(result.error||!result.data)throw Error("Denied");
       return result.data;
@@ -122,6 +123,7 @@ export async function POST(request:Request){
     }
     return respond(result);
   }catch(error){
+    if(error instanceof Error&&error.message==="Payout eligibility")return respond({message:"Paid sales are unavailable for this resource. No checkout was started."},409);
     if(error instanceof Error&&error.message==="Seller unavailable")return respond({message:"Check naira checkout and the instructor’s payout profile. This resource is still awaiting review."},409);
     if(error instanceof JsonBodyError)return respond({},error.status);
     return respond({message:"Unable to confirm this action. Refresh and check the current status before retrying."},409);

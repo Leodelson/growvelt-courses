@@ -20,6 +20,7 @@ function load(file){
  if(cache.has(file))return cache.get(file);const mod={exports:{}};
  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
  vm.runInNewContext(js,{URL,URLSearchParams,exports:mod.exports,require(id){
+  if(id==="server-only")return {};
  if(id.endsWith("site-urls.mjs"))return require("../app/lib/site-urls.mjs");
   if(id==='next/link')return ({children,...props})=>React.createElement('a',props,children);
   if(id==='next/navigation')return {redirect(){throw Error('REDIRECT');},notFound(){throw Error('NOT_FOUND');},useRouter:()=>({push(){},refresh(){}})};
@@ -48,7 +49,7 @@ const pages=files.map(file=>load('app/dashboard/admin/'+file).default);
 const args=()=>({searchParams:Promise.resolve({}),params:Promise.resolve({userId,courseId:'7'})});
 for(locale of ['en','fr','es'])for(const Page of pages){const html=renderToStaticMarkup(await Page(args()));assert.equal((html.match(/<h1\b/g)||[]).length,1);assert.doesNotMatch(html,/NaN|undefined|Invalid Date/);}
 locale='en';
-const hub=renderToStaticMarkup(await pages[0](args()));assert.equal((hub.match(/class="admin-operation-card"/g)||[]).length,8);
+const hub=renderToStaticMarkup(await pages[0](args()));assert.equal((hub.match(/class="admin-operation-card"/g)||[]).length,9);assert.ok(hub.includes("/dashboard/admin/submissions"));
 const detail=renderToStaticMarkup(await pages[4](args()));
 for(const anchor of ['review-overview','review-rights','review-curriculum','review-decision','review-module-1']){assert.match(detail,new RegExp(`href="#${anchor}"`));assert.match(detail,new RegExp(`id="${anchor}"`));}
 assert.match(detail,/First answer/);assert.match(detail,/Correct answer/);assert.match(detail,/Paystack Test Mode only/);

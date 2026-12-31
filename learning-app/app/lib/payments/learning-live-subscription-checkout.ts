@@ -67,6 +67,7 @@ export async function handleLearningLiveSubscriptionCheckout(request: Request) {
     p_request_id: body.requestId,
   });
   const reservation = (data as CheckoutReservation[] | null)?.[0];
+  if (error?.code === "P7301") return NextResponse.json({ code: "subscription_unavailable", message: "This plan is currently unavailable for new subscriptions." }, { status: 409 });
   if (error || !reservation) {
     console.error("subscription.live_checkout_reservation_failed", { learnerId: user.id, code: error?.code });
     return NextResponse.json({ code: "subscription_checkout_unavailable", message: "This subscription could not be started. Please try again shortly." }, { status: 503 });

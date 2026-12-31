@@ -1,6 +1,6 @@
 # Growvelt | Instructor signup and global payouts
 
-**Current milestone — Phase 3 NGN payout release checks.** Hosted receipt schema verified. Admin submission screen observed in production. Balance and receipt delivery verification pending. International eligibility remains open. Native CAPTCHA is deferred.
+**Current milestone — Phase 3 seller eligibility.** First NGN settlement and receipt verified on 31 December 2026. International payouts and unattended withdrawals remain disabled. Native CAPTCHA remains deferred.
 
 Use the checkboxes for verified outcomes. Record evidence, environment and remaining risks before closing each phase. Obtain separate approval for production releases, provider activation, migrations, live transfers and payment changes. Estimates are engineering days, excluding external approvals.
 
@@ -101,7 +101,7 @@ Before selection confirm marketplace permission, Paystack proceeds, NGN conversi
 3. Prefer low-volume, admin-approved dashboard transfers only if permitted, with one reserved withdrawal, unique reference, independent review and status reconciliation before marking paid. [API automation](https://developer.flutterwave.com/docs/payout-outflow/introduction) requires API transfer activation and IP allowlisting. Confirm stable outbound IP cost before committing. Never retry an uncertain transfer through another provider.
 4. Require a written go/no-go per route, a costed example and owner approval. Until then, avoid paid sales for unsupported instructors. Phase 3 must test blocked publishing and checkout, including previously published products. Leave existing balances payable and prevent duplicate withdrawals.
 
-## 3 · Paid publishing controls — Local prototype only | 2–4 days
+## 3 · Paid publishing controls — Local checks passed, activation pending | 2–4 days
 
 Depends on approved eligibility policy. Add restricted payout corridors and a server-side eligibility service to course, resource and subscription publishing and checkout.
 
@@ -115,22 +115,33 @@ Depends on approved eligibility policy. Add restricted payout corridors and a se
 - [ ] Hosted release and verification. Verify the new minimum and charged amounts after release. Before release, review the migration against the hosted schema, verify fee schedule freshness, and confirm payout feature flags. Then test ₦100 and ₦200 gross sandbox examples, a fee-tier gap, admin approval, exact net provider amount, repeat/replay protection, refund/reversal handling, and unchanged course/resource payment and withdrawal paths. Keep the Paystack balance buffer separate. Do not initiate real transfers during verification.
 - [ ] International USD disabled. Evaluate Grey Business first for eligible US payouts. No automatic NGN-equivalent threshold. Require the actual provider minimum, fees, verified funding and approved residence/bank combination.
 
-### 3C · NGN payout action and receipt release — Local checks complete; hosted verification pending
+### 3C · NGN payout action and receipt release — First settlement verified, mobile checks open
 
 - [x] Replace the batch-reference typing gate with an explicit Growvelt confirmation dialog and a pending spinner. Keep the existing idempotent transfer attempt, balance preflight, admin checks, and no-retry behavior for uncertain outcomes.
 - [x] Add an idempotent instructor payout receipt email. It is sent only after the signed Paystack event (or verified recovery result) is processed and both payout attempt and batch are recorded as succeeded. The message breaks out gross, transfer fee, stamp duty, bank amount, masked destination, and provider reference.
 - [x] Hosted retry confirmed the fee migration and the existing six notification types. The ₦165 batch is assembled with a ₦10 fee. Live bank verification and recipient creation from the separate workspace already exist in the release branch.
 - [x] Applied only the payout receipt constraint extension and verified server read permissions. Other local migrations are absent from hosted history. Avoid a bulk push.
-- [ ] Deploy the reviewed Worker and enable Paystack payout reconciliation only after the migration is confirmed. Submission is currently enabled in Worker settings, but reconciliation is absent/off. Do not submit the reserved payout while that mismatch remains.
-- [ ] Verify the deployed page exposes the action for an assembled batch, the in-page confirmation shows the right recipient and net amount, the provider status is reconciled without duplicate submission, and the instructor receipt is recorded/sent after success. Do not use a fake live payout; any real transfer must be an intentionally approved payment to the verified recipient.
+- [x] Production settlement verified on 31 December 2026. One successful ₦155 attempt, ₦10 fee, ₦0 duty, ₦165 gross. Three distinct earnings paid with three balanced ledger transactions. No reconciliation findings. One receipt marked sent in one attempt. Owner confirmed one bank credit and email delivery.
+- [ ] Separately verify combined approval and submission on a new request. The settled batch was approved before the one-step release. No additional live payment authorized.
 
 - [x] Simulate exact funding, one kobo short and unavailable balances. Use the gross when the recorded charge matches the server quote. Retain the allowance for legacy or unconfirmed fees.
-- [ ] Check both confirmations on mobile, cancel without submission, then separately authorize a real settlement and verify one receipt.
+- [ ] Check both dialogs on a real phone and cancel without submission. Isolated button layouts passed at 320, 390 and 1200 px.
 
-The previously approved withdrawal remains a separate, already-reserved batch. A code release does not send it automatically. If its status is pending or recovery-required, check its existing provider reference and never create a replacement transfer.
+Do not resubmit the settled batch. Preserve the existing reference for reconciliation.
 
-- [ ] 3A. Default new corridors off. Audit existing sellers and obligations before enforcement.
-- [ ] 3B. Test direct API and UI paths for unsupported, expired, suspended and verified sellers. Block unsupported new sales, preserve drafts, eligible free content and existing buyer access.
+**3A inventory, 31 December 2026.** One of 16 approved profiles has an active NGN Paystack live recipient. The three attributed published priced courses outside company test mode, one published paid resource and one active live subscription plan match a recipient. Eighteen other published priced courses have no instructor ID. All 18 also lack an organization. One enrollment, zero orders. Platform terms resolve for all 18 but do not establish ownership. Preserve access and block new paid orders under the proposed rules until ownership is verified. One available and one held course earning, no resource entries or remittances, one non-renewing subscription. No changes to settlement.
+
+- [x] 3A. Default new corridors off. Audit existing sellers and obligations before enforcement.
+- [x] 3B (local simulation). Test direct API and UI paths for unsupported, expired, suspended and verified sellers. Block unsupported new sales, preserve drafts, eligible free content and existing buyer access.
+
+Run from learning-app with Node. No provider requests or production writes.
+
+- node scripts/phase3-local/check.mjs
+- node scripts/phase3-local/test-activation.mjs (isolated PostgreSQL fixtures with representative function bodies)
+- node scripts/phase3-local/test-routes.mjs (mocked checkout refusals and three-language moderation feedback)
+
+- [ ] 3B release. Review the existing seller’s residence, destination and evidence independently. Rehearse against full schema including distribution channels and existing buyer downloads, refunds and renewals. Verify all four routine definitions again. Obtain separate approval before activation. Leave automatic and international withdrawals disabled.
+- [ ] Reliability. Investigate Worker 1102 on /dashboard/instructor/courses at 2026-12-31 15:18:18 UTC, Ray a72a418ae8b30a7b. Release changes reuse a Supabase client within one React render, reduce profile lookups, halve the list size and reduce prefetching. Production recheck still shows 18 unassigned courses, one active payout profile and no independent clearance table. No activation or seller exemptions. Confirm runtime cause and results in production logs before closing.
 
 ## 4 · Verified destinations — Not started | 3–5 days
 
@@ -180,3 +191,12 @@ Depends on Zenith, Paystack activation, approved settlement routes and 9. Keep U
 
 - [ ] 10A. Verify corporate USD settlement, USD prices, course and resource checkout, earnings, refunds and payout eligibility.
 - [ ] 10B. Prove end-to-end USD reconciliation and NGN isolation before requesting separate launch approval.
+
+## 11 · Instructor-initiated automatic NGN withdrawals — Planned last | 5–8 days
+
+Depends on verified reconciliation, explicit production approval and a separate off switch. No scheduled sweep of old requests.
+
+- [ ] 11A. Simulate eligibility without sending. Require matured available earnings, verified destination, fresh identity checks, limits, no active holds, adequate funding and a confirmed fee quote. Route exceptions to manual review.
+- [ ] 11B. After instructor confirmation, reserve funds atomically and submit once without routine admin approval. Respect provider authorization requirements. Lock uncertain transfers pending verification.
+- [ ] 11C. Test concurrent requests, changed bank details, duplicate callbacks, insufficient balance, timeouts, refunds, failures and reversals. Verify one balanced settlement and one receipt after confirmed success.
+- [ ] 11D. Require separate approval for a limited live pilot. Verify emergency suspension blocks new submissions while reconciliation continues. Expand only after bank credit, accounting and email checks pass.

@@ -1,4 +1,4 @@
-import { createClient } from "@/app/lib/supabase/server";
+import { createClient, dashboardClient } from "@/app/lib/supabase/server";
 
 export type CompanyWorkspace = {
   workspace_id: number;
@@ -22,7 +22,7 @@ export type CompanyCourseAssignment = { assignment_id: number; assigned_user_id:
 export type CompanyAssignedCourse = { assignment_id: number; workspace_id: number; workspace_name: string; course_id: number; course_slug: string; course_title: string; assigned_at: string; enrollment_status: "active" | "completed" | null };
 
 export async function getOwnCompanyWorkspaces() {
-  const { data, error } = await (await createClient()).rpc("list_own_learning_company_workspaces");
+  const { data, error } = await (await dashboardClient()).rpc("list_own_learning_company_workspaces");
   if (error) throw new Error("Unable to load company workspaces.");
   return (data ?? []) as CompanyWorkspace[];
 }
