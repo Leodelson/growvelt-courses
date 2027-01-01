@@ -117,8 +117,12 @@ for (const bad of ["//jobs.growvelt.com/dashboard", "/learning/dashboard/../../a
 }
 const link = load("../app/components/learning-link.tsx", {
   "@/app/lib/site-urls.mjs": boundUrls,
-  "next/link": { __esModule: true, default: ({ href, children }) => React.createElement("a", { href: typeof href === "string" ? href : href.pathname }, children) },
+  "next/link": { __esModule: true, default: ({ href, children, prefetch }) => React.createElement("a", { href: typeof href === "string" ? href : href.pathname, "data-prefetch": String(prefetch) }, children) },
 }).default;
+for (const href of ["/dashboard", "/dashboard/instructor/courses?page=2", { pathname: "/dashboard/profile" }]) {
+  assert.match(renderToStaticMarkup(React.createElement(link, { href }, "Open")), /data-prefetch="false"/);
+}
+assert.match(renderToStaticMarkup(React.createElement(link, { href: "/teach" }, "Teach")), /data-prefetch="undefined"/);
 assert.ok(renderToStaticMarkup(React.createElement(link, { href: "/dashboard/profile?tab=details" }, "Profile")).includes('href="/learning/dashboard/profile?tab=details"'));
 assert.ok(renderToStaticMarkup(React.createElement(link, { href: "/dashboard/admin/emails" }, "Email Center")).includes('href="/learning/dashboard/admin/emails"'));
 
