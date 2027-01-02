@@ -114,6 +114,10 @@
 .pickerField input { box-sizing:border-box; padding-inline-end:44px; font-size:16px; text-overflow:ellipsis; cursor:pointer; }
 .pickerField input:focus { cursor:text; outline:0; border-color: var(--purple); box-shadow: var(--field-ring); }
 .pickerField > svg { position:absolute; inset-inline-end:15px; top:15px; color:var(--muted); pointer-events:none; }
+.pickerField input[aria-expanded="true"] + svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .pickerField > svg { transition: transform .18s ease; }
+}
 .pickerOptions {
   position:absolute; z-index:12; inset:calc(100% + 6px) 0 auto;
   max-height:min(40dvh,320px); overflow:auto; overscroll-behavior:contain;

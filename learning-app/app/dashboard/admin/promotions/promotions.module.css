@@ -58,6 +58,9 @@
   cursor: pointer;
 }
 .pickerTrigger { width: 100%; margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pickerTrigger > svg:last-child { transition: transform .18s ease; }
+}
 .pickerTrigger span, .pickerResults span, .pickerSelections span { flex: 1; overflow-wrap: anywhere; }
 .pickerTrigger svg, .pickerResults svg, .pickerSelections svg { flex: none; color: var(--purple); }
 .pickerTrigger[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }

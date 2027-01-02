@@ -3,7 +3,7 @@
 import { LiveSession } from "@/app/components/learning/live-session";
 import { useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { CourseQuestionBoard } from "./course-question-board";
 import styles from "./course-question-board.module.css";
 
@@ -79,7 +79,7 @@ export function CourseQuestionsInbox({courses, locale, role}: {
               list.current?.children[next]?.scrollIntoView({block:"nearest"});
             }
           }} />
-        {open ? <Search size={18} aria-hidden="true"/> : <ChevronDown size={18} aria-hidden="true"/>}
+        <ChevronDown size={18} aria-hidden="true"/>
         {open && <ul ref={list} id={listId} role="listbox" aria-label={label} className={styles.pickerOptions}>
           {!matches.length && <li role="option" aria-disabled="true" aria-selected="false">{empty}</li>}
           {matches.map((course, index) => <li role="option" key={course.id} id={listId + "-" + index}

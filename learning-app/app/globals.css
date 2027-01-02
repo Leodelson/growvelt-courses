@@ -1172,7 +1172,7 @@ p { color: var(--muted); line-height: 1.65; }
 .public-language-trigger > span { min-width: 0; flex: 1; text-align: left; }
 .public-language-trigger > svg:first-child { color: var(--purple); }
 .public-language-trigger svg { flex: 0 0 auto; transition: transform .18s ease; }
-.public-language-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.public-language-trigger[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 .public-language-options { position: absolute; z-index: 35; top: calc(100% + 8px); right: 0; display: grid; width: 202px; overflow: hidden; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 18%, transparent); }
 .public-language-options button { min-height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); text-align: left; font-size: 13px; font-weight: 700; }
 .public-language-options button:hover, .public-language-options button:focus-visible, .public-language-options button.is-selected { background: color-mix(in srgb, var(--purple) 10%, var(--surface)); color: var(--purple); }
@@ -2253,4 +2253,40 @@ p { color: var(--muted); line-height: 1.65; }
     scrollbar-gutter: stable;
     overscroll-behavior-x: none;
   }
+}
+
+/* Keep native menus, keyboard navigation and platform pickers. */
+@property --dropdown-tilt {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 45deg;
+}
+@supports selector(select:open) {
+  @media (forced-colors: none) {
+    select:not([multiple]):is(:not([size]), [size="1"], [size="0"]) {
+      --dropdown-tilt: 45deg;
+      --dropdown-stroke: transparent calc(50% - 1px), currentColor calc(50% - .6px),
+        currentColor calc(50% + .6px), transparent calc(50% + 1px);
+      appearance: none;
+      padding-inline-end: 36px !important;
+      background-image:
+        linear-gradient(var(--dropdown-tilt), var(--dropdown-stroke)),
+        linear-gradient(calc(180deg - var(--dropdown-tilt)), var(--dropdown-stroke)) !important;
+      background-repeat: no-repeat !important;
+      background-size: 6px 8px !important;
+      background-position: right 18px center, right 13px center !important;
+    }
+    select:open:not([multiple]) { --dropdown-tilt: 135deg; }
+    select:dir(rtl):not([multiple]) {
+      background-position: left 13px center, left 18px center !important;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      select:not([multiple]) { transition: --dropdown-tilt .18s ease; }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-language > button .learning-icon,
+  .company-purchase-employee-picker summary .learning-icon,
+  .company-purchase-course-picker summary .learning-icon { transition: transform .18s ease; }
 }
