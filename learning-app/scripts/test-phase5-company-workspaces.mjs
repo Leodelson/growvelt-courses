@@ -55,13 +55,17 @@ for (locale of ['en', 'fr', 'es']) for (const Page of pages) {
   assert.equal((html.match(/<h1\b/g) || []).length, 1); assert.doesNotMatch(html, /NaN|undefined|Invalid Date/);
 }
 let html = renderToStaticMarkup(await pages[0](args()));
+assert.match(html, /aria-pressed="true">Employees/);
+assert.match(html, /Assign free courses/);
+assert.match(html, /Buy paid courses/);
+assert.doesNotMatch(html, /Buy paid learning|Assign free learning/);
 assert.match(html, /Invite employee/); assert.match(html, /Assign course/); assert.match(html, /Resume test checkout/);
 assert.equal((html.match(/href="\/dashboard\/company\/reports"/g) || []).length, 1);
 env.PAYSTACK_MODE = 'live'; html = renderToStaticMarkup(await pages[0](args())); assert.doesNotMatch(html, /Resume test checkout|Continue to secure test checkout/);
 env.PAYSTACK_MODE = 'test'; env.PAYMENTS_CHECKOUT_ENABLED = 'false'; assert.doesNotMatch(renderToStaticMarkup(await pages[0](args())), /Resume test checkout/); env.PAYMENTS_CHECKOUT_ENABLED = 'true';
 billingAvailable = false; assert.match(renderToStaticMarkup(await pages[0](args())), /paid-learning setup is being activated/); billingAvailable = true;
 role = 'member'; adminReads = 0;
-html = renderToStaticMarkup(await pages[0](args())); assert.doesNotMatch(html, /Invite employee|Assign course|Remove member|Buy paid learning for employees|Employee reports|Purchase history/);
+html = renderToStaticMarkup(await pages[0](args())); assert.doesNotMatch(html, /Invite employee|Assign course|Remove member|Buy paid courses|Assign free courses|Buy paid learning for employees|Employee reports|Purchase history/);
 html = renderToStaticMarkup(await pages[1](args())); assert.doesNotMatch(html, /CP_EXAMPLE|Spreadsheet skills/); assert.equal(adminReads, 0);
 assert.match(renderToStaticMarkup(await pages[2](args())), /No assigned learning yet/);
 await assert.rejects(() => pages[3](args()), /NOT_FOUND/);

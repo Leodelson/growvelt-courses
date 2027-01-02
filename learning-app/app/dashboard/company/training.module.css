@@ -1,0 +1,40 @@
+.workspace { container-type:inline-size; display:grid; min-width:0; gap:20px; overflow-wrap:anywhere }
+.workspace > *, .split > *, .person > *, .hero > div { min-width:0 }
+.hero,.stats > div,.box { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:clamp(16px,2.5cqi,28px) }
+.workspace .hero { display:grid; grid-template-columns:minmax(0,1fr) 40%; align-items:center; gap:24px; padding:clamp(18px,3cqi,34px); background:linear-gradient(120deg,color-mix(in srgb,var(--purple) 17%,var(--surface)),var(--surface)) }
+.hero img { width:100%; aspect-ratio:1.85; object-fit:cover; border-radius:16px }
+.hero :is(h1,h2) { font-size:clamp(30px,4.3cqi,48px); line-height:1.12; letter-spacing:-.04em; margin:12px 0 }
+.hero p { margin:0 }
+.hero p:nth-child(3) { color:var(--muted) }
+.actions,.nav,.person,.stats > div { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+.hero .actions { margin-top:20px }
+.actions button,.box button { max-width:100%; white-space:normal }
+.actions button[aria-pressed=true] { border-color:var(--purple); color:var(--purple) }
+.stats { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:14px; margin:0 }
+.stats > div { justify-content:space-between; padding:16px 20px; border-radius:16px }
+.stats dt { color:var(--muted) }
+.stats dd { margin:0; font-weight:750; font-size:26px }
+.nav { gap:4px 22px; border-bottom:1px solid var(--line) }
+.nav button { background:none; padding:12px 0; border:0; border-bottom:3px solid transparent; color:var(--ink); font:inherit; cursor:pointer }
+.nav button[aria-pressed=true],.nav button:hover { color:var(--purple); border-color:currentColor }
+.panel [hidden] { display:none }
+.panel { scroll-margin:90px }
+.split { display:grid; align-items:start; grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr); gap:18px }
+.box { display:grid; gap:18px; align-content:start; min-width:0 }
+.box :global(.organization-management-section):first-child { padding-top:0; border-top:none }
+.box :global(.organization-management-section) li { flex-wrap:wrap; align-items:center }
+.box .person { flex-wrap:nowrap; min-width:0; max-width:100% }
+.person small { display:block; color:var(--muted) }
+.person .avatar { flex:0 0 44px; height:44px; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb,var(--purple) 24%,var(--surface)); font-weight:700 }
+.progress progress { accent-color:var(--purple); width:100%; margin-bottom:20px }
+.progress a { color:var(--purple) }
+@container(max-width:760px) {
+  .workspace .hero,.split { grid-template-columns:minmax(0,1fr) }
+  .hero img { aspect-ratio:2.4 }
+  .stats { gap:6px }
+  .stats > div { flex-direction:column-reverse; justify-content:end; text-align:center; padding:10px 4px; gap:4px; font-size:12px }
+  .stats dd { font-size:22px }
+  .box :global(.organization-management-section) li { align-items:start }
+  .actions button { flex:1 1 155px }
+  .nav { gap:4px 14px; font-size:14px }
+}
