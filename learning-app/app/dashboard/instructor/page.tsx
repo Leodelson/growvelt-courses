@@ -1,3 +1,5 @@
+import { EmailInvitation } from "@/app/components/instructor/email-invitation";
+import { shouldOfferInstructorEmails } from "@/app/lib/instructor/email-invitation";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOwnInstructorLearningAnalytics } from "@/app/lib/instructor/analytics";
@@ -24,7 +26,7 @@ function statusLabel(status: "draft" | "pending_review" | "published" | "archive
 export default async function DashboardInstructorPage() {
   if (!(await isApprovedInstructor())) redirect("/teach");
 
-  const [analytics, locale] = await Promise.all([getOwnInstructorLearningAnalytics(), getRequestLocale()]);
+  const [analytics, locale, offerEmails] = await Promise.all([getOwnInstructorLearningAnalytics(), getRequestLocale(), shouldOfferInstructorEmails()]);
   const text = copy[locale];
   const ui = workbenchCopy[locale];
   const publishedCourses = analytics.courses.filter((course) => course.status === "published").length;
@@ -38,6 +40,7 @@ export default async function DashboardInstructorPage() {
         <Link className="button button-secondary" href="/dashboard/instructor/courses">{text.courses}</Link>{analytics.courses.length > 0 && <Link className="button button-primary" href="/dashboard/instructor/courses/new">{text.create}</Link>}
       </div>
     </header>
+    {offerEmails && <EmailInvitation locale={locale} />}
 
     <section className="instructor-analytics-summary" aria-label="Instructor Course Analytics summary">
       <article><span>{text.courses}</span><strong>{analytics.courses.length}</strong><small>{publishedCourses} {text.published}</small></article><article><span>{text.learners}</span><strong>{analytics.totalEnrolledLearners}</strong><small>{analytics.totalCompletedLearners} {text.completed}</small></article><article><span>{text.rate}</span><strong>{analytics.overallCompletionRate}%</strong><small>{text.rateCopy}</small></article><article><span>{text.attempts}</span><strong>{analytics.totalQuizAttempts}</strong><small>{text.attemptsCopy}</small></article>
