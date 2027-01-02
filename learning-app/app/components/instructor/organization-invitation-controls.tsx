@@ -1,5 +1,7 @@
 "use client";
 
+import { UserMinus } from "lucide-react";
+import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/app/components/ui/action-button";
@@ -69,5 +71,5 @@ export function OrganizationInvitationCancellation({ organizationId, invitationI
 export function OrganizationMemberRevocation({ organizationId, memberId, memberName }: { organizationId: number; memberId: string; memberName: string }) {
   const router = useRouter(); const [pending, setPending] = useState(false); const [message, setMessage] = useState<string | null>(null); const [confirmRemoval, setConfirmRemoval] = useState(false);
   async function revoke() { if (pending) return; setPending(true); setMessage(null); try { const response = await fetch(`/api/instructor/organizations/${organizationId}/members/${memberId}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) }); if (!response.ok) throw new Error("unavailable"); setMessage("Member removed from this organization."); setConfirmRemoval(false); router.refresh(); } catch { setMessage("We could not remove this member. Refresh and try again."); setConfirmRemoval(false); } finally { setPending(false); } }
-  return <div className="organization-management-action"><button className="text-button text-button-danger" type="button" onClick={() => setConfirmRemoval(true)} disabled={pending}>Remove member</button>{message && <small role="status">{message}</small>}{confirmRemoval && <ConfirmationDialog title={`Remove ${memberName}?`} description={<p>This removes their organization access only. Their individual courses and earnings will not be deleted.</p>} confirmLabel="Remove member" pendingLabel="Removing…" tone="danger" isPending={pending} onCancel={() => setConfirmRemoval(false)} onConfirm={revoke} />}</div>;
+  return <div className="organization-management-action"><CardActionMenu label={`Actions for ${memberName}`}><button className="is-danger" type="button" onClick={() => setConfirmRemoval(true)} disabled={pending}><UserMinus size={17} aria-hidden="true" />Remove member</button></CardActionMenu>{message && <small role="status">{message}</small>}{confirmRemoval && <ConfirmationDialog title={`Remove ${memberName}?`} description={<p>This removes their organization access only. Their individual courses and earnings will not be deleted.</p>} confirmLabel="Remove member" pendingLabel="Removing…" tone="danger" isPending={pending} onCancel={() => setConfirmRemoval(false)} onConfirm={revoke} />}</div>;
 }
