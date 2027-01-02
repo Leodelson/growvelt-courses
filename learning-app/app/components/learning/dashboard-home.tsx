@@ -1,3 +1,4 @@
+import { DashboardDiscovery } from "./dashboard-discovery";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import { CourseShelf } from "@/app/components/course-shelf";
@@ -11,13 +12,14 @@ import styles from "./dashboard-home.module.css";
 
 const explorePath = "/dashboard/explore";
 
-export function DashboardHome({ campaign, catalog, query, savedCourseIds, locale, subjects }: {
+export function DashboardHome({ course, campaign, catalog, query, savedCourseIds, locale, subjects }: {
   campaign: ActiveLearningCampaign | null;
   catalog: PublicCatalogResult;
   query: PublicCatalogQuery;
   savedCourseIds: number[];
   locale: Locale;
   subjects: string[];
+  course?: {href:string;title:string;progressPercent:number};
 }) {
   const copy = dashboardHomeCopy[locale];
   const featured = campaign?.courses ?? [];
@@ -37,6 +39,8 @@ export function DashboardHome({ campaign, catalog, query, savedCourseIds, locale
         </div>
         <DashboardSpotlightArt locale={locale} />
       </header>
+
+      <DashboardDiscovery locale={locale} course={course} />
 
       {featured.length > 0 && (
         <CourseShelf showCurrency title={copy.featured} courses={featured} dashboard authenticated savedCourseIds={savedCourseIds} />

@@ -1,4 +1,5 @@
 "use client";
+import { HomeAccess } from "./learning/dashboard-discovery";
 import { careersAbsoluteUrl, internalLearningPath } from "@/app/lib/site-urls.mjs";
 
 import Link from "@/app/components/learning-link";
@@ -223,7 +224,7 @@ export function LearningShellNavigation({ children, showResources, accountId, in
       <LanguageMenu open={openPanel === "language"} onToggle={() => togglePanel("language")} onSelect={closeDrawer} menuRef={languageRef} />
       <nav aria-label="Growvelt navigation">{navigation.map((item) => { const active = !item.external && isActive(item.href); const label = t(item.labelKey); return item.external ? <a data-tooltip={label} href={item.href} target="_blank" rel="noreferrer" key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span><span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link className={active ? "active" : ""} data-tooltip={label} aria-current={active ? "page" : undefined} href={item.href} key={item.labelKey}><LearningIcon name={item.icon} /><span>{label}</span></Link>; })}{updatesLink()}</nav>
       <WorkspaceLinks showResources={showResources} isInstructor={isInstructor} isAdmin={isAdmin} isSupport={isSupport} isCompany={isCompany} showSubscriptionPlans={showSubscriptionPlans} pathname={pathname} />
-      <div className="sidebar-bottom"><p className="eyebrow">Growvelt</p><p>Learn, teach, and grow from one account.</p><Link href="/teach/apply">{t("nav.teach")}</Link></div>
+      <div className="sidebar-bottom"><p className="eyebrow">Growvelt</p><p>Learn, teach, and grow from one account.</p>{!isInstructor && <Link href="/teach/apply">{t("nav.teach")}</Link>}</div>
     </aside>
     <div className="shell-content">
       <header className={openPanel === "mobile" ? `app-header ${styles.drawerHeader}` : "app-header"}><LearningMark href="/dashboard" /><div className="header-tools">
@@ -245,7 +246,7 @@ export function LearningShellNavigation({ children, showResources, accountId, in
         </div>
         <AccountMenu userEmail={userEmail} displayName={displayName} avatarUrl={avatarUrl} open={openPanel === "account"} onToggle={() => togglePanel("account")} onNavigate={closeDrawer} menuRef={accountRef} />
       </div></header>
-      <main id="main-content" className="dashboard-main">{children}</main>
+      <main id="main-content" className="dashboard-main"><HomeAccess.Provider value={{name:displayName,resources:!!showResources}}>{children}</HomeAccess.Provider></main>
     </div>
     <nav className="mobile-nav" hidden={openPanel === "mobile"} aria-label="Growvelt navigation">{bottomNavigation.map((item) => { const active = !("external" in item && item.external) && isBottomActive(item.href); const label = "mobileLabel" in item ? item.mobileLabel : "label" in item ? item.label : t(("mobileLabelKey" in item ? item.mobileLabelKey : item.labelKey) ?? item.labelKey); return "external" in item && item.external ? <a href={item.href} target="_blank" rel="noreferrer" key={item.href}><LearningIcon name={item.icon} size={20} /><small>{label}</small><span className="sr-only"> (opens Growvelt Jobs in a new tab)</span></a> : <Link className={active ? "active" : ""} aria-current={active ? "page" : undefined} href={item.href} key={item.href}><LearningIcon name={item.icon} size={20} /><small>{label}</small></Link>; })}</nav>
   </div>;
