@@ -13,9 +13,16 @@
 .choice{min-height:54px;align-content:center;padding:14px 16px}
 .choice strong{padding-right:24px}
 .choice .check{right:14px;top:16px}
-.optional[open]{display:grid;gap:16px}
-.optional summary,.panel summary,.confirmation summary{cursor:pointer;font-weight:750}
-.panel[open]>summary,.optional[open]>summary,.confirmation details[open]>summary{margin-bottom:12px}
+.optional { min-width:0 }
+.optional .disclosure { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:12px 16px; color:var(--ink); background:var(--surface-muted); font:inherit; font-weight:750; text-align:left; cursor:pointer; border:1px solid var(--line); border-radius:12px }
+.disclosure svg { flex-shrink:0; transition:transform .18s ease }
+.disclosure[aria-expanded="true"] svg { transform:rotate(180deg) }
+.detailFields:not([hidden]) { display:grid; gap:16px; padding-top:16px }
+.detailFields[hidden] { display:none }
+.section .eligibility { padding:14px 16px; background:var(--surface-muted); border:1px solid var(--line); border-radius:12px; color:var(--ink); margin-bottom:12px }
+@media(prefers-reduced-motion:reduce){.disclosure svg{transition:none}}
+.panel summary,.confirmation summary{cursor:pointer;font-weight:750}
+.panel[open]>summary,.confirmation details[open]>summary{margin-bottom:12px}
 .sendFooter{display:grid;gap:12px;margin-top:16px}
 .sendFooter .actions{justify-content:flex-end}
 .confirmation ul{max-height:200px;overflow:auto}
@@ -46,3 +53,4 @@
 .rich :global(.ql-editor img) { max-width:100%; }
 .composer:disabled .rich { pointer-events:none; }
 .sendFooter { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+.rich :global(.ql-container.ql-snow), .rich :global(.ql-editor) { height:auto; }

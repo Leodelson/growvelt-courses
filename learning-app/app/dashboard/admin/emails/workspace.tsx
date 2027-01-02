@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, FileText, Mail, Send } from "lucide-react";
+import { Check, ChevronDown, FileText, Mail, Send } from "lucide-react";
 import { audienceChoices, emailUuid, emptyEmailDocument, senderChoices, type EmailDocument } from "@/app/lib/email/email-center";
 import { EmailEditor } from "./editor";
 import styles from "./workspace.module.css";
@@ -67,6 +67,7 @@ function writeComposer(key: string, snapshot: ComposerSnapshot) {
   }
 }
 export function LearningEmailCenter({initialState,operatorId}:{initialState?:EmailCenterState;operatorId?:string} = {}) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [data,setData] = useState<EmailCenterState|null>(initialState ?? null);
   const [document,setDocument] = useState<EmailDocument>({...emptyEmailDocument});
   const [revision,setRevision] = useState(0);
@@ -248,7 +249,7 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
   const availability = document.mode==="transactional" && data?.accountAvailable===false
     ? "Account notices are paused. A sending quota must be approved before delivery."
     : document.mode==="marketing" && document.audience==="instructors" && data?.instructorOptIn===false
-      ? "No approved instructors have opted in to announcements. You can still save this draft." : "";
+      ? "No eligible instructors yet. Approved instructors with confirmed email addresses can opt in under Settings → Notifications → Optional marketing emails. Save your draft now and check again after someone opts in." : "";
   const canSend = data?.deliveryEnabled && configured && !sendLocked;
   const savedEmails = data?.drafts.filter(draft=>["draft","reviewed"].includes(draft.status)
     && !data.operations?.some(operation=>operation.draft_id===draft.id)
@@ -308,7 +309,7 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
           </label>}
           {document.audience==="specific" && <label><span>Account emails or IDs, one per line <span className="required-mark" aria-hidden="true">*</span></span><textarea rows={4} required value={document.recipients.join("\n")} onChange={event=>patch({recipients:event.target.value.split("\n")})}/></label>}
           {document.mode==="transactional" && <p>For launch news, choose Announcement and select Instructors.</p>}
-          {availability && <div><p className={styles.error} role="status">{availability}</p><button type="button" className="button button-secondary" onClick={()=>void refreshHistory()}>Check again</button></div>}
+          {availability && <div><p className={styles.eligibility} role="status">{availability}</p><button type="button" className="button button-secondary" onClick={()=>void refreshHistory()}>Check again</button></div>}
         </section>
         <section className={styles.section}>
           <h2>Email content</h2>
@@ -319,12 +320,16 @@ export function LearningEmailCenter({initialState,operatorId}:{initialState?:Ema
           </div>
           <strong>Message</strong>
           {composerReady && <EmailEditor message={document.message} rich={document.rich} disabled={busy || sendLocked} change={(message,rich)=>patch({message,rich})}/>}
-          <details className={styles.optional}>
-            <summary>Optional email details</summary>
+          <div className={styles.optional}>
+            <button type="button" className={styles.disclosure} aria-expanded={detailsOpen} aria-controls="email-details" onClick={() => setDetailsOpen(open => !open)}>
+              Optional email details <ChevronDown size={18} aria-hidden="true" />
+            </button>
+            <div className={styles.detailFields} id="email-details" hidden={!detailsOpen} onInvalidCapture={() => setDetailsOpen(true)}>
             <label>Sign-off<textarea rows={2} value={document.signOff ?? ""} maxLength={240} placeholder={"Warm regards,\nGrowvelt Team"} onChange={event=>patch({signOff:event.target.value})}/><small>The sign-off appears after the button. Add it here if it isn’t already in the message.</small></label>
             {document.mode==="transactional" ? <label className={styles.checkbox}><input type="checkbox" checked={document.personalized} onChange={event=>patch({personalized:event.target.checked})}/><span>Greet recipients by first name</span></label> : <small>Announcements use “Hello there” for every recipient.</small>}
             <div className={styles.fields}><label>Button text<input value={document.buttonText} maxLength={60} placeholder="Explore courses" onChange={event=>patch({buttonText:event.target.value})}/></label><label>Button link<input type="url" value={document.buttonUrl} maxLength={1000} placeholder="https://www.growvelt.com/explore" onChange={event=>patch({buttonUrl:event.target.value})}/></label></div>
-          </details>
+            </div>
+          </div>
         </section>
       </fieldset>
       <div className={styles.sendFooter}>
