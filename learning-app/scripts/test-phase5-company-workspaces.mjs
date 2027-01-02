@@ -82,6 +82,16 @@ env.PAYSTACK_MODE = 'test'; env.PAYMENTS_CHECKOUT_ENABLED = 'false'; assert.does
 billingAvailable = false; assert.match(renderToStaticMarkup(await pages[0](args())), /paid-learning setup is being activated/); billingAvailable = true;
 role = 'member'; adminReads = 0;
 html = renderToStaticMarkup(await pages[0](args())); assert.doesNotMatch(html, /Invite employee|Assign course|Remove member|Buy paid courses|Assign free courses|Buy paid learning for employees|Employee reports|Purchase history/);
+assert.match(html, /fixture-avatar.jpg/, "active teammates can see uploaded avatars");
+assert.equal(adminReads, 1, "only the roster photo lookup");
+adminReads = 0;
+member.status = 'removed';
+assert.doesNotMatch(renderToStaticMarkup(await pages[0](args())), /fixture-avatar.jpg/);
+member.status = 'active';
+workspace.membership_status = 'suspended';
+assert.doesNotMatch(renderToStaticMarkup(await pages[0](args())), /fixture-avatar.jpg/);
+workspace.membership_status = 'active';
+assert.equal(adminReads, 0, "no photos requested for inactive members or viewers");
 html = renderToStaticMarkup(await pages[1](args())); assert.doesNotMatch(html, /CP_EXAMPLE|Spreadsheet skills/); assert.equal(adminReads, 0);
 assert.match(renderToStaticMarkup(await pages[2](args())), /No assigned learning yet/);
 await assert.rejects(() => pages[3](args()), /NOT_FOUND/);

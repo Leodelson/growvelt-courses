@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { JsonBodyError, readBoundedJsonObject } from "@/app/lib/security/json-body";
-import { isSameOriginRequest } from "@/app/lib/security/request-origin";
+import { isLearningBrowserOrigin } from "@/app/lib/security/request-origin";
 import { createClient } from "@/app/lib/supabase/server";
 
 export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
+  if (!isLearningBrowserOrigin(request)) return NextResponse.json({ code: "invalid_origin" }, { status: 403 });
 
   const organizationId = Number((await params).organizationId);
   const supabase = await createClient();

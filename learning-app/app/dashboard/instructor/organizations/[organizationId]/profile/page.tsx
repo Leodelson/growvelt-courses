@@ -1,3 +1,4 @@
+import frame from "./logo.module.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { OrganizationProfileForm } from "@/app/components/instructor/organization-profile-form";
@@ -43,7 +44,7 @@ export default async function ManageProviderProfilePage({ params }: { params: Pr
       {profile ? <OrganizationProfileMediaUploadButton organizationId={organizationId} kind="cover" currentPath={profile.cover_storage_path} className="provider-manager-cover-change" /> : <p className="provider-manager-media-note">Save the provider details below before adding a cover image.</p>}
     </section>
     <section className="provider-manager-identity-card">
-      <div className="provider-manager-logo">{logoMedia.data?.signedUrl ? <img src={logoMedia.data.signedUrl} alt="" /> : initial}{profile && <OrganizationProfileMediaUploadButton organizationId={organizationId} kind="logo" currentPath={profile.logo_storage_path} className="provider-manager-logo-change" />}</div>
+      <div className={`provider-manager-logo ${frame.logo}`}>{logoMedia.data?.signedUrl ? <img src={logoMedia.data.signedUrl} alt="" /> : initial}{profile && <OrganizationProfileMediaUploadButton organizationId={organizationId} kind="logo" currentPath={profile.logo_storage_path} className="provider-manager-logo-change" />}</div>
       <div><p className="eyebrow">{verification?.status === "verified" ? "Verified training provider" : "Provider profile draft"}</p><h2>{organization.name} {verification?.status === "verified" && <VerifiedProviderBadge />}</h2><p>{profile?.headline || "Set up your provider profile so learners can understand what your organization offers."}</p></div>
       <div className="provider-manager-actions">{profile && verification?.status === "verified" && <Link className="button button-secondary provider-manager-preview" href={`/providers/${organization.slug}`}><Eye aria-hidden="true" size={17} />Preview provider profile</Link>}<Link className="button button-primary" href={`/dashboard/instructor/organizations/${organizationId}/insights`}>Organization insights</Link></div>
     </section>

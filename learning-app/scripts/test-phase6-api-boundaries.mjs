@@ -693,6 +693,29 @@ assert.equal(operations[before].rpc,"submit_own_instructor_application");
 const providerMediaPath = "app/api/instructor/organizations/[organizationId]/profile/media/route.ts";
 actor = {id:userId,role:"instructor"};
 before = operations.length;
+const profileRoute = handlers.get("app/api/instructor/organizations/[organizationId]/profile/route.ts");
+for (const [origin, site, expected] of [
+  ["https://growvelt.com", "same-origin", 201],
+  ["https://www.growvelt.com", "same-origin", 201],
+  ["https://jobs.growvelt.com", "same-site", 403],
+  ["https://growvelt.com", "cross-site", 403],
+  ["https://example.invalid", "same-origin", 403],
+]) {
+  const start = operations.length;
+  const request = new Request(workerOrigin + "/api/instructor/organizations/1/profile", {
+    method: "POST", headers: { Origin: origin, "sec-fetch-site": site, "Content-Type": "application/json" },
+    body: JSON.stringify({ headline: "Example Academy", description: "A".repeat(1945),
+      contactEmail: "test@example.invalid", websiteUrl: "https://www.growvelt.com/" }),
+  });
+  const response = await profileRoute.POST(request, {params: Promise.resolve({organizationId: "1"})});
+  assert.equal(response.status, expected, "provider profile via " + origin + " " + site);
+  assert.equal(operations.length, start + Number(expected === 201));
+  if (expected === 201) {
+    assert.equal(operations[start].rpc, "update_own_learning_provider_organization_profile");
+    assert.equal(operations[start].args.p_website_url, "https://www.growvelt.com/");
+  }
+}
+before = operations.length;
 const forwardedProviderMediaRequest = new Request("https://growvelt-learning-production.late-smoke-33c0.workers.dev/api/instructor/organizations/1/profile/media", {method:"POST",headers:{Origin:"https://growvelt.com","sec-fetch-site":"same-origin","Content-Type":"application/json"},body:JSON.stringify({kind:"cover",storagePath:"1/covers/00000000-0000-4000-8000-000000000004.webp"})});
 assert.equal((await handlers.get(providerMediaPath).POST(forwardedProviderMediaRequest,{params:Promise.resolve({organizationId:"1"})})).status,201);
 assert.equal(operations.length,before+1,"the trusted Learning forwarder reaches the organization media RPC");
