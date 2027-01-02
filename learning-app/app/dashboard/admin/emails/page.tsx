@@ -1,3 +1,4 @@
+import { InstructorAnnouncements } from "./announcements";
 import { redirect } from "next/navigation";
 import { isLearningAdmin } from "@/app/lib/admin/authorization";
 import { LearningEmailCenter } from "./workspace";
@@ -11,5 +12,5 @@ export const dynamic = "force-dynamic";
 export default async function AdminEmailCenterPage() {
   const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user || !isEmailOperator(user) || !await isLearningAdmin()) redirect(learningPath("/dashboard"));
-  return <LearningEmailCenter operatorId={user.id} />;
+  return <><InstructorAnnouncements /><LearningEmailCenter operatorId={user.id} /></>;
 }
