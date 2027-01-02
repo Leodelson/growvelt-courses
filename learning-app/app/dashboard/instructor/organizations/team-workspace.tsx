@@ -19,18 +19,28 @@ function Avatar({ member }: { member: Member }) {
   </span>;
 }
 
-export function TeamWorkspace({name, organizationId, members, pending, owner, details, courses, invitations, profile}: {
+export function TeamWorkspace({name, organizationId, members, pending, owner, logo, cover, badge, details, courses, invitations, profile}: {
   name: string; organizationId: number; members: Member[]; pending: number; owner: boolean;
-  details: ReactNode; courses: ReactNode; invitations: ReactNode; profile: ReactNode;
+  logo?: string | null; cover?: string | null; badge?: ReactNode; details: ReactNode; courses: ReactNode; invitations: ReactNode; profile: ReactNode;
 }) {
   const [tab, setTab] = useState("Team members");
   const [query, setQuery] = useState("");
   const active = members.filter(m => m.status === "active").length;
   const visible = members.filter(m => [m.full_name, m.email].some(value => value?.toLowerCase().includes(query.trim().toLowerCase())));
+  const [failedLogo, setFailedLogo] = useState("");
+  const [failedCover, setFailedCover] = useState("");
   const Heading = owner ? "h1" : "h2";
   return <section className={css.workspace}>
     <header className={css.hero}>
-      <div><p className="eyebrow">Organizations</p><Heading>{name}</Heading>
+      <div className={css.cover}>
+        {cover && cover !== failedCover && <img alt="" src={cover} onError={() => setFailedCover(cover)} />}
+      </div>
+      <div className={css.identity}>
+        <span className={css.logo} aria-hidden="true">
+          {logo && logo !== failedLogo ? <img alt="" src={logo} onError={() => setFailedLogo(logo)} /> : name.charAt(0).toUpperCase()}
+        </span>
+        <Heading>{name}{badge && <>&#8288;{badge}</>}</Heading>
+        {details}
         <p>{active} active {active === 1 ? "member" : "members"}{owner && <> &middot; {pending} pending {pending === 1 ? "invitation" : "invitations"}</>}</p>
       </div>
       {owner && <button type="button" className="button button-primary" onClick={() => {
@@ -64,6 +74,5 @@ export function TeamWorkspace({name, organizationId, members, pending, owner, de
     <section hidden={tab !== "Courses"}>{courses}</section>
     {owner && <section hidden={tab !== "Invitations"}>{invitations}</section>}
     {owner && <section hidden={tab !== "Profile"}>{profile}</section>}
-    {details}
   </section>;
 }

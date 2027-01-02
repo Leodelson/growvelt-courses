@@ -39,7 +39,16 @@ export default async function InstructorOrganizationsPage() {
       }
     } catch { /* Keep the roster usable with initials. */ }
   }
-  const providerLogos = await Promise.all(providerBrandings.map(async ({ organizationId, profile }) => ({ organizationId, url: profile?.logo_storage_path ? (await supabase.storage.from("learning-provider-media").createSignedUrl(profile.logo_storage_path, 60 * 60)).data?.signedUrl ?? null : null })));
+  const providerMedia = await Promise.all(providerBrandings.map(async ({ organizationId, profile }) => {
+    const paths = [profile?.logo_storage_path, profile?.cover_storage_path].filter((path): path is string => !!path);
+    if (!paths.length) return { organizationId };
+    const { data } = await supabase.storage.from("learning-provider-media").createSignedUrls(paths, 3600);
+    return {
+      organizationId,
+      logo: data?.find(item => item.path === profile?.logo_storage_path)?.signedUrl,
+      cover: data?.find(item => item.path === profile?.cover_storage_path)?.signedUrl,
+    };
+  }));
   const single = management.length === 1 && ownedOrganizationIds.length === 1;
   return <section className={`instructor-earnings-page section-shell ${styles.page}`}>
     {!single && <><header className="instructor-earnings-hero"><p className="eyebrow">Training organizations</p><h1>Your provider workspaces.</h1><p>Create an organization, collaborate with approved instructors, attribute new course drafts, and manage a complete provider profile. Your provider profile stays private until Growvelt Admin approves verification. Owners can also review aggregate learning, certificate, and commercial reporting without accessing individual instructor earnings.</p></header>
@@ -51,15 +60,32 @@ export default async function InstructorOrganizationsPage() {
       const ownerCanManage = organization.membership_role === "owner" && organization.membership_status === "active" && organization.organization_status === "active";
       const verification = verifications.find((item) => item.organization_id === organization.organization_id);
       const profile = profiles.find((item) => item.organization_id === organization.organization_id);
-      const logoUrl = providerLogos.find((item) => item.organizationId === organization.organization_id)?.url;
+      const media = providerMedia.find(item => item.organizationId === organization.organization_id);
+      const verified = verification?.status === "verified";
       return {id:String(organization.organization_id),title:organization.name,status:organization.membership_role,keywords:organization.slug,metric:courses.length,content:<article className="organization-management-card">
         <TeamWorkspace name={organization.name} organizationId={organization.organization_id}
           owner={ownerCanManage} pending={ownerInvitations.filter(invite => invite.status === "pending").length}
           members={members.map(m => ({ ...m, photo: m.status === "active" ? avatars.get(m.member_id) : undefined }))}
-          details={<div className="organization-identity"><span>@{organization.slug} · {organization.membership_role} · Membership {organization.membership_status} · Organization {organization.organization_status}{verification && " · Verification " + verification.status}</span></div>}
+          logo={media?.logo} cover={media?.cover} badge={verified && <VerifiedProviderBadge />}
+          details={<p>@{organization.slug} &middot; {organization.membership_role}{!ownerCanManage && <> &middot; Membership {organization.membership_status} &middot; Organization {organization.organization_status}</>}</p>}
           courses={
         <section className="organization-management-section"><h3>Organization courses</h3>{courses.length ? <ul>{courses.map((course) => <li key={course.course_id}><span><strong>{course.title}</strong><small>Lead instructor: {course.instructor_name}</small></span><span>{course.status}</span></li>)}</ul> : <p>No course drafts have been attributed to this organization yet.</p>}<p className="organization-course-help">To create one, choose <strong>{organization.name}</strong> under Provider organization, then create the draft.</p><div className="organization-action-buttons"><Link className="button button-secondary" href="/dashboard/instructor/courses/new">Create organization course</Link><Link className="button button-secondary" href={`/dashboard/instructor/organizations/${organization.organization_id}/insights`}>Organization insights</Link></div></section>
-        } profile={ownerCanManage && <section className="organization-management-section organization-profile-entry"><div className="organization-profile-entry-mark" aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" /> : organization.name.charAt(0).toUpperCase() || "G"}</div><div><p className="eyebrow">Provider organization</p><h3 className={team.providerName}>{organization.name}{verification?.status === "verified" && <>&#8288;<VerifiedProviderBadge /></>}</h3><p>{profile ? verification?.status === "verified" ? "Your verified provider profile is live. Use the management page to update its public details, cover, and logo." : "Your provider profile is saved as a private draft. Complete verification when you are ready to publish it." : "Set up your organization’s profile, cover, logo, and provider details. It stays private until Growvelt Admin approves verification."}</p></div><Link className="button button-primary" href={`/dashboard/instructor/organizations/${organization.organization_id}/profile`}>Manage provider profile </Link></section>} invitations={ownerCanManage && <><section className="organization-management-section"><h3>Sent invitations</h3>{ownerInvitations.length ? <ul>{ownerInvitations.map((invitation) => <li key={invitation.invitation_id}><span><strong>{invitation.invited_email}</strong><small>Sent {providerDate(invitation.created_at)}</small></span><div className="organization-member-actions"><span>{invitation.role} · {invitation.status}</span>{invitation.status === "pending" && <OrganizationInvitationCancellation organizationId={organization.organization_id} invitationId={invitation.invitation_id} />}</div></li>)}</ul> : <p>You have not invited an instructor yet.</p>}</section><section className="organization-management-section"><h3 id={"invite-" + organization.organization_id} tabIndex={-1}>Invite an instructor</h3><OrganizationInvitationForm organizationId={organization.organization_id} /></section></>} />
+        } profile={ownerCanManage && <div className={team.profile}>
+          <section>
+            <p className="eyebrow">Provider profile</p>
+            <h2>About {organization.name}</h2>
+            {profile?.headline && <strong>{profile.headline}</strong>}
+            <p>{profile?.description || "Add a description to introduce your organization to learners."}</p>
+            {profile?.website_url && <small>{profile.website_url}</small>}
+          </section>
+          <section>
+            <p className="eyebrow">Public profile</p>
+            <h2>{verified ? "Verified provider" : "Private profile"}</h2>
+            {!verified && <p>Verification: {verification?.status || "Not started"}</p>}
+            <p>{profile ? "Update your logo, cover photo and organization details." : "Save your provider profile first, then upload your logo and cover photo."}</p>
+            <Link className="button button-primary" href={`/dashboard/instructor/organizations/${organization.organization_id}/profile`}>Manage provider profile</Link>
+          </section>
+        </div>} invitations={ownerCanManage && <><section className="organization-management-section"><h3>Sent invitations</h3>{ownerInvitations.length ? <ul>{ownerInvitations.map((invitation) => <li key={invitation.invitation_id}><span><strong>{invitation.invited_email}</strong><small>Sent {providerDate(invitation.created_at)}</small></span><div className="organization-member-actions"><span>{invitation.role} · {invitation.status}</span>{invitation.status === "pending" && <OrganizationInvitationCancellation organizationId={organization.organization_id} invitationId={invitation.invitation_id} />}</div></li>)}</ul> : <p>You have not invited an instructor yet.</p>}</section><section className="organization-management-section"><h3 id={"invite-" + organization.organization_id} tabIndex={-1}>Invite an instructor</h3><OrganizationInvitationForm organizationId={organization.organization_id} /></section></>} />
       </article>};
     })} /></div> : <p className="organization-empty">You have not created or joined a training organization yet. Create one above, or ask an organization owner to invite your approved instructor account.</p>}</section>
     {invitations.length > 0 && <section className="organization-panel" id="organization-invitations"><header><p className="eyebrow">Pending invitations</p><h2>Join a training organization</h2><p>Accepting an invitation adds you as an approved instructor member. It does not transfer course ownership or change earnings.</p></header><div className="organization-list">{invitations.map((invitation) => <article key={invitation.invitation_id}><div><strong>{invitation.organization_name}</strong><span>{invitation.role} invitation · expires {providerDate(invitation.expires_at)}</span></div><OrganizationInvitationAcceptance invitationId={invitation.invitation_id} /></article>)}</div></section>}
