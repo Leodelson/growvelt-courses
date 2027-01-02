@@ -6,6 +6,7 @@ import { ArrowUpRight, BookOpen, BriefcaseBusiness, LifeBuoy, MessageCircle, Sea
 import { useLanguage } from "@/app/components/language-provider";
 import styles from "./faq-page-content.module.css";
 
+import { workspaceGuides } from "../lib/workspace-faqs";
 import { resourceTopic } from "../lib/resource-faqs";
 
 const additionalLearningGroups = [
@@ -54,16 +55,6 @@ const additionalLearningGroups = [
     ["Does a withdrawal request send money immediately?", "No. A request does not reserve earnings or contact Paystack. If an administrator approves it, the eligible earnings are reserved for a payout batch. A separate Live transfer must then be submitted and confirmed; an approved or processing status is not proof that the bank has received the money."],
     ["Why did bank account validation fail?", "A real bank account cannot be checked with Paystack Test Mode. On the production site, use the Live payout destination form and the bank code from Paystack’s Live bank list. A validation error by itself does not prove the account number is wrong; contact Growvelt support if the Live check still fails."],
     ["Does setting up a payout profile send me money?", "No. Saving a verified Live destination and releasing earnings are separate steps. After you save a destination, you can request eligible earnings from the Earnings page. Growvelt reviews your request, and a separate transfer must be approved and confirmed before the money is considered paid. Never send bank information by email or chat."],
-  ]],
-  ["Team Training and organizations", [
-    ["What is a team training workspace?", "It is a private workspace where an organization can invite employees, manage learning seats, assign courses, and review progress for those assignments."],
-    ["How many seats does a new company workspace include?", "The current workspace setup starts with a 25-seat limit. The workspace shows its seat limit and active-member count before you manage invitations."],
-    ["How do I invite employees?", "A workspace owner or authorized company admin can invite employees by email from the company workspace. The invited person must accept the invitation to join."],
-    ["Can I assign free courses to my team?", "Company admins can assign published free courses to active employees when the course is eligible for company assignment."],
-    ["Can my company buy paid course seats?", "Paid-course checkout is available only when it is explicitly enabled for your workspace and environment. Some flows may be Test Mode; the page identifies that, and Test Mode does not charge real funds. Live availability is not guaranteed."],
-    ["What can company admins see about an employee’s learning?", "Authorized company owners and admins can see records for company assignments, such as the assigned course, assignment status, and recorded progress. They do not receive the employee’s full personal learning history or individual quiz answers through the company report."],
-    ["Does a company assignment reveal my personal courses?", "No. Company reporting is limited to the company-sponsored assignment records available to authorized workspace managers; personal courses and personal learning history remain separate."],
-    ["How is a training provider organization different from a company workspace?", "A company workspace is for assigning learning to employees. A provider organization is an instructor-side workspace for course ownership, approved collaborators, and a provider profile. They have different roles and controls."],
   ]],
   ["Course progress and certificates", [
     ["How does Growvelt record course progress?", "Progress is recorded from course activities. Eligible text and video lessons must be completed, and required quizzes must be passed for the course’s completion rules."],
@@ -306,9 +297,9 @@ const liveSessionAnswers = [
 
 const localizedContent = {
   ...content,
-  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0], currencyAnswers[0], liveSessionAnswers[0], resourceTopic("en")] },
-  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1], currencyAnswers[1], liveSessionAnswers[1], resourceTopic("fr")] },
-  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2], currencyAnswers[2], liveSessionAnswers[2], resourceTopic("es")] },
+  en: { ...content.en, groups: [...content.en.groups, ...additionalLearningGroups, partnershipAnswers[0], certificateDesignAnswers[0], currencyAnswers[0], liveSessionAnswers[0], resourceTopic("en"), ...workspaceGuides.en] },
+  fr: { ...content.fr, groups: [...content.fr.groups, partnershipAnswers[1], certificateDesignAnswers[1], currencyAnswers[1], liveSessionAnswers[1], resourceTopic("fr"), ...workspaceGuides.fr] },
+  es: { ...content.es, groups: [...content.es.groups, partnershipAnswers[2], certificateDesignAnswers[2], currencyAnswers[2], liveSessionAnswers[2], resourceTopic("es"), ...workspaceGuides.es] },
 };
 
 const discoveryCopy = {
@@ -318,7 +309,7 @@ const discoveryCopy = {
 };
 
 const topicIcons = [BookOpen, BriefcaseBusiness, LifeBuoy, MessageCircle, BookOpen, BriefcaseBusiness, BookOpen, LifeBuoy, MessageCircle];
-function normalizeAnswerSearch(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim(); }
+function normalizeAnswerSearch(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/\s+/g, " ").trim(); }
 
 export function FaqPageContent() {
   const { locale } = useLanguage();
@@ -336,7 +327,11 @@ export function FaqPageContent() {
     <section className={styles.hero} aria-labelledby="faq-title"><div className={styles.heroInner}><p className={styles.eyebrow}><LifeBuoy aria-hidden="true" size={17} />{text.eyebrow}</p><h1 id="faq-title">{copy.title}<span>{copy.accent}</span></h1><p className={styles.intro}>{text.intro}</p><div className={styles.search}><Search aria-hidden="true" size={22} /><label className="sr-only" htmlFor="faq-answer-search">{copy.search}</label><input id="faq-answer-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.placeholder} maxLength={120} aria-controls="faq-answers" /></div></div><span className={styles.heroOrbit} aria-hidden="true" /></section>
     <div className={styles.layout}>
       <aside className={styles.sidebar}><nav aria-label={copy.topics}><p className={styles.topicLabel}>{copy.topics}</p><div className={styles.topicButtons}><button type="button" aria-pressed={topic === null} onClick={() => setTopic(null)}><span>{copy.all}</span><span className={styles.count}>{text.groups.reduce((total, [, items]) => total + items.length, 0)}</span></button>{text.groups.map(([title, items], index) => { const Icon = topicIcons[index] ?? LifeBuoy; return <button type="button" aria-pressed={topic === index} onClick={() => setTopic(index)} key={title}><Icon aria-hidden="true" size={19} /><span>{title}</span><span className={styles.count}>{items.length}</span></button>; })}</div></nav><section className={styles.support}><MessageCircle aria-hidden="true" size={27} /><h2>{copy.help}</h2><p>{copy.helpCopy}</p><Link href="/contact">{text.contact}<ArrowUpRight aria-hidden="true" size={18} /></Link></section></aside>
-      <section className={styles.answers} id="faq-answers" aria-label={text.label}><header className={styles.resultsHeader}><p aria-live="polite" aria-atomic="true">{resultCount} {resultCount === 1 ? copy.result : copy.results}<span>{copy.reading}</span></p>{hasFilters ? <button type="button" onClick={reset}>{copy.clear}<X aria-hidden="true" size={16} /></button> : null}</header>{groups.length ? groups.map(({ title, items, index }) => <section className={styles.group} aria-labelledby={`faq-topic-${index}`} key={title}><div className={styles.groupHeading}><span aria-hidden="true">0{index + 1}</span><h2 id={`faq-topic-${index}`}>{title}</h2></div>{items.map(([question, answer]) => <details key={`${locale}-${question}`}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</section>) : <div className={styles.empty}><Search aria-hidden="true" size={32} /><h2>{copy.empty}</h2><p>{copy.emptyCopy}</p></div>}</section>
+      <section className={styles.answers} id="faq-answers" aria-label={text.label}><header className={styles.resultsHeader}><p aria-live="polite" aria-atomic="true">{resultCount} {resultCount === 1 ? copy.result : copy.results}<span>{copy.reading}</span></p>{hasFilters ? <button type="button" onClick={reset}>{copy.clear}<X aria-hidden="true" size={16} /></button> : null}</header>{groups.length ? groups.map(({ title, items, index }) => <section className={styles.group} aria-labelledby={`faq-topic-${index}`} key={title}><div className={styles.groupHeading}><span aria-hidden="true">0{index + 1}</span><h2 id={`faq-topic-${index}`}>{title}</h2></div>{items.map(([question, answer]) => <details key={`${locale}-${question}`}><summary>{question}<span aria-hidden="true">+</span></summary>{answer.includes("\n") ? (
+              <ol className={styles.steps}>
+                {answer.split("\n").map((step, i) => <li key={i}>{step}</li>)}
+              </ol>
+            ) : <p>{answer}</p>}</details>)}</section>) : <div className={styles.empty}><Search aria-hidden="true" size={32} /><h2>{copy.empty}</h2><p>{copy.emptyCopy}</p></div>}</section>
     </div>
   </main>;
 }

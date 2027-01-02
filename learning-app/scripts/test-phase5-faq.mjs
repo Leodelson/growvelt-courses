@@ -32,6 +32,12 @@ vm.runInNewContext(compiled, {
     if (id === "@/app/components/language-provider") return { useLanguage: () => ({ locale }) };
     if (id === "./faq-page-content.module.css") return { __esModule: true, default: styles };
     if (id === "next/link") return function MockLink(props) { return React.createElement("a", props, props.children); };
+    if (id === "../lib/resource-faqs" || id === "../lib/workspace-faqs") {
+      const data = fs.readFileSync(new URL("../app/lib/" + id.split("/").pop() + ".ts", import.meta.url), "utf8");
+      const exports = {};
+      vm.runInNewContext(ts.transpileModule(data, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, { exports });
+      return exports;
+    }
     return require(id);
   },
 });
@@ -45,9 +51,20 @@ const search = (tree) => flatten(tree).find((node) => node.type === "input");
 for (locale of ["en", "fr", "es"]) {
   values = ["", null];
   const tree = render();
-  assert.equal(details(tree).length, locale === "en" ? 90 : 30, `${locale}: all published answers are initially available`);
-  assert.equal(topics(tree).length, locale === "en" ? 15 : 8, `${locale}: all topics and published groups`);
+  assert.equal(details(tree).length, locale === "en" ? 114 : 62, `${locale}: all published answers are initially available`);
+  assert.equal(topics(tree).length, locale === "en" ? 17 : 11, `${locale}: all topics and published groups`);
   assert.equal(flatten(tree).filter((node) => node.props?.href === "/contact").length, 1, "One contact action");
+  const questions = flatten(tree).filter(node => node.type === "summary").map(node => node.props.children[0].toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
+  assert.equal(new Set(questions).size, questions.length, locale + " unique questions");
+  for (const [index, count, phrase] of [[-2, 10, "Assign free courses"], [-1, 7, "Save provider profile"]]) {
+    values = ["", null];
+    topics(render()).at(index).props.onClick();
+    const group = render();
+    assert.equal(details(group).length, count);
+    assert.equal(flatten(group).filter(node => node.type === "ol").length, index === -2 ? 8 : 7);
+    search(group).props.onChange({ target: { value: phrase } });
+    assert.equal(details(render()).length, 1, locale + " searchable " + phrase);
+  }
   assert.equal(search(tree).props.type, "search");
   assert.match(renderToStaticMarkup(tree), /id="faq-answer-search"/);
 }
@@ -63,7 +80,7 @@ tree = render();
 assert.equal(details(tree).length, 1, "Search includes answer text and ignores case");
 assert.match(renderToStaticMarkup(tree), /no course or certificate guarantees an interview/);
 flatten(tree).find((node) => node.type === "button" && node.props["aria-pressed"] === undefined).props.onClick();
-assert.equal(details(render()).length, 90, "Reset clears both filters");
+assert.equal(details(render()).length, 114, "Reset clears both filters");
 values = ["", 6];
 tree = render();
 assert.equal(details(tree).length, 11, "Instructor earnings topic includes eleven answers");

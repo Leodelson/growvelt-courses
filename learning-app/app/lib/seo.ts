@@ -11,18 +11,20 @@ export function absoluteLearningUrl(path = "/") {
 
 export function publicPageMetadata({
   title,
+  brandedTitle = false,
   description,
   path,
 }: {
   title: string;
+  brandedTitle?: boolean;
   description: string;
   path: string;
 }): Metadata {
   const canonical = absoluteLearningUrl(path);
-  const socialTitle = `${title} | Growvelt`;
+  const socialTitle = brandedTitle ? title : `${title} | Growvelt`;
   return {
     // The root layout's title template only applies to child segments.
-    title: path === "/" ? { absolute: socialTitle } : title,
+    title: brandedTitle || path === "/" ? { absolute: socialTitle } : title,
     description,
     alternates: { canonical },
     openGraph: {

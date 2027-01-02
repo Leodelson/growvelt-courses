@@ -4,8 +4,9 @@ import { ContactPageContent } from "@/app/components/contact-page-content";
 import { publicPageMetadata } from "@/app/lib/seo";
 
 export const metadata = publicPageMetadata({
-  title: "Contact Support for Learners and Instructors",
-  description: "Get help with Growvelt courses, learner accounts, instructor applications, company training, technical issues, or partnership enquiries.",
+  title: "Contact Growvelt Support",
+  brandedTitle: true,
+  description: "Contact Growvelt for help with your account, courses, digital resources, teaching, team training, careers or partnerships.",
   path: "/contact",
 });
 
