@@ -2,7 +2,7 @@
 .workspace > *, .split > *, .person > *, .hero > div { min-width:0 }
 .hero,.stats > div,.box { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:clamp(16px,2.5cqi,28px) }
 .workspace .hero { display:grid; grid-template-columns:minmax(0,1fr) 40%; align-items:center; gap:24px; padding:clamp(18px,3cqi,34px); background:linear-gradient(120deg,color-mix(in srgb,var(--purple) 17%,var(--surface)),var(--surface)) }
-.hero img { width:100%; aspect-ratio:1.85; object-fit:cover; border-radius:16px }
+.slides > div { width:100%; aspect-ratio:1.85; object-fit:cover; border-radius:16px }
 .hero :is(h1,h2) { font-size:clamp(30px,4.3cqi,48px); line-height:1.12; letter-spacing:-.04em; margin:12px 0 }
 .hero p { margin:0 }
 .hero p:nth-child(3) { color:var(--muted) }
@@ -15,8 +15,8 @@
 .stats dt { color:var(--muted) }
 .stats dd { margin:0; font-weight:750; font-size:26px }
 .nav { gap:4px 22px; border-bottom:1px solid var(--line) }
-.nav button { background:none; padding:12px 0; border:0; border-bottom:3px solid transparent; color:var(--ink); font:inherit; cursor:pointer }
-.nav button[aria-pressed=true],.nav button:hover { color:var(--purple); border-color:currentColor }
+.nav :is(button,a) { text-decoration:none; background:none; padding:12px 0; border:0; border-bottom:3px solid transparent; color:var(--ink); font:inherit; cursor:pointer }
+.nav button[aria-pressed=true],.nav :is(button,a):hover { color:var(--purple); border-color:currentColor }
 .panel [hidden] { display:none }
 .panel { scroll-margin:90px }
 .split { display:grid; align-items:start; grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr); gap:18px }
@@ -30,7 +30,7 @@
 .progress a { color:var(--purple) }
 @container(max-width:760px) {
   .workspace .hero,.split { grid-template-columns:minmax(0,1fr) }
-  .hero img { aspect-ratio:2.4 }
+  .slides > div { aspect-ratio:2.4 }
   .stats { gap:6px }
   .stats > div { flex-direction:column-reverse; justify-content:end; text-align:center; padding:10px 4px; gap:4px; font-size:12px }
   .stats dd { font-size:22px }
@@ -38,3 +38,8 @@
   .actions button { flex:1 1 155px }
   .nav { gap:4px 14px; font-size:14px }
 }
+
+.avatar img { width:44px; height:44px; border-radius:50%; object-fit:cover }
+.box :global(.organization-member-actions) { margin-left:auto; align-items:center }
+.box :global(.card-action-menu-panel) button { color:color-mix(in srgb,red 50%,var(--ink)) }
+.slides > div { min-height:0; overflow:hidden }

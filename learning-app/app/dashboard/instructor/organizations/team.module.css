@@ -20,3 +20,6 @@
 .actions :global(.card-action-menu-panel) { min-width:min(190px,calc(100vw - 140px)); text-align:left }
 .actions :global(.card-action-menu-panel) button { color:color-mix(in srgb,red 50%,var(--ink)) }
 @media(max-width:520px) { .toolbar input { width:100% } .card { padding-top:52px } }
+
+.workspace h3.providerName { display:block; overflow-wrap:anywhere }
+.providerName :global(.verified-provider-badge) { margin-inline-start:4px; vertical-align:middle }

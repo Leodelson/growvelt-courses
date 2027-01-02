@@ -1,5 +1,7 @@
 "use client";
 
+import { UserMinus } from "lucide-react";
+import { CardActionMenu } from "@/app/components/ui/card-action-menu";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -85,5 +87,5 @@ export function CompanyInvitationCancellation({ workspaceId, invitationId }: { w
 export function CompanyMemberRemoval({ workspaceId, memberId, memberName }: { workspaceId: number; memberId: string; memberName: string }) {
   const router = useRouter(); const [pending, setPending] = useState(false); const [confirm, setConfirm] = useState(false);
   async function remove() { if (pending) return; setPending(true); try { const response = await fetch(`/api/company/workspaces/${workspaceId}/members/${memberId}/remove`, { method: "POST", credentials: "same-origin" }); if (!response.ok) throw new Error(); setConfirm(false); router.refresh(); } catch { setConfirm(false); } finally { setPending(false); } }
-  return <div className="organization-management-action"><button className="text-button text-button-danger" type="button" disabled={pending} onClick={() => setConfirm(true)}>Remove member</button>{confirm && <ConfirmationDialog title={`Remove ${memberName}?`} description={<p>This removes company-learning access only. It does not delete the person’s Growvelt account, courses, or personal earnings.</p>} confirmLabel="Remove member" pendingLabel="Removing…" tone="danger" isPending={pending} onCancel={() => setConfirm(false)} onConfirm={remove} />}</div>;
+  return <div className="organization-management-action"><CardActionMenu label={`Actions for ${memberName}`}><button className="is-danger" type="button" disabled={pending} onClick={() => setConfirm(true)}><UserMinus size={17} aria-hidden="true" />Remove member</button></CardActionMenu>{confirm && <ConfirmationDialog title={`Remove ${memberName}?`} description={<p>This removes company-learning access only. It does not delete the person’s Growvelt account, courses, or personal earnings.</p>} confirmLabel="Remove member" pendingLabel="Removing…" tone="danger" isPending={pending} onCancel={() => setConfirm(false)} onConfirm={remove} />}</div>;
 }

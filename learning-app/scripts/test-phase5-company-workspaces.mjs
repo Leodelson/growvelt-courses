@@ -11,10 +11,10 @@ const require = createRequire(import.meta.url), cache = new Map();
 let signedIn = true, role = 'owner', empty = false, noAssignments = false, billingAvailable = true, locale = 'en', adminReads = 0;
 const env = { PAYSTACK_MODE: 'test', PAYMENTS_CHECKOUT_ENABLED: 'true' };
 const workspace = { workspace_id: 7, name: 'Example Company', slug: 'example-company', workspace_status: 'active', membership_status: 'active', seat_limit: 25, active_member_count: 2, pending_invitation_count: 1 };
-const member = { member_id: 'employee', full_name: 'Example Employee', email: 'employee@example.invalid', status: 'active', role: 'member', granted_at: '2026-01-01' };
+const member = { member_id: 'aaaa-1111', full_name: 'Example Employee', email: 'employee@example.invalid', status: 'active', role: 'member', granted_at: '2026-01-01' };
 const course = { course_id: 9, title: 'Spreadsheet skills', price_amount: 100, currency: 'NGN', provider_name: 'Example Academy', instructor_name: 'Example Instructor' };
 const purchase = { purchase_id: 11, course_title: course.title, provider_name: course.provider_name, status: 'paid', seat_count: 2, unit_amount_minor: 10000, total_amount_minor: 20000, currency: 'NGN', created_at: 'bad-date' };
-const assignment = { assignment_id: 13, assigned_user_id: 'employee', employee_name: member.full_name, employee_email: member.email, course_title: course.title, course_id: 9, course_slug: 'spreadsheet-skills', assignment_status: 'active', enrollment_status: 'active', progress_percent: 50, assigned_at: 'bad-date' };
+const assignment = { assignment_id: 13, assigned_user_id: member.member_id, employee_name: member.full_name, employee_email: member.email, course_title: course.title, course_id: 9, course_slug: 'spreadsheet-skills', assignment_status: 'active', enrollment_status: 'active', progress_percent: 50, assigned_at: 'bad-date' };
 function load(file) {
   if (cache.has(file)) return cache.get(file);
   const mod = { exports: {} };
@@ -27,7 +27,21 @@ function load(file) {
     if (id.endsWith('.css')) return {};
     if (id.endsWith('/language-provider')) return { useLanguage: () => ({ locale }) };
     if (id.endsWith('/supabase/server')) return { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: signedIn ? { id: 'fixture' } : null } }) } }) };
-    if (id.endsWith('/supabase/admin')) return { createAdminClient: () => { adminReads++; return { from(table) { assert.equal(table, 'learning_company_paid_course_purchase_attempts'); return { select() { return { in(column, ids) { assert.equal(column, 'purchase_id'); assert.deepEqual(Array.from(ids), [11, 12]); return { order: async () => ({ data: [{ purchase_id: 11, provider_reference: 'CP_EXAMPLE', status: 'succeeded' }], error: null }) }; } }; } }; } }; } };
+    if (id.endsWith('/supabase/admin')) return { createAdminClient: () => { adminReads++; return {
+      storage: { from(bucket) {
+        assert.equal(bucket, 'learning-profile-media');
+        return { async createSignedUrls(paths) {
+          assert.deepEqual([...paths], ['aaaa-1111/avatars/bbbb.jpg']);
+          return { data: [{ path: paths[0], signedUrl: '/fixture-avatar.jpg' }] };
+        } };
+      } },
+      from(table) {
+        if (table === 'profiles') return { select: () => ({ in: async () => ({ data: [
+          {id: member.member_id, avatar_storage_path: 'aaaa-1111/avatars/bbbb.jpg'},
+          {id: member.member_id, avatar_storage_path: 'cccc/avatars/aaaa.jpg'},
+          {id: 'cccc', avatar_storage_path: 'cccc/avatars/aaaa.jpg'},
+        ] }) }) };
+        assert.equal(table, 'learning_company_paid_course_purchase_attempts'); return { select() { return { in(column, ids) { assert.equal(column, 'purchase_id'); assert.deepEqual(Array.from(ids), [11, 12]); return { order: async () => ({ data: [{ purchase_id: 11, provider_reference: 'CP_EXAMPLE', status: 'succeeded' }], error: null }) }; } }; } }; } }; } };
     if (id.endsWith('/company/workspaces')) return {
       getOwnCompanyWorkspaces: async () => empty ? [] : [{ ...workspace, membership_role: role }],
       getOwnCompanyInvitations: async () => empty ? [] : [{ invitation_id: 2, workspace_name: 'Inviting Company', role: 'member', expires_at: 'bad-date' }],
@@ -59,6 +73,8 @@ assert.match(html, /aria-pressed="true">Employees/);
 assert.match(html, /Assign free courses/);
 assert.match(html, /Buy paid courses/);
 assert.doesNotMatch(html, /Buy paid learning|Assign free learning/);
+assert.match(html, /fixture-avatar.jpg/);
+assert.match(html, /Actions for Example Employee/);
 assert.match(html, /Invite employee/); assert.match(html, /Assign course/); assert.match(html, /Resume test checkout/);
 assert.equal((html.match(/href="\/dashboard\/company\/reports"/g) || []).length, 1);
 env.PAYSTACK_MODE = 'live'; html = renderToStaticMarkup(await pages[0](args())); assert.doesNotMatch(html, /Resume test checkout|Continue to secure test checkout/);

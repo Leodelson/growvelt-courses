@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { TeamSpotlightArt } from "@/app/components/learning/dashboard-spotlight-art";
 import ui from "./training.module.css";
 
 type Props = {
@@ -35,7 +37,7 @@ export function TeamPanel(props: Props) {
           <button className="button button-secondary" onClick={() => reveal("Buy paid courses")}>Buy paid courses</button>
         </div>}
       </div>
-      <img alt="" src="/images/team-workshop.webp" />
+      <div className={ui.slides}><TeamSpotlightArt /></div>
     </header>
     <dl className={ui.stats}>
       <div><dt>Employees</dt><dd>{employees}</dd></div>
@@ -44,6 +46,8 @@ export function TeamPanel(props: Props) {
     </dl>
     {manager && <nav className={ui.nav} aria-label={name + " training"}>
       {sections.map(label => <button key={label} aria-pressed={view === label || (label === "Assignments" && view === "Buy paid courses")} onClick={() => setView(label)}>{label}</button>)}
+      <Link href="/dashboard/company/reports">Employee reports</Link>
+      <Link href="/dashboard/company/billing">Purchase history</Link>
     </nav>}
     <div ref={panel} tabIndex={-1} className={ui.panel}>
       <div hidden={manager && view !== "Employees"}>
@@ -70,4 +74,11 @@ export function TeamPanel(props: Props) {
       </>}
     </div>
   </section>;
+}
+
+export function MemberAvatar({src, children}: {src?: string; children: ReactNode}) {
+  const [broken, setBroken] = useState("");
+  return <span className={ui.avatar} aria-hidden="true">
+    {src && src !== broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} /> : children}
+  </span>;
 }
